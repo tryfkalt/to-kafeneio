@@ -1,0 +1,15 @@
+# Online φιλοξενία στο Render (render.com → New → Blueprint → αυτό το repo).
+# Ο server καταλαβαίνει μόνος του τη δημόσια διεύθυνση (RENDER_EXTERNAL_URL) και ανοίγει σε «πολλά δωμάτια».
+services:
+  - type: web
+    name: to-kafeneio
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: KF_MULTI
+        value: "1"
+      - key: NODE_VERSION
+        value: "20"
