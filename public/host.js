@@ -34,7 +34,7 @@
   let shownKey = null;
   function render() {
     if (!S) return;
-    const f = screens[S.phase] || H.lobby;
+    const f = screens[S.phase] || H[S.phase] || H.lobby;
     const key = S.phase + ':' + S.seq; const cur = screen.firstElementChild;
     const swap = !REDUCED && shownKey && key !== shownKey && cur && cur.animate;
     let ghost = null;
@@ -49,7 +49,7 @@
     if (key !== shownKey) { shownKey = key; afterSwap(); }
     KF.morph(overlay, S.paused ? `<div data-key="pause">${H.pause(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
-    const inGame = !['title', 'setup', 'lobby'].includes(S.phase);
+    const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
     bar.className = inGame ? '' : 'pre';
     KF.morph(bar, `
       ${inGame ? `<button data-act="pause">${S.paused ? 'Συνέχεια' : 'Παύση'} · Esc</button>` : ''}
@@ -87,7 +87,7 @@
     const hot = S.mode === 'hot'; const ph = S.phase; const fin = S.round && S.round.type === 'final';
     let tr = 'lobby', lv = 0.8;
     if (S.paused) { tr = 'lobby'; lv = 0.45; }
-    else if (ph === 'title' || ph === 'setup' || ph === 'lobby') { tr = 'lobby'; lv = 0.9; }
+    else if (ph === 'title' || ph === 'tables' || ph === 'setup' || ph === 'lobby') { tr = 'lobby'; lv = 0.9; }
     else if (ph === 'intro') { tr = null; lv = 0; }
     else if (fin && (ph === 'answer' || ph === 'fn_throw')) { tr = ph === 'answer' ? 'think' : 'glenti'; lv = ph === 'answer' ? 0.7 : 0.9; }
     else if (ph === 'fn_reveal') { tr = 'glenti'; lv = 0.3; }
@@ -95,6 +95,8 @@
     else if (ph === 'scores') { tr = 'lobby'; lv = 0.75; }
     else if (ph === 'xf_reveal') { tr = 'think'; lv = 0.45; } // συζήτηση
     else if (LISTEN.includes(ph)) { tr = 'lobby'; lv = 0.5; }
+    else if (ph === 'zv_night' || ph === 'tr_sil' || ph === 'zv_talk') { tr = 'think'; lv = ph === 'zv_talk' ? 0.3 : 0.4; }
+    else if (ph === 'zv_end') { tr = 'glenti'; lv = 0.8; }
     else { tr = 'think'; lv = 0.7; }
     MUS.set(tr, lv, hot);
   }
@@ -211,7 +213,9 @@
     if (a === 'times') { ui.timeOpen = !ui.timeOpen; play(ui.timeOpen ? 'whoosh' : 'pop'); return render(); }
     if (a === 'tset') { const [c, v] = String(extra).split(':'); play('pop'); return KF.post('/api/host', { action: 'settings', time: { [c]: v } }); }
     if (a === 'endgame') { if (!window.confirm('Τέλος παιχνιδιού; Οι πόντοι αυτής της βραδιάς χάνονται.')) return; a = 'newgame'; }
-    if (a === 'back') { return KF.post('/api/host', { action: 'setup' }); }
+    if (a === 'back') { return KF.post('/api/host', { action: S.table && S.table !== 'vradia' ? 'tables' : 'setup' }); }
+    if (a === 'table-menu') { return KF.post('/api/host', { action: 'tables' }); }
+    if (a === 'table') { play('boing'); return KF.post('/api/host', { action: 'table', table: extra }); }
     if (a === 'kick') { play('whoosh'); return KF.post('/api/host', { action: 'kick', id: extra }); }
     if (a === 'mode') { play(extra === 'hot' ? 'neon' : 'boing'); return KF.post('/api/host', { action: 'settings', mode: extra }); }
     if (a === 'round') { const r = Object.assign({}, S.settings.rounds); r[extra] = !r[extra]; if (!Object.values(r).some(Boolean)) return; play('pop'); return KF.post('/api/host', { action: 'settings', rounds: r }); }
@@ -224,7 +228,7 @@
   document.addEventListener('click', (ev) => {
     audioOn();
     const cta = ev.target.closest('.kf-cta');
-    if (cta) { ev.preventDefault(); play('boing'); play('pop', 0.05); return KF.post('/api/host', { action: 'setup' }); }
+    if (cta) { ev.preventDefault(); play('boing'); play('pop', 0.05); return KF.post('/api/host', { action: 'tables' }); }
     const rp = ev.target.closest('.kf-replay');
     if (rp) { ev.preventDefault(); return replayIntro(); }
     const b = ev.target.closest('[data-act]');
@@ -236,10 +240,11 @@
     if (!S) return;
     if (ev.key === 'm' || ev.key === 'M' || ev.key === 'μ' || ev.key === 'Μ') { act('music'); return; }
     if (ev.key === 'Escape' && ui.timeOpen) { ev.preventDefault(); ui.timeOpen = false; return render(); }
-    if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); if (S.phase === 'title') return KF.post('/api/host', { action: 'setup' }); act('pause'); }
+    if (S.phase === 'tables' && ['1', '2', '3'].includes(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
+    if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); if (S.phase === 'title') return KF.post('/api/host', { action: 'tables' }); act('pause'); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); act('skip'); }
     else if (ev.key === 'Enter') {
-      if (S.phase === 'title') { play('boing'); KF.post('/api/host', { action: 'setup' }); }
+      if (S.phase === 'title') { play('boing'); KF.post('/api/host', { action: 'tables' }); }
       else if (S.phase === 'setup') { if (ui.timeOpen) { ui.timeOpen = false; render(); } else act('lobby'); }
       else if (S.phase === 'lobby') act('start');
     }

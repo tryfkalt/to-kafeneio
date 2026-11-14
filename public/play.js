@@ -50,9 +50,10 @@
     if (!S.me.kind) return M.avatar(S, ui);
     if (S.paused) return M.paused(S);
     const p = S.p || {}; const pm = KF.byId(S); const ph = S.phase; const me = S.me;
+    const tb = M.tableView ? M.tableView(S, ui) : null; if (tb) return tb;
     const gv = M.gameView(S, ui); if (gv) return gv;
     switch (ph) {
-      case 'title': case 'setup': case 'lobby': return M.lobby(S);
+      case 'title': case 'tables': case 'setup': case 'lobby': return M.lobby(S);
       case 'intro': return S.round.type === 'final'
         ? M.idle(S, ui, { icon: 'plate', title: 'Το Γλέντι!', sub: 'Τελικός γύρος: όλα μετράνε τριπλά. Κοίτα το twist στην οθόνη!' })
         : M.idle(S, ui, { icon: KF.ROUNDS[S.round.type].icon, title: KF.ROUNDS[S.round.type].name, sub: 'Ο Παντελής εξηγεί τον γύρο στην τηλεόραση.' });
@@ -299,6 +300,19 @@
       KF.post('/api/act', { token, type: 'react', kind: v });
       return;
     }
+    // ---- τραπέζια: Η Ζαβολιά, Οι Τραγιάσκες ----
+    if (a === 'zshow') { ui.zshow = !ui.zshow; vib(10); return render(); }
+    if (a === 'zseen') { ui.zshow = false; vib(20); beep('pop'); return send({ type: 'zseen' }); }
+    if (a === 'zsel') { ui.zp = { seq: S.seq, v }; vib(10); return render(); }
+    if (a === 'zgo') {
+      const t = ui.zp && ui.zp.seq === S.seq ? ui.zp.v : null; if (!t) return;
+      vib(25); beep('send');
+      return send({ type: S.phase === 'zv_night' ? 'zpick' : (S.p && S.p.ghost ? 'zbet' : 'zvote'), target: t });
+    }
+    if (a === 'zteam') { vib(20); beep('pop'); return send({ type: 'zteam', team: v }); }
+    if (a === 'tsel') { const n = Number(v); ui.tp = ui.tp && ui.tp.seq === S.seq && ui.tp.v === n ? null : { seq: S.seq, v: n }; vib(10); return render(); }
+    if (a === 'tgo') { const c = ui.tp && ui.tp.seq === S.seq ? ui.tp.v : null; if (c === null) return; vib([30, 40, 60]); beep('stamp'); return send({ type: 'tdecl', c }); }
+    if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     if (a === 'skipvote') { vib(15); beep('pop'); return KF.post('/api/act', { token, type: 'skipvote' }); }
     if (a === 'phsnd') { KF._phSnd = !KF._phSnd; try { localStorage.setItem('kf_phsnd', KF._phSnd ? '1' : '0'); } catch (e) {} beep('pop'); return render(); }
     if (a === 'kind') { ui.kind = v; vib(10); return render(); }

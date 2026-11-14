@@ -161,7 +161,7 @@ module.exports = function (X) {
   };
   MGP.zv_talk = {
     next(r) { r.votes = {}; r.bets = {}; setPhase('zv_vote', D('zv_vote')); },
-    host(r, p) { Object.assign(p, { ps: zvPublic(r), night: r.night, dead: r.dead }); },
+    host(r, p) { Object.assign(p, { ps: zvPublic(r), night: r.night, dead: r.dead, cfg: r.cfg }); },
     player(r, p, me) { Object.assign(p, zvMe(r, me), { ps: zvPublic(r) }); }
   };
   MGP.zv_vote = {

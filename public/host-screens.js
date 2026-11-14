@@ -139,6 +139,7 @@
         <span class="kf-lbl" style="font-size: 20px; letter-spacing: 1px">${l.s}</span>
       </button>`).join('')}
   </div>
+  <button data-act="table-menu" style="position: absolute; left: 80px; top: 1036px; background: none; border: none; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C; font-family: inherit; font-weight: 700; font-size: 24px; cursor: pointer; text-decoration: underline; z-index: 3">← Τραπέζια</button>
   <button data-act="lobby" class="${isHot ? 'kf-hbtn' : 'kf-btn'} kf-jelly" style="position: absolute; left: 1110px; top: 918px; height: 112px; padding: 0 44px; font-size: 46px">Άνοιξε το λόμπι</button>
   <button data-act="times" class="kf-card" style="position: absolute; right: 70px; top: 120px; height: 96px; min-width: 300px; padding: 0 26px; background: #F7F3EA; display: flex; align-items: center; gap: 14px; cursor: pointer; font-family: inherit; color: #1E130C">
     ${icon('cup', 56)}<span style="display: flex; flex-direction: column; align-items: flex-start"><span style="font-weight: 900; font-size: 34px; line-height: 1">⏱ Χρόνοι</span><span class="kf-lbl" style="font-size: 19px; letter-spacing: 1px; color: #5B4636">${E(KF.up(timeSummary(st.time)))}</span></span>
@@ -187,10 +188,11 @@
     ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${SN === 16 ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${SN === 16 ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}${p && p.id === S.crown ? `<span class="kf-pop" title="Οικοδεσπότης" style="position: absolute; right: -${Math.round(14 * sc)}px; top: ${Math.round(70 * sc)}px; transform: rotate(18deg); z-index: 2">${icon('crown', SN === 16 ? 40 : 56)}</span>` : ''}</div>`).join('')}
   </div>
   <div style="position: absolute; right: 70px; top: 950px; display: flex; align-items: center; gap: 20px">
-    <span style="font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 3px 0 #1E130C">${canStart ? 'Ο οικοδεσπότης πατάει' : 'Χρειάζονται τουλάχιστον 3'}</span>
+    <span style="font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 3px 0 #1E130C">${canStart ? 'Ο οικοδεσπότης πατάει' : 'Χρειάζονται τουλάχιστον ' + S.minPlayers}</span>
     <button data-act="start" ${canStart ? '' : 'disabled'} class="${isHot ? 'kf-hbtn' : 'kf-btn'} ${canStart ? 'kf-jelly' : ''}" style="height: 96px; padding: 0 44px; font-size: 46px; ${canStart ? '' : 'background: #C9C2B4; opacity: .55; cursor: not-allowed'}">Ξεκινάμε</button>
   </div>
-  <button data-act="back" style="position: absolute; left: 80px; top: 1028px; background: none; border: none; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C; font-family: inherit; font-weight: 700; font-size: 24px; cursor: pointer; text-decoration: underline">← Ρυθμίσεις</button>`);
+  <button data-act="back" style="position: absolute; left: 80px; top: 1028px; background: none; border: none; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C; font-family: inherit; font-weight: 700; font-size: 24px; cursor: pointer; text-decoration: underline">${S.table && S.table !== 'vradia' ? '← Τραπέζια' : '← Ρυθμίσεις'}</button>
+  <div style="position: absolute; left: 1130px; top: 248px; display: flex; align-items: center; gap: 10px; height: 62px; padding: 0 22px 0 8px; border-radius: 31px; border: 4px solid #1E130C; background: ${KF.tableOf(S).color}; color: ${KF.tableOf(S).on}; box-shadow: 0 5px 0 #1E130C">${icon(KF.tableOf(S).icon, 50)}<span class="kf-lbl" style="font-size: 28px">${E(KF.up(KF.tableOf(S).name))}</span></div>`);
   };
 
   // ---------- H04 Εισαγωγή γύρου ----------
