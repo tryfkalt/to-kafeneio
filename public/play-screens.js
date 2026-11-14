@@ -138,6 +138,10 @@
     ${btn(S, 'Κάθομαι', 'sit', undefined, { disabled: !gsel || ui.busy })}`, '4px 16px 24px')}`);
   };
 
+  const crownLine = (S) => {
+    const c = (S.players || []).find((p) => p.id === S.crown);
+    return c ? `${KF.isF(c) ? 'Η' : 'Ο'} ${E(c.name)} 👑 πατάει «Ξεκινάμε»` : 'Ο οικοδεσπότης πατάει «Ξεκινάμε»';
+  };
   // ---------- P03 Αναμονή ----------
   M.lobby = (S) => {
     const n = S.count; const seats = []; const SN = S.players.length >= 10 ? 16 : 10; for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
@@ -154,10 +158,13 @@
     <ul aria-label="Ποιοι κάθισαν" style="margin: 0; padding: 0; list-style: none; display: flex; gap: 4px">
       ${seats.map((p) => { const d = SN > 10 ? 20 : 32; return `<li style="width: ${d}px; height: ${d}px; display: flex; align-items: center; justify-content: center">${p ? av(p, d) : `<span style="width: ${d - 4}px; height: ${d - 4}px; box-sizing: border-box; border-radius: 50%; border: 2px dashed rgba(247,243,234,.45)"></span>`}</li>`; }).join('')}
     </ul>
-    <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; color: #C9D6EA">${icon('tv', 30)}${before ? 'Ο οικοδεσπότης στήνει το τραπέζι' : (n >= 3 ? 'Ο οικοδεσπότης πατάει «Ξεκινάμε»' : 'Χρειάζονται τουλάχιστον 3')}</p>
+    ${S.me.crown && !before
+      ? `<p style="margin: 0; font-size: 17px; color: #F5C04A; font-weight: 800">👑 Εσύ κρατάς το στέμμα: ξεκινάς όποτε είστε έτοιμοι.</p>`
+      : `<p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; color: #C9D6EA">${icon('tv', 30)}${before ? 'Ο οικοδεσπότης στήνει το τραπέζι' : (n >= 3 ? crownLine(S) : 'Χρειάζονται τουλάχιστον 3')}</p>`}
     </div>
     ${spacer}
     <div style="display: flex; flex-direction: column; gap: 10px">
+    ${S.me.crown && !before ? btn(S, n >= 3 ? 'Ξεκινάμε!' : 'Χρειάζονται τουλάχιστον 3', 'h', 'start', { disabled: n < 3 }) : ''}
     ${ghost(KF._phSnd === false ? '🔕 Ήχοι στο κινητό: όχι' : '🔔 Ήχοι στο κινητό: ναι', 'phsnd')}
     ${ghost('Άλλαξε φάτσα', 'unseat')}
     </div>`, '0 16px 28px')}`);
@@ -457,6 +464,7 @@
     <div class="kf-sway">${icon('cup', 150)}</div>
     ${h1('Διάλειμμα', 44)}
     <p style="margin: 0; font-size: 18px; line-height: 1.4; color: #C9D6EA">Ένα λεπτό, βράζει ο καφές! Τα χρονόμετρα σταμάτησαν.</p>
+    ${S.me.crown ? `<div style="width: 100%; margin-top: 10px">${btn(S, '▶ Συνέχεια', 'h', 'pause')}</div>` : ''}
   </div>`, { hot: hot(S) });
 
   // ---------- P13 Επανασύνδεση ----------

@@ -55,7 +55,8 @@
       ${inGame ? `<button data-act="pause">${S.paused ? 'Συνέχεια' : 'Παύση'} · Esc</button>` : ''}
       ${inGame && S.phase !== 'final' ? '<button data-act="skip">Επόμενο · →</button>' : ''}
       <button data-act="music">${ui.music ? 'Μουσική: ανοιχτή' : 'Μουσική: κλειστή'} · M</button>
-      <button data-act="mute">${ui.muted ? 'Ήχοι: κλειστοί' : 'Ήχοι: ανοιχτοί'}</button>`);
+      <button data-act="mute">${ui.muted ? 'Ήχοι: κλειστοί' : 'Ήχοι: ανοιχτοί'}</button>
+      ${S.phase === 'setup' && S.memory ? `<button data-act="forget" title="Η παρέα έχει δει ήδη αυτές τις ερωτήσεις· δεν θα ξαναβγούν μέχρι να τελειώσουν">Έχετε δει ${S.memory} ερωτήσεις · Ξέχνα τες</button>` : ''}`);
     const ac = SND._ac; const silent = (ui.music || !ui.muted) && (!ac || ac.state !== 'running');
     const sk = S.skip; const pm = KF.byId(S);
     KF.morph($('skipchip'), sk && (sk.n || sk.done) ? `<div data-key="sk" class="kf-pop" style="${sk.done ? 'background: #F5C04A' : ''}">⏩ ${sk.done ? 'ΣΥΜΦΩΝΗΣΑΤΕ, ΠΑΜΕ!' : `ΘΕΛΟΥΝ ΝΑ ΠΡΟΧΩΡΗΣΟΥΜΕ <b>${sk.n}/${sk.need}</b>`}${sk.ids.slice(0, 8).map((id) => pm[id] ? window.KF_C.Avatar({ kind: pm[id].kind, color: pm[id].color, size: 34 }) : '').join('')}</div>` : '');

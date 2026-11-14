@@ -93,7 +93,11 @@
     patchChildren(el, t.content);
   };
 
+  // Online, η διεύθυνση της TV κρατάει δωμάτιο και κλειδί (/tv?room=…&key=…): πάνε μαζί σε κάθε αίτημα οικοδεσπότη.
+  const HQ = /^\/tv\/?$/.test(location.pathname) ? location.search.slice(1) : '';
+  const withHQ = (url) => (HQ && (url === '/api/host' || url.indexOf('/events?role=host') === 0) ? url + (url.indexOf('?') >= 0 ? '&' : '?') + HQ : url);
   KF.post = async (url, body) => {
+    url = withHQ(url);
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), cache: 'no-store' });
       let j = {}; try { j = await r.json(); } catch (e) {}
@@ -103,6 +107,7 @@
 
   // ---- Σύνδεση (Server-Sent Events) με αυτόματη επανασύνδεση ----
   KF.connect = (url, h) => {
+    url = withHQ(url);
     let es = null, alive = false, hiddenAt = 0, lastMsg = Date.now();
     const open = () => {
       if (es) { try { es.close(); } catch (e) {} }

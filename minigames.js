@@ -118,7 +118,7 @@ module.exports = function (X) {
         r.karf[me.id] = tg.id; r.frozen[tg.id] = { until: now() + QZ.freeze, by: me.id }; r.karfLog.push({ by: me.id, target: tg.id });
         stat(me.id, 'karf');
         fx({ type: 'kar', id: me.id, target: tg.id });
-        const seq = G().seq; setTimeout(() => { if (G().seq === seq) X.broadcast(); }, QZ.freeze + 80);
+        const seq = G().seq; X.later(() => { if (G().seq === seq) X.broadcast(); }, QZ.freeze + 80);
         return {};
       }
     }

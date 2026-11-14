@@ -11,11 +11,11 @@
   let S = null, conn = null, connected = false, lostAt = 0, lastSeq = -1, lastKey = '';
 
   // ---- κλίμακα ----
-  let skipH = 0;
+  let skipH = 0, crownH = 0;
   function fit() {
     const s = Math.min(window.innerWidth / 390, 1.35);
     app.style.zoom = s;
-    document.documentElement.style.setProperty('--ph', Math.ceil((window.innerHeight - skipH) / s) + 'px');
+    document.documentElement.style.setProperty('--ph', Math.ceil((window.innerHeight - skipH - crownH) / s) + 'px');
   }
   window.addEventListener('resize', fit); fit();
 
@@ -122,6 +122,34 @@
       KF.morph(sk, k ? (k.done ? '<button disabled aria-pressed="true">⏩ Πάμε!</button>' : `<button data-act="skipvote" aria-pressed="${mine}">⏩ ${mine ? 'Ψήφισες να προχωρήσουμε ✓' : 'Κατασταλάξαμε; Πάμε παρακάτω'} <span class="n">${k.n}/${k.need}</span></button>`) : '');
       if (sk.offsetHeight !== skipH) { skipH = sk.offsetHeight; fit(); }
     }
+    // 👑 Το στέμμα: ο οικοδεσπότης της παρέας ελέγχει το παιχνίδι από το κινητό του
+    const cr = document.getElementById('crown');
+    if (cr) {
+      KF.morph(cr, crownHtml());
+      const bar = cr.querySelector('.cr-bar'); const h = bar ? bar.offsetHeight : 0;
+      if (h !== crownH) { crownH = h; fit(); }
+    }
+  }
+
+  function crownHtml() {
+    if (!S || !token || !S.me || !S.me.crown || !connected) { ui.crownOpen = false; return ''; }
+    const E = KF.E, ph = S.phase;
+    const others = S.players.filter((p) => p.id !== S.me.id);
+    const bar = `<div class="cr-bar"><button data-act="crownopen">👑 Οικοδεσπότης${ph === 'lobby' && S.count >= (S.minPlayers || 3) ? ' · Ξεκινάμε;' : ''}</button></div>`;
+    if (!ui.crownOpen) return bar;
+    const inGame = !['title', 'setup', 'lobby', 'final'].includes(ph);
+    const big = [];
+    if (ph === 'lobby') big.push(`<button class="cr-big" data-act="h" data-v="start" ${S.count >= (S.minPlayers || 3) ? '' : 'disabled'}>▶ Ξεκινάμε</button>`);
+    if (inGame) big.push(S.paused ? `<button class="cr-big" data-act="h" data-v="pause">▶ Συνέχεια</button>` : `<button class="cr-big alt" data-act="h" data-v="pause">⏸ Διάλειμμα</button>`);
+    if (inGame) big.push(`<button class="cr-big alt" data-act="h" data-v="skip">⏩ Επόμενη φάση</button>`);
+    if (ph === 'final') big.push(`<button class="cr-big" data-act="h" data-v="again">🔁 Ξανά, με την ίδια παρέα</button>`);
+    if (ph === 'title' || ph === 'setup') big.push(`<p class="cr-sub">Ο οικοδεσπότης στήνει ακόμα το τραπέζι στην τηλεόραση.</p>`);
+    const rows = others.map((p) => `<div class="cr-row"><span>${E(p.name)}${p.connected ? '' : ' · εκτός'}</span>${p.connected ? `<button data-act="h" data-v="crown:${E(p.id)}">👑 Δώσ' το</button>` : ''}${ph === 'lobby' ? `<button class="kick" data-act="h" data-v="kick:${E(p.id)}">✕ Έξω</button>` : ''}</div>`).join('');
+    return `${bar}<div class="cr-sheet" data-act="crownclose"><div class="cr-panel" data-stop="1" role="dialog" aria-label="Οικοδεσπότης">
+      <h2>👑 Οικοδεσπότης</h2><p class="cr-sub">Ελέγχεις το παιχνίδι από το κινητό σου.</p>
+      ${big.join('')}
+      ${rows ? `<p class="cr-h">Η ΠΑΡΕΑ</p>${rows}` : ''}
+      <button class="cr-close" data-act="crownclose">Κλείσιμο</button></div></div>`;
   }
 
   // ---- Ζωγράφισε: ο καμβάς του καλλιτέχνη ----
@@ -256,6 +284,16 @@
   });
 
   async function act(a, v) {
+    if (a === 'crownopen') { ui.crownOpen = true; vib(10); return render(); }
+    if (a === 'crownclose') { ui.crownOpen = false; return render(); }
+    if (a === 'h') {
+      const [action, id] = String(v || '').split(':');
+      vib(15); beep('pop');
+      if (action !== 'kick') ui.crownOpen = false;
+      const r = await KF.post('/api/act', { token, type: 'host', action, id });
+      if (!r.ok && r.error) { ui.error = r.error; vib(60); }
+      return render();
+    }
     if (a === 'react') {
       vib(8);
       KF.post('/api/act', { token, type: 'react', kind: v });
@@ -320,6 +358,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
+    const stop = e.target.closest('[data-stop]'); if (stop && b.contains(stop)) return; // κλικ μέσα στο πάνελ, όχι στο φόντο
     e.preventDefault();
     act(b.getAttribute('data-act'), b.getAttribute('data-v'));
   });

@@ -77,8 +77,8 @@
     const st = S.settings; const isHot = hot(S);
     const rounds = [
       { k: 'xafies', n: 'Ο Χαφιές', t: 'Ένας έχει άλλη ερώτηση. Βρείτε τον.', a: '#E3A92B' },
-      { k: 'paroimies', n: 'Παροιμίες', t: 'Τελειώστε την παροιμία. Ψηφίζει η παρέα.', a: '#5A7330' },
-      { k: 'diki', n: 'Η Δίκη', t: 'Ποιος φταίει; Μάρτυρες εναντίον δικαιολογίας.', a: '#A8412C' },
+      { k: 'paroimies', n: 'Παροιμίες', t: 'Γράψτε το τέλος. Ψηφίζει η παρέα.', a: '#5A7330' },
+      { k: 'diki', n: 'Η Δίκη', t: 'Ποιος φταίει; Ψηφίζουν οι ένορκοι.', a: '#A8412C' },
       { k: 'koutso', n: 'Κουτσομπολιό', t: 'Ανώνυμες απαντήσεις. Ποιος τα ’γραψε;', a: '#B8336A' },
       { k: 'quiz', n: 'Τριβιαδόρικο', t: 'Γνώσεις και ταχύτητα. Και κάρφωμα!', a: '#2F6FD0' },
       { k: 'posa', n: 'Πόσα;', t: 'Πες έναν αριθμό. Ο πιο κοντινός κερδίζει.', a: '#E0603D' },
@@ -101,10 +101,10 @@
         ${icon('cup', 100)}
         <div style="display: flex; flex-direction: column; gap: 4px">
           <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 48px; line-height: 1">Κανονικό</span>
-          <span style="font-weight: 600; font-size: 32px">Για όλη την οικογένεια</span>
+          <span style="font-weight: 600; font-size: 28px; white-space: nowrap">Για όλη την οικογένεια</span>
         </div>
       </div>
-      ${!isHot ? '<span class="kf-lbl" style="position: absolute; right: 20px; top: 50px; font-size: 22px; background: #E3A92B; border: 4px solid #1E130C; border-radius: 10px; padding: 2px 10px">ΕΠΙΛΟΓΗ</span>' : ''}
+      ${!isHot ? '<span class="kf-lbl" style="position: absolute; right: 16px; top: 2px; font-size: 20px; background: #E3A92B; border: 4px solid #1E130C; border-radius: 10px; padding: 0 10px">ΕΠΙΛΟΓΗ</span>' : ''}
     </button>
     <button data-act="mode" data-v="hot" class="kf-hcard" style="width: 500px; height: 200px; background: radial-gradient(ellipse at 30% 0, #6A0F2A, #14060F 75%); display: flex; align-items: center; gap: 18px; padding: 0 24px; position: relative; border-width: 3px; cursor: pointer; text-align: left; font-family: inherit; ${isHot ? 'outline: 6px solid #FF4FB0; outline-offset: 8px;' : 'opacity: .85;'}">
       ${icon('chili', 100)}
@@ -128,7 +128,7 @@
       <button data-act="round" data-v="${r.k}" aria-pressed="${on}" class="kf-card kf-rise" style="height: 160px; background: #F7F3EA; padding: 10px 14px 10px; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 4px; align-items: center; text-align: left; animation-delay: ${0.05 * (i + 1)}s; border-top: 14px solid ${r.a}; cursor: ${last ? 'not-allowed' : 'pointer'}; font-family: inherit; color: #1E130C; position: relative; ${on ? '' : 'filter: grayscale(.85); opacity: .7;'}">
         ${icon(r.k, 64)}
         <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: ${r.n.length > 14 ? 24 : 31}px; line-height: 1">${r.n}</span>
-        <span style="grid-column: 1 / 3; align-self: start; font-weight: 600; font-size: 21px; line-height: 1.12; padding-right: 66px">${r.t}</span>
+        <span style="grid-column: 1 / 3; align-self: start; font-weight: 600; font-size: 21px; line-height: 1.12; padding-right: 66px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">${r.t}</span>
         <span style="position: absolute; right: 10px; bottom: 10px; width: 64px; height: 36px; border-radius: 18px; border: 4px solid #1E130C; background: ${on ? '#57C29A' : '#C9C2B4'}; box-sizing: border-box"><span style="position: absolute; ${on ? 'right' : 'left'}: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: #F7F3EA; border: 3px solid #1E130C; box-sizing: border-box"></span></span>
       </button>`; }).join('')}
   </div>
@@ -148,6 +148,12 @@
   ${panteli(S, 1590, 250, 170)}`);
   };
 
+  // Ποιος έχει το στέμμα 👑 (ξεκινάει από το κινητό του)
+  const crownLine = (S, isHot) => {
+    const c = (S.players || []).find((p) => p.id === S.crown);
+    if (!c) return isHot ? 'Γαρύφαλλα για όλους! Ξεκινάμε όποτε θέλετε.' : 'Όλοι μέσα; Πατήστε «Ξεκινάμε».';
+    return `${KF.isF(c) ? 'Η' : 'Ο'} ${c.name} έχει το στέμμα: ξεκινάει από το κινητό!`;
+  };
   // ---------- H03 Λόμπι ----------
   H.lobby = (S) => {
     const isHot = hot(S); const n = S.players.length;
@@ -157,7 +163,7 @@
     const seats = []; for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
     const line = n === 0 ? (isHot ? 'Μπείτε, μπείτε! Το μαγαζί είναι ανοιχτό.' : 'Καλησπέρα σας! Σκανάρετε και καθίστε.')
       : n < S.minPlayers ? `Ακόμα ${S.minPlayers - n} και ξεκινάμε!`
-      : n >= 16 ? 'Γεμίσαμε! Πάμε;' : n >= 10 ? 'Φέρνω κι άλλες καρέκλες! Χωράμε μέχρι 16.' : (isHot ? 'Γαρύφαλλα για όλους! Ξεκινάμε όποτε θέλετε.' : 'Όλοι μέσα; Πατήστε «Ξεκινάμε».');
+      : n >= 16 ? 'Γεμίσαμε! Πάμε;' : n >= 10 ? 'Φέρνω κι άλλες καρέκλες! Χωράμε μέχρι 16.' : crownLine(S, isHot);
     const canStart = n >= S.minPlayers;
     const urlShort = S.joinBase.replace(/^https?:\/\//, '');
     return root(S, `${bg(S)}
@@ -178,7 +184,7 @@
   ${bubble(S, line, 1240, 120, 420)}
   ${panteli(S, 1680, 40, 230)}
   <div style="position: absolute; left: 790px; top: 330px; display: grid; grid-template-columns: repeat(${cols}, ${cw}px); gap: ${SN === 16 ? '26px 12px' : '16px 22px'}">
-    ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${SN === 16 ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${SN === 16 ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}</div>`).join('')}
+    ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${SN === 16 ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${SN === 16 ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}${p && p.id === S.crown ? `<span class="kf-pop" title="Οικοδεσπότης" style="position: absolute; left: 50%; top: -${SN === 16 ? 26 : 36}px; transform: translateX(-50%)">${icon('crown', SN === 16 ? 40 : 56)}</span>` : ''}</div>`).join('')}
   </div>
   <div style="position: absolute; right: 70px; top: 950px; display: flex; align-items: center; gap: 20px">
     <span style="font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 3px 0 #1E130C">${canStart ? 'Ο οικοδεσπότης πατάει' : 'Χρειάζονται τουλάχιστον 3'}</span>
