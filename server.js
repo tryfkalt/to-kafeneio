@@ -230,6 +230,15 @@ const MGX = require('./minigames.js')({
 });
 const { MG, MGP } = MGX;
 Object.assign(DUR, MGX.DUR); Object.assign(TCAT, MGX.TCAT);
+// Τα «τραπέζια»: ολοκληρωμένα παιχνίδια (Η Ζαβολιά, Οι Τραγιάσκες). Η Βραδιά είναι το κλασικό μείγμα γύρων.
+const TBX = require('./tables.js')({
+  get G() { return G; }, setPhase, D, pick, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now,
+  finalPhase: () => finalPhase()
+});
+Object.assign(MG, TBX.MG); Object.assign(MGP, TBX.MGP); Object.assign(DUR, TBX.DUR); Object.assign(TCAT, TBX.TCAT);
+const TABLES = Object.keys(TBX.INFO);
+const tableNow = () => (TABLES.includes(G.settings.table) ? G.settings.table : 'vradia');
+const minNow = () => TBX.INFO[tableNow()].min;
 
 // ---------- phase machine ----------
 function setPhase(phase, secs, exact) {
@@ -243,6 +252,16 @@ function setPhase(phase, secs, exact) {
 }
 
 function startGame() {
+  const table = tableNow();
+  if (table !== 'vradia') {
+    // Τραπέζι: ένα ολοκληρωμένο παιχνίδι, με δικούς του γύρους και δικό του φινάλε
+    G.plan = [table]; G.planIdx = 0; G.finalDone = true;
+    G.players.forEach((p) => { p.score = 0; p.stats = blankStats(); });
+    G.lastRanks = {}; G.prevRanks = {};
+    G.roundStartScores = Object.fromEntries(G.players.map((p) => [p.id, 0]));
+    G.r = { type: table, n: 1, of: 1, table: true };
+    return MG[table].start(G.r);
+  }
   const plan = [];
   // Πρόγραμμα: συνολικά 5 / 8 / 12 γύροι, ανακατεμένοι από όσα παιχνίδια είναι ανοιχτά, χωρίς το ίδιο δύο φορές στη σειρά
   const types = TYPES.filter((t) => G.settings.rounds[t]);
@@ -514,7 +533,7 @@ function finalPhase() {
   G.lastRanks = ranks();
   const ps = G.players.filter((p) => p.kind);
   const best = (f) => { let b = null; ps.forEach((p) => { if (f(p) > 0 && (!b || f(p) > f(b))) b = p; }); return b; };
-  const aw = [];
+  const aw = (G.r && Array.isArray(G.r.awards) ? G.r.awards : []).filter((a) => byId(a.id));
   const sus = best((p) => p.stats.suspected); if (sus) aw.push({ key: 'suspect', id: sus.id, n: sus.stats.suspected });
   const ks = best((p) => p.stats.ksRight); if (ks) aw.push({ key: 'gossip', id: ks.id, n: ks.stats.ksRight, of: ks.stats.ksTotal });
   const acc = best((p) => p.stats.accused); if (acc) aw.push({ key: 'accused', id: acc.id, n: acc.stats.accused });
@@ -547,7 +566,7 @@ process.on('unhandledRejection', (e) => { console.error('Απρόσμενο σφ
 const ghostPending = (r, id) => r.type === 'final' && r.ghost === id && !r.ghostText;
 const answeredIds = (r) => Object.keys(r.answers).filter((id) => !ghostPending(r, id));
 // «Πάμε παρακάτω»: σε συζήτηση και ψηφοφορίες, αν τα 2/3 της παρέας το πατήσουν, ο χρόνος κόβεται.
-const SKIPPABLE = ['xf_reveal', 'xf_vote', 'pr_duel', 'dk_charge', 'dk_vote', 'ks_guess', 'fn_throw', 'lr_pick', 'dr_draw'];
+const SKIPPABLE = ['xf_reveal', 'xf_vote', 'pr_duel', 'dk_charge', 'dk_vote', 'ks_guess', 'fn_throw', 'lr_pick', 'dr_draw'].concat(TBX.SKIPPABLE);
 const skipNeed = () => { const n = G.players.filter((p) => p.kind && live(p)).length; return Math.max(2, Math.ceil(n * 2 / 3)); };
 function skipInfo() {
   if (!SKIPPABLE.includes(G.phase) || !G.deadline || G.paused) return null;
@@ -599,7 +618,7 @@ function chairState(p) {
 function common() {
   const left = G.paused ? G.pausedLeft : (G.deadline ? Math.max(0, G.deadline - now()) : 0);
   return {
-    seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused,
+    seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused, table: tableNow(), minPlayers: minNow(),
     left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq,
     round: G.r ? { type: G.r.type, n: G.r.n, of: G.r.of } : null, skip: skipInfo(), crown: crownId(),
     players: G.players.filter((p) => p.kind).map((p) => Object.assign(pub(p), { state: chairState(p), rank: G.lastRanks[p.id] || 0 }))
@@ -616,7 +635,6 @@ function hostView() {
   v.joinUrl = joinBase() + '/?r=' + G.code.split('').map((c) => TO_LATIN[c] || c).join('');
   v.joinBase = joinBase();
   v.settings = G.settings;
-  v.minPlayers = MIN_PLAYERS;
   v.multi = MULTI;
   v.memory = MULTI ? null : Object.values(G.used).reduce((a, x) => a + (Array.isArray(x) ? x.length : 0), 0);
   v.toast = G.toast && G.toast.until > now() ? Object.assign({ ms: G.toast.until - now() }, G.toast) : null;
@@ -680,7 +698,6 @@ function hostView() {
 function playerView(me) {
   const v = common();
   v.me = Object.assign(pub(me), { rank: G.lastRanks[me.id] || 0, state: chairState(me), takenColors: G.players.filter((x) => x.kind && x.id !== me.id).map((x) => x.color), crown: !!me.kind && crownId() === me.id });
-  v.minPlayers = MIN_PLAYERS;
   v.count = G.players.filter((p) => p.kind).length;
   const r = G.r; const ph = G.phase; const p = {};
   const delta = me.score - (G.roundStartScores[me.id] || 0);
@@ -778,7 +795,7 @@ setInterval(() => eachRoom((room) => {
 setInterval(() => eachRoom((room) => {
   const t = now(); let changed = false;
   G.players = G.players.filter((p) => {
-    if (!p.connected && t - p.lastSeen > SEAT_HOLD_MS && (G.phase === 'lobby' || G.phase === 'title' || G.phase === 'setup' || !p.kind)) { changed = true; return false; }
+    if (!p.connected && t - p.lastSeen > SEAT_HOLD_MS && (['lobby', 'title', 'tables', 'setup'].includes(G.phase) || !p.kind)) { changed = true; return false; }
     if (!p.kind && !p.connected && t - p.lastSeen > 3 * 60 * 1000) { changed = true; return false; } // μπήκε αλλά δεν κάθισε ποτέ
     return true;
   });
@@ -791,7 +808,7 @@ setInterval(() => eachRoom((room) => {
 function setConnected(p, on) {
   const was = p.connected;
   p.connected = on; p.lastSeen = now();
-  if (was && !on && p.kind && !['title', 'setup', 'lobby'].includes(G.phase)) { G.toast = { kind: 'out', id: p.id, until: now() + 6000 }; }
+  if (was && !on && p.kind && !['title', 'tables', 'setup', 'lobby'].includes(G.phase)) { G.toast = { kind: 'out', id: p.id, until: now() + 6000 }; }
   if (!was && on && p.kind && G.toast && G.toast.id === p.id) { G.toast = { kind: 'back', id: p.id, until: now() + 3000 }; }
   if (was !== on) { broadcast(); maybeAllDone(); }
 }
@@ -834,6 +851,13 @@ const latin = (code) => code.split('').map((c) => TO_LATIN[c] || c).join('');
 function hostAction(b) {
   const a = b.action;
   if (a === 'setup') setPhase('setup', 0);
+  else if (a === 'tables') setPhase('tables', 0);
+  else if (a === 'table') {
+    if (!TABLES.includes(b.table)) return [400, { error: 'Άγνωστο τραπέζι.' }];
+    if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'not now' }];
+    G.settings.table = b.table;
+    setPhase(b.table === 'vradia' ? 'setup' : 'lobby', 0);
+  }
   else if (a === 'settings') {
     if (b.mode === 'hot' || b.mode === 'normal') G.mode = b.mode;
     if (b.rounds) { const nr = Object.assign({}, G.settings.rounds, b.rounds); if (TYPES.some((x) => nr[x])) G.settings.rounds = nr; }
@@ -846,19 +870,19 @@ function hostAction(b) {
     }
     broadcast();
   } else if (a === 'lobby') setPhase('lobby', 0);
-  else if (a === 'start') { if (ready().length >= MIN_PLAYERS) startGame(); else return [400, { error: 'Χρειάζονται τουλάχιστον 3 παίκτες.' }]; }
+  else if (a === 'start') { if ((tableNow() === 'vradia' ? ready() : ready().filter(live)).length >= minNow()) startGame(); else return [400, { error: 'Χρειάζονται τουλάχιστον ' + minNow() + ' παίκτες.' }]; }
   else if (a === 'skip') {
     if (G.paused) { G.paused = false; G.pausedLeft = 0; G.deadline = 0; advance(); }
     else if (G.deadline || G.phase === 'scores') { G.deadline = 0; advance(); }
   }
   else if (a === 'pause') {
-    if (!G.r || ['title', 'setup', 'lobby', 'final'].includes(G.phase)) return [200, { ok: true }];
+    if (!G.r || ['title', 'tables', 'setup', 'lobby', 'final'].includes(G.phase)) return [200, { ok: true }];
     if (!G.paused) { G.paused = true; G.pausedLeft = Math.max(0, G.deadline - now()); G.deadline = 0; }
     else { G.paused = false; G.deadline = G.total ? now() + Math.max(1500, G.pausedLeft) : 0; }
     broadcast();
   } else if (a === 'again') { freshGame(true); setPhase('lobby', 0); }
-  else if (a === 'newgame') { freshGame(false); G.phase = 'setup'; broadcast(); }
-  else if (a === 'kick') { if (!['title', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'only in lobby' }]; G.players = G.players.filter((p) => p.id !== b.id); broadcast(); }
+  else if (a === 'newgame') { freshGame(false); G.phase = 'tables'; broadcast(); }
+  else if (a === 'kick') { if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'only in lobby' }]; G.players = G.players.filter((p) => p.id !== b.id); broadcast(); }
   else if (a === 'forget') { for (const k of Object.keys(G.used)) delete G.used[k]; saveMemory(); broadcast(); }
   return [200, { ok: true }];
 }

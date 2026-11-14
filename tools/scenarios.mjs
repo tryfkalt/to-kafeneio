@@ -214,7 +214,7 @@ async function playAll(cl, opts = {}) {
   const take = await post('/api/join', { code, name: 'Μαρία' });
   ok(!!take.token && take.resumed, 'ίδιο όνομα από άλλο κινητό (όταν ο αρχικός λείπει): παίρνει πίσω τη θέση');
   await host('newgame'); s = await hostState();
-  ok(s.phase === 'setup' && s.players.length === 0, '«Νέο παιχνίδι»: καθαρό τραπέζι');
+  ok(s.phase === 'tables' && s.players.length === 0, '«Νέο παιχνίδι»: καθαρό τραπέζι');
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν\n`);
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
