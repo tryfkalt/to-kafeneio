@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1D3A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Το Καφενείο</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/kf.css">
+<style>
+  html, body { margin: 0; min-height: 100%; background: #0B1D3A; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Commissioner', system-ui, sans-serif; overflow-x: hidden; overscroll-behavior: none; }
+  #app { width: 390px; margin: 0 auto; }
+  button { font-family: inherit; touch-action: manipulation; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #F5C04A; outline-offset: 2px; }
+  #skip:not(:empty) { display: flex; justify-content: center; padding: 6px 10px; background: #071226; border-bottom: 2px solid rgba(247,243,234,.15); }
+  #skip button { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 23px; border: 3px solid #1E130C; background: #F7F3EA; color: #1E130C; font: 900 15px 'Commissioner', sans-serif; box-shadow: 0 3px 0 #1E130C; cursor: pointer; }
+  #skip button[aria-pressed="true"] { background: #F5C04A; transform: translateY(2px); box-shadow: 0 2px 0 #1E130C; }
+  #skip .n { font-family: 'Fira Sans Extra Condensed', sans-serif; font-size: 18px; }
+  ::placeholder { color: #8A7F70; opacity: 1; }
+.kf-react { transition: transform .06s; } .kf-react:active { transform: scale(.86); }
+:where(#app) button { transition: transform .08s ease, background-color .2s ease, border-color .2s ease, box-shadow .12s ease; touch-action: manipulation; }
+:where(#app) button:not(.kf-btn):not(.kf-hbtn):not(:disabled):active { transform: scale(.96); }
+</style>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div id="skip"></div>
+<div id="app"></div>
+<script src="/components.js"></script>
+<script src="/vendor/nosleep.js"></script>
+<script src="/core.js"></script>
+<script src="/sounds.js"></script>
+<script src="/play-screens.js"></script>
+<script src="/play-games.js"></script>
+<script src="/play.js"></script>
+</body>
+</html>

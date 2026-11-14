@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Το Καφενείο · Τηλεόραση</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/kf.css">
+<link rel="stylesheet" href="/components.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0B0605; overflow: hidden; }
+  body { font-family: 'Commissioner', system-ui, sans-serif; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+  #screen, #overlay, #fx, #toast { position: absolute; inset: 0; }
+  #leave { position: absolute; inset: 0; pointer-events: none; }
+  #overlay, #fx, #toast { pointer-events: none; }
+  #overlay > *, #toast > * { pointer-events: auto; }
+  button { font-family: inherit; }
+  #bar { position: absolute; right: 24px; bottom: 18px; display: flex; gap: 10px; z-index: 60; opacity: 0; transition: opacity .3s; }
+  #bar:hover { opacity: 1 !important; }
+  #bar.pre { right: auto; left: 50%; transform: translateX(-50%); bottom: 14px; }
+  #tap { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 61; pointer-events: none; }
+  #tap > div { font: 800 26px 'Commissioner', sans-serif; color: #1E130C; background: #F5C04A; border: 4px solid #1E130C; border-radius: 18px; padding: 10px 22px; box-shadow: 0 6px 0 #1E130C; white-space: nowrap; }
+  #bar button { height: 46px; padding: 0 18px; border-radius: 23px; border: 3px solid #1E130C; background: #F7F3EA; color: #1E130C; font-weight: 800; font-size: 20px; cursor: pointer; }
+  #conn { position: absolute; left: 24px; top: 18px; z-index: 60; font: 800 22px 'Commissioner', sans-serif; color: #F7F3EA; background: #A8412C; border: 3px solid #1E130C; border-radius: 14px; padding: 6px 14px; display: none; }
+  .fly { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; will-change: transform; }
+  .fly .tag { font: 800 22px 'Fira Sans Extra Condensed', sans-serif; letter-spacing: 1px; padding: 0 10px; border-radius: 10px; border: 3px solid #1E130C; color: #1E130C; }
+  #skipchip { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 55; pointer-events: none; }
+  #skipchip > div { font: 900 26px 'Commissioner', sans-serif; color: #1E130C; background: #F7F3EA; border: 4px solid #1E130C; border-radius: 26px; padding: 6px 20px; box-shadow: 0 5px 0 #1E130C; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
+  #skipchip b { font-family: 'Fira Sans Extra Condensed', sans-serif; font-size: 30px; }
+  .kar { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); }
+  .kar > div { display: flex; align-items: center; gap: 18px; padding: 14px 30px 14px 16px; border-radius: 60px; border: 6px solid #1E130C; background: #9ED3EE; box-shadow: 0 10px 0 #1E130C; font: 900 44px 'Commissioner', sans-serif; color: #1E130C; white-space: nowrap; animation: kfBanner 2.8s ease-out both; }
+  button[data-act]:focus-visible { outline: 6px dotted #E3A92B; outline-offset: 6px; }
+</style>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div id="screen"></div>
+  <div id="leave"></div>
+  <div id="overlay"></div>
+  <div id="toast"></div>
+  <div id="fx"></div>
+  <div id="bar"></div>
+  <div id="tap"></div>
+  <div id="skipchip"></div>
+  <div id="conn">Χάθηκε η σύνδεση με το παιχνίδι…</div>
+</div></div>
+<script src="/vendor/qrcode.js"></script>
+<script src="/components.js"></script>
+<script src="/core.js"></script>
+<script src="/sounds.js"></script>
+<script src="/music.js"></script>
+<script src="/host-screens.js"></script>
+<script src="/pics.js"></script>
+<script src="/host-games.js"></script>
+<script src="/host.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+@keyframes kfShutter{0%,18%{transform:translateY(0)}80%{transform:translateY(-104%)}90%{transform:translateY(-100%)}100%{transform:translateY(-104%)}}
+@keyframes kfLights{0%{opacity:.74}100%{opacity:0}}
+@keyframes kfBulbOn{0%,25%{opacity:.1}35%{opacity:1}48%{opacity:.25}62%,100%{opacity:1}}
+@keyframes kfTwinkle{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+@keyframes kfSpin{to{transform:rotate(360deg)}}
+@keyframes kfFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes kfSignDrop{0%{transform:translateY(-980px) rotate(-5deg)}55%{transform:translateY(26px) rotate(2.5deg)}70%{transform:translateY(-12px) rotate(-1.5deg)}85%{transform:translateY(5px) rotate(.6deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes kfSway{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg)}}
+@keyframes kfPopA{0%{transform:translateY(-280px) scale(.3) rotate(-16deg);opacity:0}12%{opacity:1}60%{transform:translateY(18px) scale(1.2,.82) rotate(3deg)}78%{transform:translateY(-12px) scale(.93,1.09) rotate(-1deg)}100%{transform:translateY(0) scale(1) rotate(0);opacity:1}}
+@keyframes kfPopB{0%{transform:translateY(-280px) scale(.3) rotate(15deg);opacity:0}12%{opacity:1}60%{transform:translateY(18px) scale(1.2,.82) rotate(-3deg)}78%{transform:translateY(-12px) scale(.93,1.09) rotate(1deg)}100%{transform:translateY(0) scale(1) rotate(0);opacity:1}}
+@keyframes kfBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-11px) rotate(-1.4deg)}}
+@keyframes kfPopIn{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12);opacity:1}80%{transform:scale(.96)}100%{transform:scale(1);opacity:1}}
+@keyframes kfUnfurl{0%{transform:scaleX(0)}70%{transform:scaleX(1.06)}100%{transform:scaleX(1)}}
+@keyframes kfSlideIn{0%{transform:translateX(600px) rotate(10deg)}65%{transform:translateX(-26px) rotate(-3deg)}100%{transform:translateX(0) rotate(0)}}
+@keyframes kfJelly{0%,100%{transform:scale(1,1)}20%{transform:scale(1.07,.92)}40%{transform:scale(.95,1.06)}60%{transform:scale(1.03,.98)}80%{transform:scale(.99,1.01)}}
+@keyframes kfChase{0%,32%{opacity:1}34%,100%{opacity:.22}}
+@keyframes kfRoll{0%,100%{transform:rotate(-8deg) translateY(0)}25%{transform:rotate(16deg) translateY(-18px)}50%{transform:rotate(-3deg) translateY(0)}}
+@keyframes kfStar{0%,100%{transform:scale(.55) rotate(0);opacity:.4}50%{transform:scale(1.15) rotate(45deg);opacity:1}}
+@keyframes kfJitter{0%{transform:translate(0,0) rotate(0)}33%{transform:translate(.9px,-.7px) rotate(.35deg)}66%{transform:translate(-.7px,.8px) rotate(-.3deg)}}
+.h01 .kf-shutter{animation:kfShutter 2s cubic-bezier(.55,0,.35,1) .2s both}
+.h01 .kf-dark{animation:kfLights .9s ease-out 1.55s both}
+.h01 .kf-bulb{animation:kfBulbOn .7s linear both,kfTwinkle 3.2s ease-in-out infinite}
+.h01 .kf-burst{animation:kfSpin 120s linear infinite,kfFadeIn 1.2s ease-out 2.4s both}
+.h01 .kf-sign{transform-origin:50% -140px;animation:kfSignDrop 1.1s cubic-bezier(.3,1.2,.5,1) 1.7s both,kfSway 5s ease-in-out 2.8s infinite}
+.h01 .kf-letter{display:inline-block;animation-duration:.65s,2.2s;animation-timing-function:cubic-bezier(.34,1.6,.5,1),ease-in-out;animation-iteration-count:1,infinite;animation-fill-mode:both,none}
+.h01 .kf-a{animation-name:kfPopA,kfBob}
+.h01 .kf-b{animation-name:kfPopB,kfBob}
+.h01 .kf-sub{animation:kfFadeIn .5s ease-out 3.4s both}
+.h01 .kf-ribbon{animation:kfUnfurl .6s cubic-bezier(.3,1.4,.5,1) 3.55s both}
+.h01 .kf-pk{animation:kfSlideIn .75s cubic-bezier(.3,1.3,.5,1) 3.9s both}
+.h01 .kf-bubble{transform-origin:20% 100%;animation:kfPopIn .45s ease-out 4.5s both}
+.h01 .kf-cta{animation:kfPopIn .5s ease-out 4.9s both,kfJelly 1.8s ease-in-out 5.8s infinite}
+.h01 .kf-hint{animation:kfFadeIn .5s ease-out 5.3s both}
+.h01 .kf-table{animation:kfFadeIn .6s ease-out 2s both}
+.h01 .kf-chase{animation:kfChase 1.05s linear infinite}
+.h01 .kf-dice{animation:kfRoll 2.6s ease-in-out infinite}
+.h01 .kf-star{animation:kfStar 1.8s ease-in-out infinite}
+.h01 .kf-jit{animation:kfJitter .36s steps(1) infinite}
+.h01 .kf-cta:hover{filter:brightness(1.08)}
+.h01 .kf-replay:hover{background:rgba(20,12,8,.92)}
+@media (prefers-reduced-motion: reduce){.h01 .kf-shutter,.h01 .kf-dark{display:none}
+.h01 .kf-letter,.h01 .kf-sign,.h01 .kf-cta,.h01 .kf-pk,.h01 .kf-bubble,.h01 .kf-ribbon,.h01 .kf-dice,.h01 .kf-star,.h01 .kf-jit{animation:none}}
+.kf-menu:hover{filter:brightness(1.06)}

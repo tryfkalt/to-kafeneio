@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+# Φωτογραφίες της παρέας: μένουν τοπικά
+photos/*
+!photos/ΔΙΑΒΑΣΕ-ΜΕ.txt
+shots/

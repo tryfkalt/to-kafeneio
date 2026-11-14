@@ -1,0 +1,80 @@
+@keyframes kfTwinkle{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+@keyframes kfSpin{to{transform:rotate(360deg)}}
+@keyframes kfJit{0%{transform:translate(0,0) rotate(0)}33%{transform:translate(.9px,-.7px) rotate(.35deg)}66%{transform:translate(-.7px,.8px) rotate(-.3deg)}}
+@keyframes kfJelly{0%,100%{transform:scale(1,1)}20%{transform:scale(1.07,.92)}40%{transform:scale(.95,1.06)}60%{transform:scale(1.03,.98)}80%{transform:scale(.99,1.01)}}
+@keyframes kfBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes kfPop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12);opacity:1}80%{transform:scale(.96)}100%{transform:scale(1);opacity:1}}
+@keyframes kfSway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes kfSmoke{0%,100%{transform:translateX(0)}50%{transform:translateX(44px)}}
+@keyframes kfBuzz{0%,90%,100%{opacity:1}91%{opacity:.3}93%{opacity:1}95%{opacity:.45}96%{opacity:1}}
+@keyframes kfFall{0%{transform:translateY(-160px) rotate(0)}100%{transform:translateY(1260px) rotate(560deg)}}
+@keyframes kfPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes kfStamp{0%{transform:scale(2.4);opacity:0}55%{transform:scale(.92);opacity:1}75%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes kfDrop{0%{transform:translateY(-120px);opacity:0}60%{transform:translateY(8px);opacity:1}80%{transform:translateY(-4px)}100%{transform:translateY(0);opacity:1}}
+@keyframes kfShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-2px)}}
+@keyframes kfFlicker{0%,100%{opacity:1}10%{opacity:.2}14%{opacity:1}40%{opacity:.9}42%{opacity:.25}46%{opacity:1}}
+@keyframes kfSpot{0%,100%{opacity:.92}50%{opacity:1}}
+@keyframes kfWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes kfRise{0%{transform:translateY(30px);opacity:0}100%{transform:translateY(0);opacity:1}}
+.kf-bulb{animation:kfTwinkle 3.2s ease-in-out infinite}
+.kf-burst{animation:kfSpin 120s linear infinite}
+.kf-smoke{animation:kfSmoke 14s ease-in-out infinite}
+.kf-neon{animation:kfBuzz 7s linear infinite}
+.kf-jit{animation:kfJit .36s steps(1) infinite}
+.kf-jelly{animation:kfJelly 1.8s ease-in-out infinite}
+.kf-bob{animation:kfBob 2.4s ease-in-out infinite}
+.kf-pop{animation:kfPop .5s ease-out both}
+.kf-sway{animation:kfSway 4s ease-in-out infinite}
+.kf-pulse{animation:kfPulse 1s ease-in-out infinite}
+.kf-fall{animation:kfFall 6s linear infinite}
+.kf-stamp{animation:kfStamp .55s cubic-bezier(.3,1.5,.5,1) both}
+.kf-drop{animation:kfDrop .6s cubic-bezier(.3,1.4,.5,1) both}
+.kf-shake{animation:kfShake .5s linear both}
+.kf-flicker{animation:kfFlicker 2.4s linear infinite}
+.kf-spot{animation:kfSpot 3s ease-in-out infinite}
+.kf-wiggle{animation:kfWiggle 1.2s ease-in-out infinite}
+.kf-rise{animation:kfRise .5s ease-out both}
+.kf-marble{background:linear-gradient(118deg,rgba(110,104,96,0) 38%,rgba(110,104,96,.18) 40%,rgba(110,104,96,0) 43%),linear-gradient(62deg,rgba(110,104,96,0) 62%,rgba(110,104,96,.13) 64%,rgba(110,104,96,0) 66%),linear-gradient(160deg,rgba(110,104,96,0) 20%,rgba(110,104,96,.1) 21%,rgba(110,104,96,0) 23%),radial-gradient(ellipse at 30% 20%,#FFFFFF,#E6E0D6 78%)}
+.kf-gingham{background-color:#F7F3EA;background-image:linear-gradient(90deg,rgba(27,79,156,.55) 50%,transparent 50%),linear-gradient(rgba(27,79,156,.55) 50%,transparent 50%);background-size:40px 40px}
+.kf-wood{background:repeating-linear-gradient(90deg,#8A5A34 0 4px,#9C6A40 4px 14px,#7E5030 14px 16px)}
+.kf-paper{background:linear-gradient(180deg,#FBF7EC,#F0E6D0)}
+.kf-velvet{background:radial-gradient(ellipse at 50% 0,#8E1A3C,#5A0B22 70%)}
+.kf-night{background:radial-gradient(ellipse at 50% 0,#1C3D73,#0B1D3A 70%)}
+.kf-sign{font-family:'Commissioner',sans-serif;font-weight:900;font-variation-settings:'FLAR' 100,'VOLM' 100;color:#F7F3EA;-webkit-text-stroke:5px #1E130C;paint-order:stroke fill;text-shadow:6px 7px 0 #C8553D,11px 13px 0 #1E130C;line-height:1}
+.kf-neontxt{font-family:'Noto Serif Display',serif;font-style:italic;font-weight:800;color:#FFE3F1;text-shadow:0 0 6px #FF4FB0,0 0 18px #FF4FB0,0 0 42px #FF2E7E,0 0 80px #FF2E7E;line-height:1}
+.kf-card{border:6px solid #1E130C;border-radius:28px;box-shadow:0 12px 0 #1E130C,0 26px 60px rgba(0,0,0,.3);box-sizing:border-box}
+.kf-hcard{border:2px solid rgba(255,79,176,.75);border-radius:28px;box-shadow:0 0 0 2px rgba(255,79,176,.25),0 0 40px rgba(255,79,176,.35);box-sizing:border-box}
+.kf-btn{display:inline-flex;align-items:center;justify-content:center;gap:16px;box-sizing:border-box;border:5px solid #1E130C;border-radius:24px;background:linear-gradient(#F8CC52,#E3A92B);color:#1E130C;font-family:'Commissioner',sans-serif;font-weight:900;font-variation-settings:'FLAR' 100,'VOLM' 60;box-shadow:0 10px 0 #1E130C;cursor:pointer;text-decoration:none}
+.kf-btn:active{transform:translateY(8px);box-shadow:0 2px 0 #1E130C}
+.kf-hbtn{display:inline-flex;align-items:center;justify-content:center;gap:16px;box-sizing:border-box;border:3px solid #FFC2E4;border-radius:24px;background:linear-gradient(#FF73C2,#FF3E9E);color:#1A0612;font-family:'Commissioner',sans-serif;font-weight:900;font-variation-settings:'FLAR' 100,'VOLM' 60;box-shadow:0 0 0 3px rgba(255,79,176,.35),0 0 34px rgba(255,79,176,.7),0 8px 0 #5A0B22;cursor:pointer;text-decoration:none}
+.kf-hbtn:active{transform:translateY(6px)}
+.kf-lbl{font-family:'Fira Sans Extra Condensed',sans-serif;font-weight:800;letter-spacing:3px}
+.kf-num{font-family:'Fira Sans Extra Condensed',sans-serif;font-weight:900;line-height:1}
+.kf-stampbox{display:inline-block;border:9px solid currentColor;border-radius:16px;padding:4px 30px;font-family:'Commissioner',sans-serif;font-weight:900;font-variation-settings:'FLAR' 100,'VOLM' 100;letter-spacing:6px;line-height:1.05;opacity:.92}
+@media (prefers-reduced-motion:reduce){.kf-jit,.kf-jelly,.kf-bob,.kf-sway,.kf-fall,.kf-shake,.kf-wiggle,.kf-burst,.kf-pulse{animation:none}}
+/* ---- ομαλότητα: χάντρες χρονομέτρου, μεταβάσεις, πατήματα, κομφετί, πίνακας ---- */
+.kf-bead{transition:background-color .5s ease,box-shadow .5s ease}
+.kf-leaving,.kf-leaving *{animation:none!important;transition:none!important}
+.kf-btn,.kf-hbtn{transition:transform .08s ease,box-shadow .08s ease,filter .15s ease}
+.kf-btn:hover,.kf-hbtn:hover{filter:brightness(1.06)}
+button.kf-card,button.kf-hcard{transition:transform .14s ease,box-shadow .14s ease}
+button.kf-card:hover,button.kf-hcard:hover{transform:translateY(-3px)}
+button.kf-card:active,button.kf-hcard:active{transform:translateY(2px) scale(.985)}
+.kf-tap{transition:transform .08s ease}
+.kf-tap:active{transform:scale(.95)}
+@keyframes kfSlide{from{transform:translateX(var(--dx,0px))}to{transform:none}}
+.kf-slide{animation:kfSlide .9s cubic-bezier(.2,.8,.2,1) .7s both}
+@keyframes kfConf{0%{transform:translate3d(0,-80px,0) rotate(0)}100%{transform:translate3d(var(--cx,0px),1200px,0) rotate(var(--cr,720deg))}}
+.kf-conf{position:absolute;top:0;width:16px;height:26px;border:3px solid #1E130C;border-radius:4px;animation:kfConf var(--cd,4s) linear var(--cdl,0s) infinite;will-change:transform}
+@keyframes kfGlowIn{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.kf-slide,.kf-conf{animation:none}}
+/* ---- νέα παιχνίδια ---- */
+@keyframes kfWin{0%{opacity:0;transform:scale(.92) translateY(24px)}6%{opacity:1;transform:none}92%{opacity:1;transform:none}100%{opacity:0;transform:scale(.97) translateY(-10px)}}
+@keyframes kfWinIn{0%{opacity:0;transform:scale(.92) translateY(24px)}100%{opacity:1;transform:none}}
+@keyframes kfOut{to{opacity:0}}
+@keyframes kfIce{0%{opacity:0;transform:scale(1.5) rotate(-20deg)}100%{opacity:1;transform:none}}
+@keyframes kfBanner{0%{opacity:0;transform:translateY(-60px) scale(.8)}12%{opacity:1;transform:translateY(0) scale(1.05)}18%{transform:scale(1)}85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes kfFeed{0%{opacity:0;transform:translateX(40px)}100%{opacity:1;transform:none}}
+.kf-tile{transition:opacity .7s ease,transform .7s ease}
+.kf-feed{animation:kfFeed .35s ease-out both}
+.kf-ice{animation:kfIce .35s ease-out both}
