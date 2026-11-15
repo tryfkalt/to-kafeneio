@@ -54,24 +54,33 @@
   const bouzouki = (c) => `<svg width="150" height="150" viewBox="0 0 100 100" aria-hidden="true" style="filter: drop-shadow(0 0 6px ${c}) drop-shadow(0 0 18px ${c})"><ellipse cx="38" cy="64" rx="24" ry="28" fill="none" stroke="${c}" stroke-width="4"/><circle cx="38" cy="60" r="7" fill="none" stroke="${c}" stroke-width="3"/><path d="M52 44 L88 10 M84 6 L94 14" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M30 84 L58 50" stroke="${c}" stroke-width="2"/></svg>`;
 
   const oldTitle = H.title;
-  H.title = (S, ui) => (ui.titleStage === 'pick' ? pickTitle(S, ui) : oldTitle(S, ui));
+  H.title = (S, ui) => {
+    if (ui.titleStage === 'pick') return pickTitle(S, ui);
+    const h = oldTitle(S, ui);
+    return ui.leaving ? h.replace('<div class="h01"', '<div class="h01 th-leave"') : h;
+  };
+  // Η αρχική ταμπέλα «ΤΟ ΚΑΦΕΝΕΙΟ» της εισαγωγής, ακίνητη, για τη μισή της μέρας.
+  let SIGN = null;
+  const cutDiv = (h, i) => { let d = 0, j = i; const re = /<div\b|<\/div>/g; re.lastIndex = i; let m; while ((m = re.exec(h))) { d += m[0] === '</div>' ? -1 : 1; if (d === 0) return h.slice(i, m.index + 6); } return ''; };
+  function origSign() {
+    if (SIGN) return SIGN;
+    const h = C['H01-Title']({ __state: { run: true } });
+    const svg = h.slice(h.indexOf('<svg width="0"'), h.indexOf('</svg>') + 6);
+    let sg = cutDiv(h, h.indexOf('<div class="kf-sign"'));
+    sg = sg.replace(/left: 410px; top: 156px;/, 'left: 0; top: 0;');
+    SIGN = `<!--noskin--><div class="h01 th-still" style="position: absolute; inset: 0; width: auto; height: auto; background: none; overflow: visible">${svg}${sg}</div><!--/noskin-->`;
+    return SIGN;
+  }
   const pickTitle = (S, ui) => {
     if (!ui.side) ui.side = night(S) ? 'night' : 'day';
     const d = ui.side === 'day';
     const pkD = C.Panteli({ mode: 'normal', size: 230 }), pkN = C.Panteli({ mode: 'hot', size: 230 });
-    return `<div data-key="title" class="th-intro" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; font-family: 'Commissioner', sans-serif; background: #0B0712">
+    return `<div data-key="title" class="th-intro${ui.fromIntro ? ' th-enter' : ''}" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; font-family: 'Commissioner', sans-serif; background: #0B0712">
   <button type="button" data-act="side" data-v="day" aria-pressed="${d}" class="th-half th-day ${d ? 'on' : 'off'}" style="color: ${T.navy}">
     <div style="position: absolute; left: 0; top: 0">${KF.awning(1920, 96, 110, 24)}</div>
-    <div class="th-sign" style="position: absolute; left: 50%; top: 190px; width: 680px; height: 330px">
-      <div class="th-swing" style="position: absolute; inset: 0">
-        <div style="position: absolute; left: 140px; top: -70px; width: 6px; height: 74px; background: ${T.navy}"></div><div style="position: absolute; right: 140px; top: -70px; width: 6px; height: 74px; background: ${T.navy}"></div>
-        ${marquee(680, 330)}
-        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
-          <span style="font-weight: 800; font-size: 24px; letter-spacing: 8px; color: ${T.mus}">ΑΠΟ ΤΟ 1978</span>
-          <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 86px; line-height: 1.05; white-space: nowrap; color: ${T.cream}">Το Καφενείο</span>
-          <span style="font-weight: 700; font-size: 24px; letter-spacing: 3px; color: #BFD0EA">ΤΟΥ ΚΥΡ-ΠΑΝΤΕΛΗ</span></div></div></div>
+    <div class="th-osign" style="position: absolute; left: 50%; top: 156px; width: 1100px; height: 450px; margin-left: -550px">${origSign()}</div>
     <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); background: ${T.cream}; border-radius: 30px; padding: 10px 26px; font-weight: 800; font-size: 26px; letter-spacing: 3px; white-space: nowrap">ΜΕΡΑ · ΚΑΝΟΝΙΚΟ</span>
-    <div style="position: absolute; left: 50%; top: 760px; margin-left: -470px">${tableScene()}</div>
+    <div class="th-late" style="position: absolute; left: 50%; top: 760px; margin-left: -470px">${tableScene()}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 610px; margin-left: 290px">${pkD}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 655px; margin-left: -210px">${bubble({ mode: 'normal' }, KF.PK.day.intro[0], 300, 27)}</div>
   </button>

@@ -56,8 +56,10 @@
     if (html.startsWith('<div class="h01"')) return html;
     const key = (night ? 'n' : 'd') + html;
     if (key === last) return lastOut;
-    let out = html;
-    for (const [re, rep] of (night ? NIGHT : DAY)) out = out.replace(re, rep);
+    const L = night ? NIGHT : DAY;
+    const fix = (t) => { for (const [re, rep] of L) t = t.replace(re, rep); return t; };
+    // ό,τι είναι ανάμεσα σε <!--noskin--> και <!--/noskin--> μένει όπως είναι
+    const out = html.split(/(<!--noskin-->[\s\S]*?<!--\/noskin-->)/).map((part) => (part.startsWith('<!--noskin-->') ? part : fix(part))).join('');
     last = key; lastOut = out;
     return out;
   };

@@ -48,7 +48,6 @@
       if (nu) nu.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
     if (key !== shownKey) { shownKey = key; afterSwap(); if (KF.pkPass) KF.pkPass(S); }
-    if (S.phase === 'title' && ui.titleStage !== 'pick' && !ui.pickT) ui.pickT = setTimeout(goPick, 6600);
     KF.morph(overlay, (S.paused || ui.menu) ? `<div data-key="menu">${H.menu(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
     const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
@@ -279,10 +278,14 @@
     }
   });
 
+  // Από την εισαγωγή στον χώρο με τα δύο μαγαζιά: η ταμπέλα μένει, όλα τα άλλα φεύγουν,
+  // η κάμερα «ανοίγει» και από δεξιά ανάβει το Σκυλάδικο.
   function goPick() {
-    clearTimeout(ui.pickT); ui.pickT = null;
-    if (ui.titleStage === 'pick') return;
-    ui.titleStage = 'pick'; render();
+    if (ui.titleStage === 'pick' || ui.leaving) return;
+    const done = () => { ui.leaving = false; ui.titleStage = 'pick'; ui.fromIntro = !REDUCED; render(); if (!REDUCED) { setTimeout(() => play('neon'), 1050); setTimeout(() => { ui.fromIntro = false; }, 3600); } };
+    if (REDUCED || !screen.querySelector('.h01')) return done();
+    ui.leaving = true; render(); play('whoosh');
+    setTimeout(done, 450);
   }
   function openMenu() {
     if (ui.menu) return;
@@ -297,7 +300,7 @@
   }
   function replayIntro() {
     const K = window.KF_C['H01-Title'].K; const k = new K();
-    clearTimeout(ui.pickT); ui.pickT = null; ui.titleStage = 'anim';
+    ui.titleStage = 'anim'; ui.leaving = false; ui.fromIntro = false;
     ui.introRun = false; render();
     setTimeout(() => { ui.introRun = true; render(); if (!ui.muted) { k.ac(); k.playIntro(); } }, 60);
   }
