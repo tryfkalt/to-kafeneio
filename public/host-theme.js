@@ -66,7 +66,7 @@
         ${marquee(680, 330)}
         <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
           <span style="font-weight: 800; font-size: 24px; letter-spacing: 8px; color: ${T.mus}">ΑΠΟ ΤΟ 1978</span>
-          <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 100px; line-height: 1.05; white-space: nowrap; color: ${T.cream}">Το Καφενείο</span>
+          <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 86px; line-height: 1.05; white-space: nowrap; color: ${T.cream}">Το Καφενείο</span>
           <span style="font-weight: 700; font-size: 24px; letter-spacing: 3px; color: #BFD0EA">ΤΟΥ ΚΥΡ-ΠΑΝΤΕΛΗ</span></div></div></div>
     <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); background: ${T.cream}; border-radius: 30px; padding: 10px 26px; font-weight: 800; font-size: 26px; letter-spacing: 3px; white-space: nowrap">ΜΕΡΑ · ΚΑΝΟΝΙΚΟ</span>
     <div style="position: absolute; left: 50%; top: 760px; margin-left: -470px">${tableScene()}</div>
