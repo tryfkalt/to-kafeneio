@@ -16,6 +16,8 @@ const HOST_KEY = process.env.HOST_KEY || crypto.randomBytes(5).toString('hex');
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 const SEAT_HOLD_MS = 10 * 60 * 1000;
 const MAX_PLAYERS = 16;
+// Γιορτινό θέμα: μόνο του από 1 Δεκεμβρίου ως τα Φώτα, εκτός αν ο οικοδεσπότης το αλλάξει από το μενού
+const xmasNow = () => { if (typeof G.settings.xmas === 'boolean') return G.settings.xmas; if (process.env.KF_XMAS) return process.env.KF_XMAS === '1'; const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); };
 const LOG = { dir: process.env.KF_LOGS || require('path').join(__dirname, 'logs'), last: 0 };
 const MIN_PLAYERS = 3;
 const SPEED = Number(process.env.KF_SPEED) || 1;
@@ -647,7 +649,7 @@ function common() {
   const left = G.paused ? G.pausedLeft : (G.deadline ? Math.max(0, G.deadline - now()) : 0);
   return {
     seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused, table: tableNow(), minPlayers: minNow(), hold: TBX.HOLD.includes(G.phase),
-    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq, calm: !!G.settings.calm, custom: (G.custom || []).length, audience: (G.audience || []).length, maxPlayers: Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS),
+    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq, calm: !!G.settings.calm, xmas: xmasNow(), custom: (G.custom || []).length, audience: (G.audience || []).length, maxPlayers: Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS),
     round: G.r ? { type: G.r.type, n: G.r.n, of: G.r.of } : null, skip: skipInfo(), crown: crownId(),
     players: G.players.filter((p) => p.kind).map((p) => Object.assign(pub(p), { state: chairState(p), rank: G.lastRanks[p.id] || 0 }))
   };
@@ -894,7 +896,7 @@ function hostAction(b) {
     if (b.rounds) { const nr = Object.assign({}, G.settings.rounds, b.rounds); if (TYPES.some((x) => nr[x])) G.settings.rounds = nr; }
     if ([1, 2, 3].includes(b.perType)) G.settings.perType = b.perType;
     if (typeof b.final === 'boolean') G.settings.final = b.final;
-    for (const k of ['calm', 'skipHow', 'locked', 'hideCode']) if (typeof b[k] === 'boolean') G.settings[k] = b[k];
+    for (const k of ['calm', 'skipHow', 'locked', 'hideCode', 'xmas']) if (typeof b[k] === 'boolean') G.settings[k] = b[k];
     if (Number.isInteger(b.maxPlayers) && b.maxPlayers >= 3 && b.maxPlayers <= MAX_PLAYERS) G.settings.maxPlayers = b.maxPlayers;
     if (b.time && typeof b.time === 'object') {
       const t = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, G.settings.time);

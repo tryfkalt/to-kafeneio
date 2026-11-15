@@ -83,6 +83,7 @@
     return `<div data-key="title" class="th-intro${ui.fromIntro ? ' th-enter' : ui.pickSeen ? ' th-done' : ''}" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; font-family: 'Commissioner', sans-serif; background: #0B0712">
   <button type="button" data-act="side" data-v="day" aria-pressed="${d}" class="th-half th-day ${d ? 'on' : 'off'}" style="color: ${T.navy}">
     <div style="position: absolute; left: 0; top: 0">${KF.awning(1920, 96, 110, 24)}</div>
+    ${S.xmas ? `<div style="position: absolute; left: 0; top: 0">${KF.garland(1920, 106)}</div>${KF.snow()}` : ''}
     <div class="th-osign" style="position: absolute; left: 50%; top: 156px; width: 1100px; height: 450px; margin-left: -550px">${origSign()}</div>
     <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); background: ${T.cream}; border-radius: 30px; padding: 10px 26px; font-weight: 800; font-size: 26px; letter-spacing: 3px; white-space: nowrap">ΜΕΡΑ · ΚΑΝΟΝΙΚΟ</span>
     <div class="th-late" style="position: absolute; left: 50%; top: 760px; margin-left: -470px">${tableScene()}</div>
@@ -91,6 +92,7 @@
   </button>
   <button type="button" data-act="side" data-v="night" aria-pressed="${!d}" class="th-half th-night ${d ? 'off' : 'on'}" style="color: ${T.ntxt}; border-left: 8px solid #0B0712">
     <div style="position: absolute; left: 0; top: 0">${KF.lights(1920, 26, 18, 40)}</div>
+    ${S.xmas ? `<div style="position: absolute; left: 0; top: 0">${KF.garland(1920, 44, true)}</div>${KF.snow(true)}` : ''}
     <div class="th-sign" style="position: absolute; left: 50%; top: 200px; width: 740px; height: 300px">
       <div style="position: absolute; inset: 0; border-radius: 40px; border: 5px solid ${T.ncyan}; box-shadow: ${glow(T.ncyan, 0.8)}, inset 0 0 26px rgba(63,216,240,.35); background: rgba(21,13,32,.6)"></div>
       <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
@@ -116,7 +118,7 @@
     // πλέγμα που χωράει όσα τραπέζια υπάρχουν
     const N = KF.TABLES.length; const cols = N <= 6 ? 3 : N <= 8 ? 4 : 5; const rows = Math.ceil(N / cols); const gap = N <= 6 ? 30 : 22;
     const cw = (1500 - gap * (cols - 1)) / cols; const ch = Math.min(340, Math.floor((730 - gap * (rows - 1)) / rows));
-    const z = { h: ch, pad: ch > 300 ? 30 : 20, name: Math.round(Math.min(54, cw / 8.6, ch / 5.6)), tag: Math.round(Math.min(25, ch / 12)), icon: Math.round(Math.min(190, ch * 0.56, cw * 0.36)), num: Math.round(Math.min(36, ch / 9)), chip: Math.round(Math.min(22, ch / 14)) };
+    const z = { h: ch, pad: ch > 300 ? 30 : 20, name: Math.round(Math.min(54, cw / 8.6, ch / 5.6)), tag: Math.round(Math.min(25, ch / 12)), icon: Math.round(Math.min(190, ch * 0.56, cw * 0.31)), num: Math.round(Math.min(36, ch / 9)), chip: Math.round(Math.min(22, ch / 14)) };
     KF.menuCols = cols;
     const cards = KF.TABLES.map((t, i) => {
       const few = n && n < t.min;
@@ -126,7 +128,7 @@
           <span class="ic" style="position: absolute; right: 22px; bottom: 16px; filter: drop-shadow(0 0 8px ${c}) drop-shadow(0 0 20px ${c})">${KF.ticon(t.k, Math.round(z.icon * 0.9), c, 'none', 'none')}</span>
           <span style="font-family: ${COND}; font-weight: 900; font-size: ${Math.round(z.num * 0.83)}px; letter-spacing: 4px; color: ${c}; text-shadow: 0 0 10px ${c}">${String(i + 1).padStart(2, "0")}</span>
           <span style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: ${z.name}px; line-height: 1.02; color: #FFFFFF">${E(t.name)}</span>
-          <span style="font-weight: 600; font-size: ${z.tag - 1}px; color: #CFC5DE; max-width: ${Math.round(cw * 0.62)}px">${E(t.tag)}</span>
+          <span style="font-weight: 600; font-size: ${z.tag - 1}px; color: #CFC5DE; max-width: ${Math.round(cw * 0.62)}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
           <span style="margin-top: auto; font-weight: 800; font-size: ${z.chip - 2}px; letter-spacing: 2px; color: ${few ? T.ncor : c}">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
           <span class="go" style="position: absolute; right: 22px; top: 22px; border: 2px solid ${c}; border-radius: 14px; padding: 6px 14px; font-weight: 900; font-size: 20px; color: #FFFFFF; box-shadow: 0 0 12px ${c}">Enter: παίζουμε</span></button>`;
       }
@@ -135,7 +137,7 @@
         <span class="ic" style="position: absolute; right: 18px; bottom: 12px">${KF.ticon(t.k, z.icon, T.navy, T.cream, bg === T.mus ? T.tom : T.mus)}</span>
         <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: ${z.num}px; opacity: .7; line-height: 1">${i + 1}</span>
         <span style="font-family: ${SERIF}; font-weight: 900; font-size: ${z.name}px; line-height: 1">${E(t.name)}</span>
-        <span style="font-weight: 600; font-size: ${z.tag}px; line-height: 1.2; max-width: ${Math.round(cw * 0.62)}px">${E(t.tag)}</span>
+        <span style="font-weight: 600; font-size: ${z.tag}px; line-height: 1.2; max-width: ${Math.round(cw * 0.62)}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
         <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 5px 14px; font-weight: 800; font-size: ${z.chip}px; letter-spacing: 2px">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
         <span class="go" style="position: absolute; right: 24px; top: 24px; background: ${T.navy}; color: ${T.cream}; border-radius: 16px; padding: 8px 16px; font-weight: 900; font-size: 22px">Enter: παίζουμε</span></button>`;
     }).join('');
@@ -188,8 +190,8 @@
     ${lbl('ΧΡΟΝΟΙ')}
     ${rows}
     ${lbl('ΗΧΟΣ ΚΑΙ ΕΜΦΑΝΙΣΗ')}
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px">
-      ${tog('music', '', 'Μουσική · M', ui.music, 'ΑΝΟΙΧΤΗ', 'ΚΛΕΙΣΤΗ')}${tog('mute', '', 'Ήχοι', !ui.muted, 'ΑΝΟΙΧΤΟΙ', 'ΚΛΕΙΣΤΟΙ')}${tog('stog', 'calm', 'Λιγότερη κίνηση', !!st.calm, 'ΝΑΙ', 'ΟΧΙ')}
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px">
+      ${tog('music', '', 'Μουσική · M', ui.music, 'ΝΑΙ', 'ΟΧΙ')}${tog('mute', '', 'Ήχοι', !ui.muted, 'ΝΑΙ', 'ΟΧΙ')}${tog('stog', 'calm', 'Λιγότερη κίνηση', !!st.calm, 'ΝΑΙ', 'ΟΧΙ')}${tog('xmas', '', '🎄 Γιορτινό', !!S.xmas, 'ΝΑΙ', 'ΟΧΙ')}
     </div>
     ${lbl('ΤΡΑΠΕΖΙ')}
     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px">

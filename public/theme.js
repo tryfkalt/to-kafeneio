@@ -22,6 +22,8 @@
   let night = false;
   KF.theme = (S) => {
     document.body.classList.toggle('kf-calm', !!(S && S.calm));
+    const x = !!(S && S.xmas); const zv = !!(S && x && S.table === 'zavolia' && S.phase !== 'title' && S.phase !== 'tables');
+    if (x !== KF._xmas || zv !== KF._zv) { KF._xmas = x; KF._zv = zv; last = null; document.body.classList.toggle('kf-xmas', x); }
     const n = !!S && S.mode === 'hot';
     if (n !== night || !document.body.dataset.theme) { night = n; document.body.dataset.theme = n ? 'night' : 'day'; last = null; }
   };
@@ -58,10 +60,10 @@
   KF.skin = (html) => {
     if (typeof html !== 'string' || !html) return html;
     if (html.startsWith('<div class="h01"')) return html;
-    const key = (night ? 'n' : 'd') + html;
+    const key = (night ? 'n' : 'd') + (KF._zv ? 'k' : '') + html;
     if (key === last) return lastOut;
     const L = night ? NIGHT : DAY;
-    const fix = (t) => { for (const [re, rep] of L) t = t.replace(re, rep); return t; };
+    const fix = (t) => { for (const [re, rep] of L) t = t.replace(re, rep); if (KF._zv) for (const [re, rep] of KALI) t = t.replace(re, rep); return t; };
     // ό,τι είναι ανάμεσα σε <!--noskin--> και <!--/noskin--> μένει όπως είναι
     const out = html.split(/(<!--noskin-->[\s\S]*?<!--\/noskin-->)/).map((part) => (part.startsWith('<!--noskin-->') ? part : fix(part))).join('');
     last = key; lastOut = out;
@@ -92,22 +94,42 @@
     const hot = (props || {}).mode === 'hot';
     if (!hot) return `<div class="th-day" style="width: 1920px; height: 1080px; position: relative; overflow: hidden">
       <div style="position: absolute; inset: 0; background: radial-gradient(ellipse 1150px 700px at 50% 55%, rgba(9,60,56,0) 0%, rgba(9,60,56,.5) 100%)"></div>
-      ${KF.awning(1920, 96, 44, 16)}</div>`;
+      ${KF.awning(1920, 96, 44, 16)}${KF._xmas ? KF.garland(1920, 58) + KF.snow() : ''}</div>`;
     return `<div class="th-night" style="width: 1920px; height: 1080px; position: relative; overflow: hidden">
       <div style="position: absolute; inset: 0; background: radial-gradient(ellipse 900px 520px at 25% 35%, rgba(255,79,176,.13), transparent 70%), radial-gradient(ellipse 900px 520px at 80% 75%, rgba(63,216,240,.10), transparent 70%)"></div>
       <div class="kf-smoke" style="position: absolute; left: 100px; top: 380px; width: 1000px; height: 360px; background: radial-gradient(closest-side, rgba(225,205,255,.10), rgba(225,205,255,0))"></div>
       <div class="kf-smoke" style="position: absolute; left: 900px; top: 220px; width: 1100px; height: 380px; background: radial-gradient(closest-side, rgba(255,190,225,.08), rgba(255,190,225,0)); animation-delay: -5s"></div>
-      ${KF.lights(1920, 26, 14, 34)}
+      ${KF.lights(1920, 26, 14, 34)}${KF._xmas ? KF.garland(1920, 30, true) + KF.snow(true) : ''}
       <div style="position: absolute; inset: 0; box-shadow: inset 0 0 260px rgba(0,0,0,.7); pointer-events: none"></div></div>`;
   };
   C.Backdrop.K = function () {};
+
+  // ---------- Γιορτινά: χιόνι, γιρλάντα, σκούφος ----------
+  // Ο σκούφος του Αϊ-Βασίλη πάνω στο κεφάλι του Παντελή (συντεταγμένες του σχεδίου του, 400×640)
+  const HAT = `<g stroke="#1E130C" stroke-width="6" stroke-linejoin="round"><path d="M110 120 Q122 34 214 22 Q302 14 334 96 Q312 76 292 112 Q202 86 110 120 Z" fill="#D8353B"/><path d="M150 70 Q190 44 240 40" fill="none" stroke="#F06A5E" stroke-width="7" stroke-linecap="round"/><path d="M98 120 Q200 76 304 120 Q310 142 300 150 Q200 110 102 150 Q92 142 98 120 Z" fill="#FFFFFF"/><circle cx="338" cy="104" r="24" fill="#FFFFFF"/></g>`;
+  // Γιρλάντα με μπάλες κρεμασμένη στο πάνω μέρος
+  KF.garland = (w, y, neon) => {
+    const n = Math.round(w / 120); const seg = w / n; let d = `M0 ${y}`; const balls = []; const C = neon ? ['#FF4FB0', '#3FD8F0', '#FFB347', '#7CF29A'] : ['#D8353B', '#F5B700', '#1F5FC9', '#FFFFFF'];
+    for (let i = 0; i < n; i++) { const x0 = i * seg, x1 = x0 + seg; d += ` Q${(x0 + seg / 2).toFixed(0)} ${y + 34} ${x1.toFixed(0)} ${y}`; balls.push(`<g transform="translate(${(x0 + seg / 2).toFixed(0)} ${y + 18})"><line x1="0" y1="0" x2="0" y2="14" stroke="${neon ? '#B98CFF' : '#1E130C'}" stroke-width="2"/><circle cy="26" r="13" fill="${C[i % 4]}" stroke="${neon ? 'none' : '#1E130C'}" stroke-width="3" ${neon ? `style="filter: drop-shadow(0 0 6px ${C[i % 4]})"` : ''}/><rect x="-5" y="10" width="10" height="6" rx="2" fill="#E3A92B"/></g>`); }
+    return `<svg width="${w}" height="${y + 70}" viewBox="0 0 ${w} ${y + 70}" style="position: absolute; left: 0; top: 0; pointer-events: none" aria-hidden="true">
+      <path d="${d}" fill="none" stroke="${neon ? '#1E5C3A' : '#1F6B3A'}" stroke-width="16" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${neon ? '#2E8B57' : '#2E8B57'}" stroke-width="8" stroke-dasharray="3 9" stroke-linecap="round"/>${balls.join('')}</svg>`;
+  };
+  // Χιόνι που πέφτει (CSS)· στη «Λιγότερη κίνηση» σταματάει
+  KF.snow = (neon) => { let h = ''; for (let i = 0; i < 46; i++) { const x = (i * 41.7) % 1920, s = 6 + (i * 7) % 12, dur = 9 + (i * 13) % 11, dl = -((i * 3.7) % 18); h += `<span class="th-snow" style="left: ${x.toFixed(0)}px; width: ${s}px; height: ${s}px; animation-duration: ${dur}s; animation-delay: ${dl.toFixed(1)}s; opacity: ${neon ? 0.55 : 0.85}"></span>`; } return `<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; overflow: hidden">${h}</div>`; };
+  // Ζαβολιά τα Χριστούγεννα: οι ζαβολιάρηδες γίνονται καλικάντζαροι
+  const KALI = [
+    [/Μουλωχτός Ζαβολιάρης/g, 'Μουλωχτός Καλικάντζαρος'], [/Ζαβολιάρηδες/g, 'Καλικάντζαροι'], [/ζαβολιάρηδες/g, 'καλικάντζαροι'], [/ζαβολιάρηδων/g, 'καλικάντζαρων'],
+    [/Ζαβολιάρης/g, 'Καλικάντζαρος'], [/ζαβολιάρης/g, 'καλικάντζαρος'], [/Ζαβολιάρη/g, 'Καλικάντζαρο'], [/ζαβολιάρη/g, 'καλικάντζαρο'], [/ζαβολιάρα/g, 'καλικαντζαρίνα'],
+    [/ΖΑΒΟΛΙΑΡΗΔΕΣ/g, 'ΚΑΛΙΚΑΝΤΖΑΡΟΙ'], [/ΖΑΒΟΛΙΑΡΗΣ/g, 'ΚΑΛΙΚΑΝΤΖΑΡΟΣ'], [/Η ΖΑΒΟΛΙΑ/g, 'ΟΙ ΚΑΛΙΚΑΝΤΖΑΡΟΙ'], [/Η Ζαβολιά/g, 'Οι Καλικάντζαροι'],
+    [/🃏/g, '👺'], [/ΝΥΧΤΑ (\d)/g, 'ΔΩΔΕΚΑΗΜΕΡΟ · ΝΥΧΤΑ $1']
+  ];
 
   // ---------- ο Παντελής: μέρα καφετζής, νύχτα μπάρμαν ----------
   const basePk = C.Panteli;
   const SHAKER = '<path d="M36 62 Q52 50 68 62 L66 74 L38 74 Z" fill="#AEB8C6" stroke-width="6"/><path d="M30 76 H74 L64 172 Q52 180 40 172 Z" fill="#D5DCE6" stroke-width="6"/><path d="M40 88 L46 160" fill="none" stroke="#FFFFFF" stroke-width="7"/><path d="M34 104 H70" fill="none" stroke-width="4"/>';
   const pkCache = {};
   C.Panteli = function (props) {
-    const p = props || {}; const hot = p.mode === 'hot'; const key = (hot ? 'n' : 'd') + (p.size || 300);
+    const p = props || {}; const hot = p.mode === 'hot'; const key = (hot ? 'n' : 'd') + (KF._xmas ? 'x' : '') + (p.size || 300);
     if (pkCache[key]) return pkCache[key];
     let s = basePk(Object.assign({}, p, { mode: 'normal' })).replace(/#1E130C/g, NAVY);
     if (hot) {
@@ -124,6 +146,7 @@
         .replace(/<path d="M306 104 L314 114[\s\S]*?stroke-width="2\.5"\/>/, '')
         .replace('flex: none;', `flex: none; filter: drop-shadow(0 0 10px ${T.npink}) drop-shadow(0 0 28px rgba(255,79,176,.4));`);
     }
+    if (KF._xmas) s = s.replace(/<\/svg>(?![\s\S]*<\/svg>)/, HAT + '</svg>');
     s = s.replace(/pk-check/g, 'pk-check-' + key);
     pkCache[key] = s;
     return s;

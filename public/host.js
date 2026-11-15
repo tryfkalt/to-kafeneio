@@ -241,6 +241,7 @@
     if (a === 'menu-open') { openMenu(); return; }
     if (a === 'cqclear') { if (!ui.cqConfirm) { ui.cqConfirm = true; play('pop'); setTimeout(() => { ui.cqConfirm = false; render(); }, 4000); return render(); } ui.cqConfirm = false; play('smash'); return KF.post('/api/host', { action: 'customClear' }); }
     if (a === 'stog') { play('pop'); return KF.post('/api/host', { action: 'settings', [extra]: !(S.settings || {})[extra] }); }
+    if (a === 'xmas') { play('chime'); return KF.post('/api/host', { action: 'settings', xmas: !S.xmas }); }
     if (a === 'seats') { play('pop'); return KF.post('/api/host', { action: 'settings', maxPlayers: Number(extra) }); }
     if (a === 'menu-close') { closeMenu(); return; }
     if (a === 'menu-tables') { ui.menu = false; play('whoosh'); await KF.post('/api/host', { action: 'tables' }); return render(); }

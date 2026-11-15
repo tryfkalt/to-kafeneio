@@ -139,3 +139,8 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border-radius:12px;back
 .th-autohide{transition:opacity .5s,transform .5s}
 .kf-idle .th-autohide{opacity:0;transform:translateY(16px);pointer-events:none}
 .kf-idle .th-done>.th-keys,.kf-idle .th-intro:not(.th-enter)>.th-keys{opacity:0}
+
+/* γιορτινό: χιόνι */
+@keyframes thSnow{0%{transform:translate(0,-40px)}50%{transform:translate(28px,560px)}100%{transform:translate(-10px,1140px)}}
+.th-snow{position:absolute;top:0;border-radius:50%;background:#FFFFFF;box-shadow:0 0 6px rgba(255,255,255,.8);animation:thSnow linear infinite}
+.kf-calm .th-snow{display:none}
