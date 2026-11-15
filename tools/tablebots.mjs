@@ -16,19 +16,16 @@ const KINDS = ['briki', 'komboloi', 'ouzo', 'tavli', 'gata', 'giagia', 'psaras',
 const COLORS = ['#2F6FD0', '#C93D7E', '#E8B02F', '#57C29A', '#E0603D', '#8C6FE0', '#93A63A', '#49B9E6', '#A0673F', '#F08AA8', '#D8353B', '#1E8E8C', '#B9D23A', '#C3A2F0', '#8C96A6', '#8E2C48'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const post = (u, b) => fetch(BASE + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json().catch(() => ({}))).catch(() => ({}));
-const ruleOf = (d) => (/Τουλάχιστον μία/.test(d.text) ? { t: 'atleast', c: 0, m: 1 } : /μονός/.test(d.text) ? { t: 'parity', c: 0, odd: 1 } : /ζυγός/.test(d.text) ? { t: 'parity', c: 0, odd: 0 } : /και τα τρία χρώματα, και/.test(d.text) ? { t: 'allone', k: 3, c: 2 } : /τρία χρώματα/.test(d.text) ? { t: 'all', k: 3 } : null);
+const ruleOf_unused = (d) => (/Τουλάχιστον μία/.test(d.text) ? { t: 'atleast', c: 0, m: 1 } : /μονός/.test(d.text) ? { t: 'parity', c: 0, odd: 1 } : /ζυγός/.test(d.text) ? { t: 'parity', c: 0, odd: 0 } : /και τα τρία χρώματα, και/.test(d.text) ? { t: 'allone', k: 3, c: 2 } : /τρία χρώματα/.test(d.text) ? { t: 'all', k: 3 } : null);
 
 function think(S) {
-  const d = S.p; const rule = ruleOf(d); const order = d.hats.map((h) => h.id); const i = order.indexOf(S.me.id);
-  if (!rule || (d.view === 'ring' && order.length > 3)) return Math.random() < 0.12 ? Math.floor(Math.random() * d.k) : null;
-  const cands = [];
-  for (let col = 0; col < d.k; col++) {
-    const sol = HATS.solve(order.length, d.k, d.view, rule, d.hats.map((x) => (x.me ? col : x.c)), 7); if (!sol) continue;
-    const fits = d.ps.every((x, j) => (d.finale ? (x.up ? true : j === i || sol.par[j] === 0 || sol.par[j] >= d.sil) : (x.lamp ? sol.par[j] === x.lamp : sol.par[j] === 0 || sol.par[j] >= d.sil)));
-    if (fits) cands.push(col);
+  // «Τουλάχιστον μία κόκκινη»: βλέπω m κόκκινες → μιλάω στη σιωπή m+1
+  const d = S.p; const reds = d.hats.filter((h) => !h.me && h.c === 0); const m = reds.length;
+  if (d.sil === m + 1) {
+    if (Math.random() < 0.15) return null; // πού και πού κοιμάται
+    return m === 0 ? 0 : (reds.every((h) => (d.ps.find((x) => x.id === h.id) || {}).up === m) ? 1 : 0);
   }
-  if (cands.length === 1) return Math.random() < 0.15 ? null : cands[0]; // πού και πού κοιμάται
-  return Math.random() < 0.06 ? pick(cands.length ? cands : [0, 1]) : null; // πού και πού μαντεύει
+  return Math.random() < 0.06 ? pick([0, 1]) : null; // πού και πού μαντεύει
 }
 
 async function bot(i) {

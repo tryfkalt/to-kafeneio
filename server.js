@@ -618,7 +618,7 @@ function chairState(p) {
 function common() {
   const left = G.paused ? G.pausedLeft : (G.deadline ? Math.max(0, G.deadline - now()) : 0);
   return {
-    seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused, table: tableNow(), minPlayers: minNow(),
+    seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused, table: tableNow(), minPlayers: minNow(), hold: TBX.HOLD.includes(G.phase),
     left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq,
     round: G.r ? { type: G.r.type, n: G.r.n, of: G.r.of } : null, skip: skipInfo(), crown: crownId(),
     players: G.players.filter((p) => p.kind).map((p) => Object.assign(pub(p), { state: chairState(p), rank: G.lastRanks[p.id] || 0 }))

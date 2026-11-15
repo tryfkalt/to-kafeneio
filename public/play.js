@@ -137,7 +137,7 @@
     const E = KF.E, ph = S.phase;
     const others = S.players.filter((p) => p.id !== S.me.id);
     const bar = `<div class="cr-bar"><button data-act="crownopen">👑 Οικοδεσπότης${ph === 'lobby' && S.count >= (S.minPlayers || 3) ? ' · Ξεκινάμε;' : ''}</button></div>`;
-    if (!ui.crownOpen) return bar;
+    if (!ui.crownOpen) return S.hold && !S.paused ? `<div class="cr-bar" style="display: flex; gap: 8px"><button data-act="h" data-v="skip" style="flex: 2; background: #F5C04A; color: #1E130C; font-weight: 900; font-size: 19px; min-height: 54px">Συνέχεια ▶</button><button data-act="crownopen" style="flex: none; width: 64px">👑</button></div>` : bar;
     const inGame = !['title', 'setup', 'lobby', 'final'].includes(ph);
     const big = [];
     if (ph === 'lobby') big.push(`<button class="cr-big" data-act="h" data-v="start" ${S.count >= (S.minPlayers || 3) ? '' : 'disabled'}>▶ Ξεκινάμε</button>`);

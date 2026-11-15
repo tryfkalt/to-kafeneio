@@ -35,6 +35,13 @@
   const avSize = (n) => (n <= 6 ? 124 : n <= 9 ? 108 : n <= 12 ? 92 : 78);
   const badge = (html, bgc, d) => `<span class="kf-pop" style="display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 8px; box-sizing: border-box; border-radius: 20px; border: 3px solid ${INK}; background: ${bgc}; font-size: 22px; font-weight: 900; color: ${INK}; animation-delay: ${d || 0}s; white-space: nowrap">${html}</span>`;
 
+  // «Συνέχεια»: οι οθόνες που θέλουν διάβασμα δεν φεύγουν με το ρολόι. Πατάει όποιος έχει το στέμμα (κινητό) ή ο υπολογιστής.
+  const nextBtn = (S, label) => {
+    const c = S.players.find((p) => p.id === S.crown);
+    return `<div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px 20px; flex: none">
+      <button data-act="next" class="kf-btn kf-jelly" style="height: 86px; padding: 0 40px; font-size: 38px; white-space: nowrap">${E(label || 'Συνέχεια')} ▶</button>
+      <span style="font-weight: 700; font-size: 24px; line-height: 1.2; padding: 6px 16px; border-radius: 16px; background: rgba(30,19,12,.72); color: ${CREAM}; white-space: nowrap">${c ? `👑 ${E(c.name)}: πάτα «Συνέχεια» στο κινητό` : 'Πάτα εδώ'}<br><span style="opacity: .75">ή Enter στον υπολογιστή</span></span></div>`;
+  };
   // Κάρτα «Πώς παίζεται»
   const howCard = (S, title, steps, side, note) => {
     const t = KF.tableOf(S); const COL = ['#E0603D', '#2E9C78', '#8C6FE0', '#D99A1E', '#2F6FD0'];
@@ -50,7 +57,7 @@
         <span style="font-weight: 800; font-size: ${steps.length > 4 ? 36 : 40}px; line-height: 1.14">${s}</span></div>`).join('')}
     </div>
     <div style="flex: none; padding: 16px 44px 22px; border-top: 4px dashed rgba(30,19,12,.25); display: flex; align-items: center; gap: 22px">
-      ${timer(S, 96)}<span style="font-weight: 700; font-size: 30px; color: #5B4636">${note || 'Ξεκινάμε σε λίγο. Όποιος έχει το στέμμα 👑 πατάει «Επόμενη φάση» αν τα ξέρετε.'}</span>
+      ${nextBtn(S, note || 'Το καταλάβαμε, πάμε!')}
     </div>
   </div>
   ${side || ''}`);
@@ -119,10 +126,10 @@
       <div style="margin-top: auto; font-weight: 700; font-size: 24px; line-height: 1.25; color: #F5C04A">${d.calm ? 'Μικρή παρέα: η πρώτη νύχτα περνάει χωρίς θύμα.' : 'Όποιος βγει γίνεται φάντασμα 👻 και στοιχηματίζει.'}</div>
     </div>`;
     return howCard(S, 'Η Ζαβολιά', [
-      'Το κινητό σου δείχνει <b>κρυφά</b> τον ρόλο σου. Μην τον δείξεις σε κανέναν!',
-      '<b>Νύχτα:</b> οι ζαβολιάρηδες διαλέγουν ποιον θα «γδύσουν». Όλοι πατάνε κάτι στο κινητό, για να μη φαίνεται ποιος έχει ρόλο.',
-      '<b>Μέρα:</b> κουβέντα! Ποιος κλέβει; Μετά ψηφίζετε κρυφά ποιον διώχνει το καφενείο.',
-      'Το καφενείο κερδίζει αν διώξει όλους τους ζαβολιάρηδες. Οι ζαβολιάρηδες, αν γίνουν όσοι και οι υπόλοιποι.'
+      'Είναι σαν το Παλέρμο. Το κινητό σου δείχνει <b>κρυφά</b> τον ρόλο σου: είσαι αθώος ή Ζαβολιάρης;',
+      '<b>Νύχτα:</b> οι Ζαβολιάρηδες διαλέγουν κρυφά ποιον παίκτη θα βγάλουν εκτός. Όλοι πατάνε κάτι στο κινητό, για να μη φαίνεται ποιος είναι ποιος.',
+      '<b>Μέρα:</b> συζητάτε ποιος είναι Ζαβολιάρης και ψηφίζετε ποιον θα διώξετε. Όποιος φύγει, δείχνει τον ρόλο του.',
+      'Οι αθώοι κερδίζουν αν διώξουν όλους τους Ζαβολιάρηδες. Οι Ζαβολιάρηδες κερδίζουν αν μείνουν όσοι και οι αθώοι.'
     ], side);
   };
   H.zv_roles = (S) => {
@@ -147,14 +154,15 @@
     const d = S.p; const pm = P(S); const dw = d.dawn || {}; const v = dw.victim ? pm[dw.victim] : null; const ro = dw.role ? KF.zrole(dw.role) : null;
     const inner = v ? `<span class="kf-lbl" style="font-size: 34px; color: #A8412C">ΤΗ ΝΥΧΤΑ ${d.night}…</span>
         <div class="kf-drop" style="filter: grayscale(.6)">${av(v, 260)}</div>
-        <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 76px; line-height: 1.02; text-align: center">Έγδυσαν ${E(KF.ton(v))}!</span>
+        <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 76px; line-height: 1.02; text-align: center">Έβγαλαν εκτός ${E(KF.ton(v))}!</span>
         ${ro ? `<div class="kf-stamp" style="animation-delay: 1.2s; display: flex; align-items: center; gap: 14px; padding: 8px 26px; border-radius: 22px; border: 6px solid ${INK}; background: ${ro.team === 'z' ? '#F4B3A3' : '#CFE8D8'}"><span style="font-size: 60px; line-height: 1">${ro.e}</span><span style="font-weight: 900; font-size: 44px">Ήταν ${E(ro.name)}</span></div>` : ''}
-        <span style="font-weight: 700; font-size: 30px; color: #5B4636">Από εδώ και πέρα είναι φάντασμα 👻: βλέπει, στοιχηματίζει, δεν μιλάει.</span>`
-      : dw.saved ? `<span style="font-size: 150px; line-height: 1" class="kf-wiggle">👵</span><span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 72px; line-height: 1.05; text-align: center">Η Γιαγιά ήταν ξύπνια!</span><span style="font-weight: 700; font-size: 34px; color: #5B4636; text-align: center">Πήγαν να γδύσουν κάποιον, αλλά εκείνη τον πρόσεχε. Δεν λέμε ποιον.</span>`
+        <span style="font-weight: 700; font-size: 30px; color: #5B4636">Από εδώ και πέρα είναι φάντασμα 👻: βλέπει και στοιχηματίζει, αλλά δεν μιλάει.</span>`
+      : dw.saved ? `<span style="font-size: 150px; line-height: 1" class="kf-wiggle">👵</span><span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 72px; line-height: 1.05; text-align: center">Η Γιαγιά ήταν ξύπνια!</span><span style="font-weight: 700; font-size: 34px; color: #5B4636; text-align: center">Οι Ζαβολιάρηδες διάλεξαν κάποιον, αλλά η Γιαγιά τον προστάτευε. Δεν βγαίνει κανείς!</span>`
       : `<span style="font-size: 150px; line-height: 1" class="kf-bob">☀️</span><span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 72px; line-height: 1.05; text-align: center">Ήσυχη νύχτα</span><span style="font-weight: 700; font-size: 34px; color: #5B4636; text-align: center">${dw.calm ? 'Κανείς δεν έπαθε τίποτα… ακόμα. Κάποιοι όμως κάτι έμαθαν.' : 'Οι ζαβολιάρηδες δεν τα βρήκαν μεταξύ τους.'}</span>`;
     return root(S, `${bg(S)}
   ${head(S, 'Η ΖΑΒΟΛΙΑ', 'ΞΗΜΕΡΩΣΕ')}
-  <div class="kf-card kf-marble kf-pop" style="position: absolute; left: 360px; top: 150px; width: 1200px; height: 820px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 30px 60px; color: ${INK}">${inner}</div>`);
+  <div class="kf-card kf-marble kf-pop" style="position: absolute; left: 360px; top: 140px; width: 1200px; height: 800px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 30px 60px; color: ${INK}">${inner}</div>
+  <div style="position: absolute; left: 0; right: 0; top: 968px; display: flex; justify-content: center">${nextBtn(S, 'Συνέχεια: κουβέντα')}</div>`);
   };
   H.zv_talk = (S) => {
     const d = S.p;
@@ -178,21 +186,22 @@
     const rows = Object.keys(by).sort((a, b) => by[b].length - by[a].length).slice(0, 7);
     return root(S, `${bg(S)}
   ${head(S, 'Η ΖΑΒΟΛΙΑ', 'ΜΕΡΑ ' + d.night + ' · Η ΚΑΛΠΗ')}
-  <div class="kf-card" style="position: absolute; left: 80px; top: 150px; width: 900px; height: 850px; background: ${CREAM}; padding: 24px 30px; display: flex; flex-direction: column; gap: 12px; color: ${INK}; overflow: hidden">
+  <div class="kf-card" style="position: absolute; left: 80px; top: 150px; width: 900px; height: 800px; background: ${CREAM}; padding: 24px 30px; display: flex; flex-direction: column; gap: 12px; color: ${INK}; overflow: hidden">
     <span class="kf-lbl" style="font-size: 28px; color: #5B4636">ΠΟΙΟΣ ΨΗΦΙΣΕ ΠΟΙΟΝ</span>
     ${rows.length ? rows.map((t, i) => { const tp = pm[t]; const top = (t === rs.out || t === rs.kSaved); return `<div class="kf-rise" style="display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 18px; border: 4px solid ${top ? '#A8412C' : 'rgba(30,19,12,.18)'}; background: ${top ? '#FBE3DA' : '#FFFFFF'}; animation-delay: ${(0.3 + i * 0.35).toFixed(2)}s">
       ${t === 'none' ? `<span style="width: 72px; height: 72px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 48px">🤷</span><span style="font-weight: 900; font-size: 30px; width: 210px; flex: none">Κανέναν</span>` : `${av(tp, 72)}<span style="font-weight: 900; font-size: 30px; width: 210px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${E(tp ? tp.name : '?')}</span>`}
       <span class="kf-num" style="font-size: 44px; width: 50px; flex: none; text-align: center">${by[t].length}</span>
       <div style="display: flex; flex-wrap: wrap; gap: 4px">${by[t].map((v) => av(pm[v], 46)).join('')}</div></div>`; }).join('') : `<span style="font-weight: 800; font-size: 34px">Δεν ψήφισε κανείς!</span>`}
   </div>
-  <div class="kf-card kf-marble kf-pop" style="position: absolute; left: 1020px; top: 150px; width: 820px; height: 850px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 30px 40px; color: ${INK}; text-align: center; animation-delay: ${(0.5 + rows.length * 0.35).toFixed(2)}s">
+  <div class="kf-card kf-marble kf-pop" style="position: absolute; left: 1020px; top: 150px; width: 820px; height: 800px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 30px 40px; color: ${INK}; text-align: center; animation-delay: ${(0.5 + rows.length * 0.35).toFixed(2)}s">
     ${out ? `<div style="filter: grayscale(.5)">${av(out, 240)}</div>
       <div style="transform: rotate(-6deg)"><span class="kf-stampbox kf-stamp" style="color: #A8412C; font-size: 92px; animation-delay: ${(1.1 + rows.length * 0.35).toFixed(2)}s">ΕΞΩ!</span></div>
       <span style="font-weight: 900; font-size: 48px; line-height: 1.05">Το καφενείο έδιωξε ${E(KF.ton(out))}</span>
       ${ro ? `<div class="kf-stamp" style="animation-delay: ${(1.9 + rows.length * 0.35).toFixed(2)}s; display: flex; align-items: center; gap: 14px; padding: 8px 24px; border-radius: 22px; border: 6px solid ${INK}; background: ${ro.team === 'z' ? '#CFE8D8' : '#F4B3A3'}"><span style="font-size: 56px; line-height: 1">${ro.e}</span><span style="font-weight: 900; font-size: 40px">${ro.team === 'z' ? 'Ήταν' : 'Κρίμα! Ήταν'} ${E(ro.name)}</span></div>` : ''}`
     : ks ? `${av(ks, 240)}<span style="font-size: 90px; line-height: 1">🤝</span><span style="font-weight: 900; font-size: 54px; line-height: 1.05">${E(KF.art(ks))} ${E(ks.name)} είχε μέσον!</span><span style="font-weight: 700; font-size: 32px; color: #5B4636">Είναι ο Κουμπάρος και τη γλίτωσε. Μία φορά μόνο, όμως.</span>`
     : `<span style="font-size: 150px; line-height: 1">⚖️</span><span style="font-weight: 900; font-size: 60px; line-height: 1.05">Δεν φεύγει κανείς</span><span style="font-weight: 700; font-size: 32px; color: #5B4636">Το καφενείο δεν συμφώνησε. Οι ζαβολιάρηδες τρίβουν τα χέρια τους.</span>`}
-  </div>`);
+  </div>
+  <div style="position: absolute; left: 1020px; width: 820px; top: 986px; display: flex; justify-content: center">${nextBtn(S, 'Συνέχεια')}</div>`);
   };
   H.zv_end = (S) => {
     const d = S.p; const pm = P(S); const z = d.win === 'z'; const n = d.ps.length; const cols = n <= 8 ? 4 : n <= 12 ? 6 : 8; const sz = n <= 8 ? 120 : n <= 12 ? 96 : 84;
@@ -200,7 +209,7 @@
   ${head(S, 'Η ΖΑΒΟΛΙΑ', d.nights + (d.nights === 1 ? ' ΝΥΧΤΑ' : ' ΝΥΧΤΕΣ'))}
   <div style="position: absolute; left: 0; right: 0; top: 118px; display: flex; flex-direction: column; align-items: center; gap: 14px">
     <h1 class="kf-sign kf-stamp" style="margin: 0; font-size: 100px; line-height: 1.25; text-align: center">${z ? '🃏 Κέρδισαν οι Ζαβολιάρηδες!' : '☕ Κέρδισε το Καφενείο!'}</h1>
-    <span style="font-weight: 800; font-size: 34px; padding: 4px 26px; border-radius: 30px; background: rgba(30,19,12,.72); color: ${CREAM}">${z ? 'Έγδυσαν όλο το μαγαζί και κανείς δεν πήρε χαμπάρι.' : 'Οι ζαβολιάρηδες πετάχτηκαν έξω με τις κλωτσιές.'}</span>
+    <span style="font-weight: 800; font-size: 34px; padding: 4px 26px; border-radius: 30px; background: rgba(30,19,12,.72); color: ${CREAM}">${z ? 'Έμειναν όσοι και οι αθώοι, και κανείς δεν τους έπιασε.' : 'Οι αθώοι έδιωξαν όλους τους Ζαβολιάρηδες.'}</span>
   </div>
   <div style="position: absolute; left: 80px; right: 80px; top: 400px; display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 46px 12px; justify-items: center">
     ${d.ps.map((x, i) => { const p = pm[x.id]; const ro = KF.zrole(x.role); const won = (ro.team === 'z') === z; if (!p) return ''; return `<div class="kf-drop" style="display: flex; flex-direction: column; align-items: center; gap: 4px; animation-delay: ${(0.8 + i * 0.12).toFixed(2)}s; ${won ? '' : 'opacity: .78;'}">
@@ -208,95 +217,115 @@
       ${nameTag(p, sz + 60)}
       <span class="kf-lbl" style="font-size: 20px; padding: 0 8px; border-radius: 8px; background: ${ro.team === 'z' ? '#A8412C' : '#2E7A5A'}; color: ${CREAM}; border: 2px solid ${INK}; white-space: nowrap">${E(KF.up(ro.name))}</span>
       ${(d.gain || {})[x.id] ? pts(d.gain[x.id]) : ''}</div>`; }).join('')}
-  </div>`);
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 986px; display: flex; justify-content: center">${nextBtn(S, 'Συνέχεια: κατάταξη')}</div>`);
   };
 
   // =====================================================================
   // ΟΙ ΤΡΑΓΙΑΣΚΕΣ
   // =====================================================================
-  const TO = { cx: 730, cy: 620, rx: 610, ry: 305, tw: 800, th: 290 };
-  const TAGS = { pure: ['ΚΑΘΑΡΗ ΣΚΕΨΗ', '#9ED3BE'], late: ['ΣΩΣΤΟ, ΜΑ ΑΡΓΑ', '#F5C04A'], luck: ['ΜΑΝΤΕΨΙΑ!', '#C3A2F0'], wrong: ['ΛΑΘΟΣ', '#F4B3A3'], silent: ['ΔΕΝ ΜΙΛΗΣΕ', '#D9DDE0'] };
+  const TO = { cx: 600, cy: 620, rx: 520, ry: 300, tw: 640, th: 270 };
+  const TAGS = { pure: ['ΣΩΣΤΟ!', '#9ED3BE'], late: ['ΣΩΣΤΟ, ΜΑ ΑΡΓΑ', '#F5C04A'], luck: ['ΒΙΑΣΤΗΚΕ', '#C3A2F0'], wrong: ['ΛΑΘΟΣ', '#F4B3A3'], silent: ['ΔΕΝ ΤΟ ΒΡΗΚΕ', '#D9DDE0'] };
+  const tNames = (S) => { const o = {}; S.players.forEach((p) => { o[p.id] = p.name; }); return o; };
   const tSeat = (S, d, x, o) => {
     const pm = P(S); const p = pm[x.id]; if (!p) return '';
     const n = d.ps.length; const sz = avSize(n); const res = o.res ? o.res[x.id] : null; const fresh = (o.fresh || []).includes(x.id);
     const marks = [];
-    if (x.lamp) marks.push(badge('💡' + x.lamp, '#FFF1B8'));
-    if (x.guess) marks.push(badge('🎲', '#C3A2F0', 0.5));
-    if (x.sleepy) marks.push(badge('😴', '#D9DDE0', 0.5));
+    if (!res && x.guess) marks.push(badge('ΒΙΑΣΤΗΚΕ', '#C3A2F0', 0.4));
     if (!x.up && !res && (o.acted || []).includes(x.id)) marks.push(badge('✓', '#9ED3BE'));
     if (res && res.pts) marks.push(`<span class="kf-pop" style="animation-delay: ${(1 + o.i * 0.1).toFixed(2)}s">${pts(res.pts)}</span>`);
     const capC = res ? res.hat : null; const up = !!x.up;
-    const cap = `<div class="${fresh ? 'kf-stamp' : ''}" style="position: relative; height: ${Math.round(sz * 0.5)}px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -${Math.round(sz * 0.16)}px; z-index: 2; transform: ${up && !res ? `translateY(-${Math.round(sz * 0.22)}px) rotate(-16deg)` : 'none'}; transition: transform .5s cubic-bezier(.3,1.5,.5,1)">${KF.cap(capC, Math.round(sz * 0.92))}${up && !res ? `<span class="kf-num" style="position: absolute; right: -34px; top: -10px; font-size: 24px; transform: rotate(16deg); padding: 0 8px; border-radius: 12px; border: 3px solid ${INK}; background: #F5C04A; color: ${INK}">✋${x.up}</span>` : ''}</div>`;
+    const cap = `<div class="${fresh ? 'kf-stamp' : ''}" style="position: relative; height: ${Math.round(sz * 0.5)}px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -${Math.round(sz * 0.16)}px; z-index: 2; transform: ${up && !res ? `translateY(-${Math.round(sz * 0.22)}px) rotate(-16deg)` : 'none'}; transition: transform .5s cubic-bezier(.3,1.5,.5,1)">${KF.cap(capC, Math.round(sz * 0.92))}${up && !res ? `<span style="position: absolute; right: -30px; top: -10px; font-size: 34px; line-height: 1; transform: rotate(16deg)">✋</span>` : ''}</div>`;
     const tag = res ? TAGS[res.tag] : null;
-    return `<div style="display: flex; gap: 4px; height: 40px">${marks.join('')}</div>${cap}<div style="position: relative">${av(p, sz)}</div>${nameTag(p, sz + 40)}
-      ${res ? `<div class="kf-pop" style="display: flex; flex-direction: column; align-items: center; gap: 2px; animation-delay: ${(1 + o.i * 0.1).toFixed(2)}s"><span class="kf-lbl" style="font-size: 17px; padding: 0 6px; border-radius: 7px; border: 2px solid ${INK}; background: ${tag[1]}; color: ${INK}; white-space: nowrap">${tag[0]}${res.tag === 'wrong' && res.c !== null ? ' («' + KF.CAPS[res.c].name + '»)' : ''}</span></div>` : ''}`;
+    return `<div style="position: relative; z-index: 3; display: flex; gap: 4px; height: 40px; margin-bottom: ${up && !res ? Math.round(sz * 0.3) : 0}px">${marks.join('')}</div>${cap}<div style="position: relative">${av(p, sz)}</div>${nameTag(p, sz + 40)}
+      ${res ? `<span class="kf-lbl kf-pop" style="animation-delay: ${(1 + o.i * 0.1).toFixed(2)}s; font-size: 17px; padding: 0 6px; border-radius: 7px; border: 2px solid ${INK}; background: ${tag[1]}; color: ${INK}; white-space: nowrap">${tag[0]}${res.tag === 'wrong' && res.c !== null ? ' (ΕΙΠΕ ' + KF.CAPS[res.c].up + ')' : ''}</span>` : ''}`;
   };
-  const tHead = (S, d) => head(S, `ΟΙ ΤΡΑΓΙΑΣΚΕΣ · ΒΡΑΔΥ ${d.night} ΑΠΟ ${d.nights}`, KF.up(d.name) + (d.finale ? ' · ×2' : ''));
-  const tTable = (d, sub) => marble(TO, `<span class="kf-lbl" style="font-size: 24px; letter-spacing: 2px; color: #A8412C">Ο ΠΑΝΤΕΛΗΣ ΛΕΕΙ (ΚΑΙ ΔΕΝ ΛΕΕΙ ΠΟΤΕ ΨΕΜΑΤΑ)</span><span style="font-weight: 900; font-variation-settings: 'FLAR' 60; font-size: ${d.text.length > 60 ? 36 : d.text.length > 40 ? 42 : 50}px; line-height: 1.08">«${E(d.text)}»</span>${sub ? `<span style="font-weight: 700; font-size: 25px; color: #5B4636; line-height: 1.15">${sub}</span>` : ''}`);
-  const tLegend = (d) => `<div class="kf-card" style="background: ${CREAM}; padding: 14px 20px; color: ${INK}; display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 23px; line-height: 1.2">
-      <span>✋ σήκωσε τραγιάσκα (ο αριθμός: σε ποια σιωπή)</span>
-      ${d.finale ? '<span style="color: #A8412C">Απόψε ο Παντελής δεν δείχνει τίποτα άλλο!</span>' : '<span>💡 από εδώ και πέρα μπορεί να το ξέρει</span><span>🎲 μάντεψε: δεν γινόταν να το ξέρει</span><span>😴 μπορεί να το ξέρει, αλλά δεν μίλησε</span>'}
-      ${d.view === 'ring' ? '<span style="color: #2F6FD0">👀 Καθένας βλέπει μόνο τους δύο διπλανούς του</span>' : ''}${d.k === 3 ? '<span style="color: #A0673F">Τρία χρώματα: κόκκινη, μαύρη, καφέ</span>' : ''}</div>`;
-  const tSide = (S, inner) => `<div style="position: absolute; left: 1420px; top: 140px; width: 440px; display: flex; flex-direction: column; gap: 16px; align-items: stretch">${inner}</div>`;
+  const tHead = (S, d) => head(S, `ΟΙ ΤΡΑΓΙΑΣΚΕΣ · ΒΡΑΔΥ ${d.night} ΑΠΟ ${d.nights}`, KF.up(d.name) + (d.mult > 1 ? ' · ΔΙΠΛΟΙ ΠΟΝΤΟΙ' : ''));
+  const tTable = (d, sub) => marble(TO, `<span class="kf-lbl" style="font-size: 22px; letter-spacing: 2px; color: #A8412C">Ο ΠΑΝΤΕΛΗΣ ΛΕΕΙ ΠΑΝΤΑ ΑΛΗΘΕΙΑ:</span><span style="font-weight: 900; font-variation-settings: 'FLAR' 60; font-size: 44px; line-height: 1.08">«${E(d.text)}»</span>${sub ? `<span style="font-weight: 700; font-size: 24px; color: #5B4636; line-height: 1.15">${sub}</span>` : ''}`);
+  const tSide = (S, inner) => `<div style="position: absolute; left: 1180px; top: 136px; width: 680px; display: flex; flex-direction: column; gap: 14px; align-items: stretch">${inner}</div>`;
   const tRing = (S, d, o) => ring(d.ps.map((x) => x.id), (id, i) => tSeat(S, d, d.ps.find((x) => x.id === id), Object.assign({ i }, o || {})), TO);
-  const silChip = (d, word) => `<div style="align-self: center; display: flex; align-items: center; gap: 12px; padding: 6px 24px; border-radius: 40px; border: 6px solid ${INK}; background: #1B2C55; color: ${CREAM}; box-shadow: 0 8px 0 ${INK}"><span style="font-size: 44px; line-height: 1">🤫</span><span class="kf-num" style="font-size: 52px">${word || 'ΣΙΩΠΗ'} ${d.sil}</span></div>`;
+  const block = (label, text, bgc, col, delay) => (text ? `<div class="kf-card kf-rise" style="background: ${bgc}; color: ${col || INK}; padding: 14px 22px 16px; display: flex; flex-direction: column; gap: 4px; animation-delay: ${delay || 0}s"><span class="kf-lbl" style="font-size: 24px; letter-spacing: 2px; opacity: .8">${label}</span><span style="font-weight: 800; font-size: 31px; line-height: 1.2">${E(text)}</span></div>` : '');
 
-  H.tr_how = (S) => howCard(S, 'Οι Τραγιάσκες', [
-    'Όλοι φοράτε τραγιάσκα. Το κινητό σου δείχνει <b>τις τραγιάσκες των άλλων</b>, όχι τη δική σου.',
-    'Ο Παντελής λέει κάτι αληθινό για όλες μαζί. Μετά έρχονται «σιωπές»: σε καθεμία, ή δηλώνεις το χρώμα σου ή πατάς «Δεν ξέρω ακόμα».',
-    'Μετά από κάθε σιωπή φαίνεται <b>ποιος σήκωσε τραγιάσκα</b>. Το ότι κάποιος ΔΕΝ τη σήκωσε, κάτι σου λέει!',
-    '<b>Σκέψη, όχι μαντεψιά:</b> σωστό τη στιγμή που γίνεται να το ξέρεις = 1000. Πιο νωρίς = μαντεψιά, 100. Λάθος = −500.',
-    'Μιλήστε ελεύθερα… αλλά ποιος είπε ότι οι φίλοι σου λένε αλήθεια;'
-  ], `${panteli(S, 1560, 180, 320)}${bubble(S, `${S.p.nights} βράδια, κάθε φορά και πιο δύσκολα. Βάλτε μυαλό!`, 1310, 600, 520, 0.6)}`);
+  // Το μάθημα: 5 καρτέλες με παράδειγμα. Η Μαρία, ο Νίκος και η Ελένη παίζουν έναν γύρο μπροστά σας.
+  const demo = (rows, note) => `<div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+      <div style="display: flex; gap: 46px; align-items: flex-end">${rows.map((r) => `<div class="kf-pop" style="display: flex; flex-direction: column; align-items: center; gap: 2px; ${r.dim ? 'opacity: .45;' : ''}">
+        <div style="height: 110px; display: flex; align-items: flex-end; transform: ${r.up ? 'translateY(-26px) rotate(-14deg)' : 'none'}">${KF.cap(r.c, 150)}</div>
+        <span style="font-size: 130px; line-height: 1">${r.face}</span>
+        <span style="font-weight: 900; font-size: 34px; padding: 2px 16px; border-radius: 12px; border: 4px solid ${INK}; background: ${r.me ? '#F5C04A' : CREAM}">${r.name}</span>
+        <span style="font-weight: 800; font-size: 26px; height: 34px; color: #A8412C">${r.say || ''}</span></div>`).join('')}</div>
+      ${note ? `<span style="font-weight: 800; font-size: 30px; color: #5B4636; text-align: center">${note}</span>` : ''}</div>`;
+  const LESSON = [
+    { t: 'Όλοι φοράτε τραγιάσκα: <b style="color:#D8353B">κόκκινη</b> ή <b>μαύρη</b>.', s: 'Στο κινητό σου βλέπεις τις τραγιάσκες των ΑΛΛΩΝ. Τη δική σου δεν τη βλέπεις. Στόχος: βρες το χρώμα της.',
+      pic: () => demo([{ face: '👩', name: 'Μαρία', c: 1 }, { face: '🧑', name: 'ΕΣΥ', c: null, me: true }, { face: '👧', name: 'Ελένη', c: 0 }], 'Εσύ βλέπεις: Μαρία μαύρη, Ελένη κόκκινη. Εσύ; Άγνωστο!') },
+    { t: 'Ο Παντελής δίνει ένα στοιχείο, και λέει πάντα αλήθεια.', s: 'Απόψε το στοιχείο είναι: «Τουλάχιστον μία τραγιάσκα είναι κόκκινη». Δηλαδή μπορεί μία, μπορεί δύο, μπορεί και περισσότερες. Καμία, αποκλείεται.',
+      pic: () => `<div style="display: flex; align-items: center; gap: 30px"><span style="font-size: 170px; line-height: 1">👨‍🍳</span><div style="padding: 26px 36px; border-radius: 34px; border: 6px solid ${INK}; background: #FFFFFF; font-weight: 900; font-size: 50px; line-height: 1.1; max-width: 760px">«Τουλάχιστον μία τραγιάσκα είναι κόκκινη.»</div></div>` },
+    { t: 'Η Μαρία κοιτάει το κινητό της: βλέπει μόνο μαύρες.', s: '«Αφού υπάρχει σίγουρα μία κόκκινη και δεν τη βλέπω πουθενά… τη φοράω εγώ!» Το δηλώνει στο κινητό, και στην οθόνη φαίνεται ότι σήκωσε τραγιάσκα ✋.',
+      pic: () => demo([{ face: '👩', name: 'Μαρία', c: 0, up: true, say: '«Είμαι κόκκινη!» ✋' }, { face: '👨', name: 'Νίκος', c: 1 }, { face: '👧', name: 'Ελένη', c: 1 }]) },
+    { t: 'Ο Νίκος βλέπει τη Μαρία κόκκινη. Η δική του; Δεν ξέρει ακόμα.', s: 'Πατάει «Δεν ξέρω ακόμα». Μόλις όμως η Μαρία σηκώσει τραγιάσκα, σκέφτεται: «Για να το βρει αμέσως, δεν έβλεπε καμία κόκκινη. Άρα εγώ είμαι μαύρη!» Το δηλώνει στην επόμενη σιωπή.',
+      pic: () => demo([{ face: '👩', name: 'Μαρία', c: 0, up: true, dim: true }, { face: '👨', name: 'Νίκος', c: 1, up: true, say: '«Άρα είμαι μαύρη!» ✋' }, { face: '👧', name: 'Ελένη', c: 1 }]) },
+    { t: 'Κι αν δεν σηκώσει κανείς τραγιάσκα; Κι αυτό κάτι λέει!', s: 'Μετά από κάθε σιωπή ο Παντελής εξηγεί τι σημαίνει αυτό που έγινε. Διαβάστε το με την ησυχία σας και πατήστε «Συνέχεια».',
+      pic: () => `<div style="display: flex; gap: 22px">${[['+1000', 'Σωστό, τη στιγμή που γίνεται να το ξέρεις', '#9ED3BE'], ['+500', 'Σωστό, αλλά πιο αργά', '#F5C04A'], ['+100', 'Σωστό στην τύχη (βιάστηκες)', '#C3A2F0'], ['−500', 'Λάθος χρώμα', '#F4B3A3']].map(([a, b, c]) => `<div class="kf-pop" style="width: 250px; padding: 16px 14px; border-radius: 22px; border: 5px solid ${INK}; background: ${c}; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><span class="kf-num" style="font-size: 62px">${a}</span><span style="font-weight: 800; font-size: 25px; line-height: 1.15">${b}</span></div>`).join('')}</div>` }
+  ];
+  H.tr_how = (S) => {
+    const d = S.p; const t = KF.tableOf(S); const st = Math.min(LESSON.length, Math.max(1, d.step || 1)); const L = LESSON[st - 1];
+    return root(S, `${bg(S)}
+  <div class="kf-card" style="position: absolute; left: 80px; top: 56px; width: 1760px; height: 968px; background: ${CREAM}; overflow: hidden; display: flex; flex-direction: column; color: ${INK}">
+    <div style="flex: none; background: ${t.color}; color: ${t.on}; padding: 16px 40px; border-bottom: 6px solid ${INK}; display: flex; align-items: center; gap: 22px">
+      ${icon(t.icon, 92)}<div style="display: flex; flex-direction: column"><span class="kf-lbl" style="font-size: 26px; letter-spacing: 3px; opacity: .9">ΠΩΣ ΠΑΙΖΕΤΑΙ · ΟΙ ΤΡΑΓΙΑΣΚΕΣ</span><span class="kf-sign" style="font-size: 60px; line-height: 1">Μάθημα ${st} από ${LESSON.length}</span></div>
+      <div style="margin-left: auto; display: flex; gap: 10px">${LESSON.map((_, i) => `<span style="width: 34px; height: 34px; border-radius: 50%; border: 4px solid ${INK}; background: ${i < st ? '#F5C04A' : 'rgba(247,243,234,.35)'}"></span>`).join('')}</div>
+    </div>
+    <div data-key="lesson${st}" class="kf-rise" style="flex: 1; min-height: 0; padding: 26px 60px 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 14px; text-align: center">
+      <span style="font-weight: 900; font-variation-settings: 'FLAR' 60; font-size: 58px; line-height: 1.1">${L.t}</span>
+      ${L.pic()}
+      <span style="font-weight: 700; font-size: 36px; line-height: 1.22; color: #3B2A1E; max-width: 1500px">${L.s}</span>
+    </div>
+    <div style="flex: none; padding: 14px 40px 20px; border-top: 4px dashed rgba(30,19,12,.25); display: flex; justify-content: center">${nextBtn(S, st < LESSON.length ? 'Συνέχεια' : 'Το καταλάβαμε, πάμε!')}</div>
+  </div>`);
+  };
   H.tr_rule = (S) => {
     const d = S.p;
     return root(S, `${bg(S)}
   ${tHead(S, d)}
   ${tRing(S, d)}
-  ${tTable(d, 'Κοιτάξτε τα κινητά σας: τι βλέπετε;')}
-  ${tSide(S, `<div class="kf-card kf-pop" style="background: #1B2C55; color: ${CREAM}; padding: 20px 24px; display: flex; flex-direction: column; gap: 8px"><span class="kf-lbl" style="font-size: 26px; color: #F5C04A">ΒΡΑΔΥ ${d.night} · ${E(KF.up(d.name))}</span><span style="font-weight: 800; font-size: 31px; line-height: 1.18">${E(d.tip)}</span></div>
-    <div style="display: flex; align-items: center; gap: 16px">${timer(S, 120)}<span style="font-weight: 800; font-size: 28px; color: ${CREAM}; text-shadow: 0 2px 0 ${INK}">Η 1η σιωπή ξεκινάει…</span></div>
-    ${tLegend(d)}`)}`);
+  ${tTable(d)}
+  ${tSide(S, `${block('ΒΡΑΔΥ ' + d.night + ' · ΝΕΕΣ ΤΡΑΓΙΑΣΚΕΣ', d.night === 1 ? 'Ο Παντελής μοίρασε τραγιάσκες. Κοίτα το κινητό σου: βλέπεις τις τραγιάσκες όλων των άλλων.' : d.mult > 1 ? 'Τελευταίο βράδυ, διπλοί πόντοι! Νέες τραγιάσκες, ίδιος κανόνας. Κοίτα το κινητό σου.' : 'Νέες τραγιάσκες, ίδιος κανόνας. Αυτή τη φορά ίσως οι κόκκινες είναι περισσότερες. Κοίτα το κινητό σου.', '#1B2C55', CREAM)}
+    ${block('ΣΕ ΛΙΓΟ: Η 1Η ΣΙΩΠΗ', KF.trSay({ say: { type: 'start' } }, {}).now, '#FFF1B8', INK, 0.3)}
+    ${nextBtn(S, 'Έτοιμοι; Ξεκινάει η σιωπή')}`)}`);
   };
   H.tr_sil = (S) => {
-    const d = S.p; const left = d.ps.filter((x) => !x.up).length;
-    return root(S, `${bg(S, false)}${dark(0.35)}
+    const d = S.p; const left = d.ps.filter((x) => !x.up).length; const say = KF.trSay(d, tNames(S));
+    const done = (d.acted || []).filter((id) => { const x = d.ps.find((y) => y.id === id); return x && !x.up; }).length;
+    return root(S, `${bg(S, false)}${dark(0.3)}
   ${tHead(S, d)}
   ${tRing(S, d, { acted: d.acted })}
-  ${tTable(d, 'Το ξέρεις; Δήλωσέ το στο κινητό. Αλλιώς «Δεν ξέρω ακόμα».')}
-  ${tSide(S, `${silChip(d)}<div style="align-self: center">${timer(S, 210)}</div>
-    <div class="kf-card" style="background: ${CREAM}; padding: 12px 20px; color: ${INK}; font-weight: 800; font-size: 28px">Απάντησαν ${(d.acted || []).filter((id) => !d.ps.find((x) => x.id === id).up).length} από ${left}</div>
-    ${tLegend(d)}`)}`);
+  ${tTable(d)}
+  ${tSide(S, `<div style="display: flex; align-items: center; gap: 22px">${timer(S, 170)}<div style="display: flex; flex-direction: column; gap: 4px"><span class="kf-num" style="font-size: 76px; line-height: 1; color: ${CREAM}; -webkit-text-stroke: 2px ${INK}; text-shadow: 0 6px 0 ${INK}">🤫 ΣΙΩΠΗ ${d.sil}</span><span style="font-weight: 800; font-size: 30px; padding: 2px 16px; border-radius: 20px; background: rgba(30,19,12,.72); color: ${CREAM}; align-self: flex-start">Απάντησαν ${done} από ${left}</span></div></div>
+    ${block('ΟΛΟΙ ΣΤΟ ΚΙΝΗΤΟ', 'Το ξέρεις; Δήλωσε το χρώμα σου. Δεν το ξέρεις; Πάτα «Δεν ξέρω ακόμα». Μη μαντεύεις: το λάθος κοστίζει 500.', '#1B2C55', CREAM)}
+    ${block('ΣΚΕΨΟΥ', say.now, '#FFF1B8', INK, 0.2)}`)}`);
   };
   H.tr_show = (S) => {
-    const d = S.p; const pm = P(S); const fresh = d.fresh || [];
-    const guessers = d.finale ? [] : d.ps.filter((x) => x.guess && fresh.includes(x.id)).map((x) => pm[x.id]).filter(Boolean);
-    const sleepers = d.finale ? [] : d.ps.filter((x) => x.sleepy && x.lamp === d.sil).map((x) => pm[x.id]).filter(Boolean);
-    const line = guessers.length ? `${guessers.map((p) => p.name).join(', ')}: μαντεψιά! Δεν γινόταν να το ξέρ${guessers.length > 1 ? 'ουν' : 'ει'} ακόμα.`
-      : sleepers.length ? (sleepers.length === 1 ? `${sleepers[0].name}, ξύπνα! Μπορείς πια να το ξέρεις.` : `${sleepers.map((p) => p.name).join(', ')}, ξυπνήστε! Μπορείτε πια να το ξέρετε.`)
-      : !fresh.length ? 'Κανείς δεν σήκωσε τραγιάσκα. Χμ… κι αυτό κάτι λέει!'
-      : fresh.length === 1 ? `${pm[fresh[0]] ? pm[fresh[0]].name : 'Κάποιος'} σήκωσε τραγιάσκα. Τι είδε άραγε;`
-      : `Σηκώθηκαν ${fresh.length} τραγιάσκες. Τι σημαίνει αυτό για σένα;`;
+    const d = S.p; const say = KF.trSay(d, tNames(S)); const fresh = d.fresh || [];
+    const ups = fresh.length;
+    const what = (ups ? (ups === 1 ? 'Σηκώθηκε μία τραγιάσκα ✋. ' : `Σηκώθηκαν ${ups} τραγιάσκες ✋. `) : 'Δεν σηκώθηκε καμία τραγιάσκα. ') + say.what;
     return root(S, `${bg(S)}
   ${tHead(S, d)}
   ${tRing(S, d, { fresh })}
   ${tTable(d)}
-  ${tSide(S, `${silChip(d, 'ΜΕΤΑ ΤΗ ΣΙΩΠΗ')}
-    <div class="kf-card kf-pop" style="background: #FFFFFF; padding: 18px 22px; color: ${INK}; font-weight: 800; font-size: 32px; line-height: 1.18; animation-delay: .5s">${E(line)}</div>
-    ${tLegend(d)}`)}`);
+  ${tSide(S, `${block('1 · ΤΙ ΕΓΙΝΕ ΣΤΗ ΣΙΩΠΗ ' + d.sil, what, '#FFFFFF', INK, 0.2)}
+    ${block('2 · ΤΙ ΣΗΜΑΙΝΕΙ', say.means, '#CFE8D8', INK, 0.7)}
+    ${block('3 · ΤΙ ΚΑΝΕΙΣ ΤΩΡΑ', say.now, '#FFF1B8', INK, 1.2)}
+    ${nextBtn(S, 'Συνέχεια: σιωπή ' + (d.sil + 1))}`)}`);
   };
   H.tr_explain = (S) => {
-    const d = S.p; const pm = P(S); const res = d.res || {};
-    const maxPar = Math.max(1, ...Object.values(res).map((r) => r.par));
-    const rows = []; for (let s = 1; s <= maxPar; s++) { const who = d.ps.filter((x) => res[x.id] && res[x.id].par === s).map((x) => pm[x.id]).filter(Boolean); if (who.length) rows.push([s, who]); }
+    const d = S.p; const res = d.res || {}; const vals = Object.values(res);
+    const ok = vals.filter((r) => r.tag === 'pure' || r.tag === 'late').length; const bad = vals.filter((r) => r.tag === 'wrong').length;
     return root(S, `${bg(S)}
   ${tHead(S, d)}
   ${tRing(S, d, { res })}
   ${tTable(d, 'Οι τραγιάσκες αποκαλύπτονται!')}
-  ${tSide(S, `<div class="kf-card kf-pop" style="background: ${CREAM}; padding: 16px 20px; color: ${INK}; display: flex; flex-direction: column; gap: 10px">
-      <span class="kf-lbl" style="font-size: 24px; color: #A8412C">ΠΟΤΕ ΓΙΝΟΤΑΝ ΝΑ ΤΟ ΞΕΡΕΙΣ</span>
-      ${rows.map(([s, who]) => `<div style="display: flex; align-items: center; gap: 10px"><span class="kf-num" style="flex: none; font-size: 26px; padding: 0 10px; border-radius: 10px; border: 3px solid ${INK}; background: #FFF1B8">💡${s}</span><div style="display: flex; flex-wrap: wrap; gap: 3px">${who.length > 8 ? `<span style="font-weight: 800; font-size: 24px">${who.length === d.ps.length ? 'όλοι' : who.length + ' παίκτες'}</span>` : who.map((p) => av(p, 40)).join('')}</div></div>`).join('')}
-    </div>
-    <div style="display: flex; align-items: center; gap: 16px">${timer(S, 110)}<span style="font-weight: 800; font-size: 28px; padding: 4px 18px; border-radius: 24px; background: rgba(30,19,12,.72); color: ${CREAM}">${d.last ? 'Και τώρα… η τελική κατάταξη!' : 'Επόμενο βράδυ σε λίγο'}</span></div>`)}`);
+  ${tSide(S, `${block('Η ΑΛΗΘΕΙΑ', d.reds === 1 ? 'Η κόκκινη τραγιάσκα ήταν μία.' : `Οι κόκκινες τραγιάσκες ήταν ${d.reds}.`, '#FFFFFF', INK, 0.2)}
+    ${block('ΠΩΣ ΤΑ ΠΗΓΑΤΕ', `Το βρήκαν ${ok} από ${vals.length}.${bad ? (bad === 1 ? ' Ένας είπε λάθος χρώμα.' : ` ${bad} είπαν λάθος χρώμα.`) : ''}`, '#CFE8D8', INK, 0.9)}
+    ${block('ΠΟΝΤΟΙ', `Σωστό στην ώρα του +${KF.fmt(1000 * d.mult)} · πιο αργά +${KF.fmt(500 * d.mult)} · βιαστικό +${KF.fmt(100 * d.mult)} · λάθος −${KF.fmt(500 * d.mult)}`, '#FFF1B8', INK, 1.5)}
+    ${nextBtn(S, d.last ? 'Συνέχεια: η τελική κατάταξη' : 'Συνέχεια: επόμενο βράδυ')}`)}`);
   };
 })(window);

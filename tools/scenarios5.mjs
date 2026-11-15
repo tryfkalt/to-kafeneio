@@ -83,24 +83,15 @@ async function tragiaskes(port, n, smart) {
       const mine = d.hats.find((h) => h.me); if (mine && mine.c !== null) selfLeak++;
       if (d.view === 'ring' && d.hats.length > 3 && d.hats.filter((h) => h.c !== null).length !== 2) ringWide++;
     }
-    if (S.phase === 'tr_explain' && d.res) explains.push({ night: d.night, id: S.me.id, res: d.res, finale: d.finale });
+    if (S.phase === 'tr_explain' && d.res) explains.push({ night: d.night, id: S.me.id, res: d.res });
     if (S.phase !== 'tr_sil') return;
     const key = S.seq + ':' + S.me.id; if (acted.has(key) || d.mine || d.acted || d.spectator) return; acted.add(key);
     nights.add(d.night); hard.add(d.view + d.k);
     let c = null;
     if (smart) {
-      // τέλειος σκεπτόμενος: ξαναλύνει το τραπέζι για κάθε πιθανό δικό του χρώμα και βλέπει ποιο ταιριάζει με όσα έγιναν
-      const order = d.hats.map((h) => h.id); const i = order.indexOf(S.me.id);
-      const cands = [];
-      for (let col = 0; col < d.k; col++) {
-        if (d.view === 'ring' && d.hats.length > 3) { cands.push(col); continue; }
-        const h = d.hats.map((x) => (x.me ? col : x.c));
-        const sol = HATS.solve(order.length, d.k, d.view, me.rule(d), h, 7); if (!sol) continue;
-        // συμβατό με το ιστορικό: όσοι σήκωσαν/άναψαν ως τώρα ταιριάζουν με το par αυτού του κόσμου
-        const fits = d.ps.every((x, j) => { if (d.finale) return x.up ? sol.par[j] === x.up : (j === i || sol.par[j] === 0 || sol.par[j] >= d.sil); return x.lamp ? sol.par[j] === x.lamp : (sol.par[j] === 0 || sol.par[j] >= d.sil); });
-        if (fits) cands.push(col);
-      }
-      if (cands.length === 1) c = cands[0];
+      // τέλειος σκεπτόμενος στο «τουλάχιστον μία κόκκινη»: μετράει τις κόκκινες που βλέπει (m) και μιλάει στη σιωπή m+1
+      const redsSeen = d.hats.filter((h) => !h.me && h.c === 0); const m = redsSeen.length;
+      if (d.sil === m + 1) c = m === 0 ? 0 : (redsSeen.every((h) => (d.ps.find((x) => x.id === h.id) || {}).up === m) ? 1 : 0);
     } else if (Math.random() < 0.35) c = Math.floor(Math.random() * d.k);
     setTimeout(() => { c === null ? me.act({ type: 'tpass' }) : me.act({ type: 'tdecl', c }); }, 30 + Math.random() * 120);
   };
@@ -110,25 +101,42 @@ async function tragiaskes(port, n, smart) {
   ok(tv.S.table === 'tragiaskes' && tv.S.minPlayers === 4, 'το λόμπι ξέρει το τραπέζι και το ελάχιστο (4)');
   ok((await A.host('start')).status === 200, 'ξεκινάει');
   await until(() => tv.S.phase === 'tr_how', 2000);
-  ok(tv.S.phase === 'tr_how', 'πρώτα η κάρτα «Πώς παίζεται»');
+  ok(tv.S.phase === 'tr_how' && tv.S.p.step === 1 && tv.S.p.steps === 5, 'πρώτα το μάθημα, καρτέλα 1 από 5');
+  ok(tv.S.hold === true, 'το μάθημα περιμένει «Συνέχεια»');
+  const seq0 = tv.S.seq; await sleep(900);
+  ok(tv.S.phase === 'tr_how' && tv.S.seq === seq0, 'δεν προχωράει μόνο του όσο διαβάζουμε');
+  const crown = P.find((p) => p.S && p.S.me && p.S.me.crown); const other = P.find((p) => p !== crown);
+  ok((await other.act({ type: 'host', action: 'skip' })).status !== 200 && tv.S.p.step === 1, 'μόνο το στέμμα πατάει «Συνέχεια» από κινητό');
+  await crown.act({ type: 'host', action: 'skip' }); await until(() => tv.S.p.step === 2, 1500);
+  ok(tv.S.phase === 'tr_how' && tv.S.p.step === 2, 'το στέμμα πατάει «Συνέχεια» → καρτέλα 2');
   tv.states.length = 0;
-  const done = await until(() => tv.S.phase === 'final', 150000);
+  // από εδώ και πέρα η «τηλεόραση» πατάει Συνέχεια σε κάθε οθόνη που περιμένει
+  const holds = new Set(); let lastHold = -1;
+  const auto = setInterval(() => { const S = tv.S; if (S && S.hold && S.seq !== lastHold) { lastHold = S.seq; holds.add(S.phase); A.host('skip'); } }, 120);
+  const done = await until(() => tv.S.phase === 'final', 150000); clearInterval(auto);
+  ok(['tr_how', 'tr_rule', 'tr_explain'].every((x) => holds.has(x)), 'οι οθόνες που θέλουν διάβασμα περιμένουν «Συνέχεια» (' + [...holds].join(', ') + ')');
+  ok(tv.states.filter((S) => S.phase === 'tr_sil').every((S) => !S.hold), 'η σιωπή έχει ρολόι, όχι «Συνέχεια»');
+  ok(tv.states.every((S) => !/^tr_/.test(S.phase) || !JSON.stringify(S.p.ps || []).includes('lamp')), 'η οθόνη δεν προδίδει ποιος «μπορεί να ξέρει»');
+  ok(tv.states.filter((S) => S.phase === 'tr_show').every((S) => S.p.say && (S.p.say.type === 'none' || S.p.say.type === 'reds')), 'μετά από κάθε σιωπή ο Παντελής εξηγεί τι σημαίνει');
+  ok(tv.states.filter((S) => /^tr_(rule|sil|show|explain)$/.test(S.phase)).every((S) => /Τουλάχιστον μία/.test(S.p.text) && S.p.k === 2 && S.p.view === 'all'), 'ένας κανόνας σε όλα τα βράδια');
   ok(done, 'το παιχνίδι φτάνει στο φινάλε');
   tv.states.forEach((S) => { if (/^tr_(rule|sil|show)$/.test(S.phase) && JSON.stringify(S.p).includes('"hat"')) leaks++; if (/^tr_(rule|sil|show)$/.test(S.phase) && S.p.hats) leaks++; });
   ok(leaks === 0, 'η τηλεόραση δεν δείχνει ποτέ χρώματα πριν την αποκάλυψη');
   ok(selfLeak === 0, 'κανένα κινητό δεν μαθαίνει το δικό του χρώμα');
   ok(ringWide === 0, 'στο «μόνο οι διπλανοί» βλέπεις ακριβώς δύο τραγιάσκες');
-  ok(nights.size === 5, 'παίχτηκαν και τα 5 βράδια (' + [...nights].join(',') + ')');
+  ok(nights.size === 3, 'παίχτηκαν και τα 3 βράδια (' + [...nights].join(',') + ')');
   const ex = tv.states.filter((S) => S.phase === 'tr_explain');
-  ok(ex.length >= 5 && ex.every((S) => S.p.res && Object.keys(S.p.res).length === n), 'σε κάθε αποκάλυψη υπάρχει αποτέλεσμα για όλους');
+  ok(ex.length >= 3 && ex.every((S) => S.p.res && Object.keys(S.p.res).length === n), 'σε κάθε αποκάλυψη υπάρχει αποτέλεσμα για όλους');
   const tot = {}; const seenN = new Set();
   ex.forEach((S) => { if (seenN.has(S.p.night)) return; seenN.add(S.p.night); Object.entries(S.p.res).forEach(([id, r]) => { tot[id] = (tot[id] || 0) + r.pts; }); });
   const st = tv.S.p.standings || [];
   ok(st.length === n && st.every((x) => x.score === (tot[x.id] || 0)), 'οι τελικοί πόντοι = άθροισμα των βραδιών');
-  const all = ex.flatMap((S) => Object.values(S.p.res).map((r) => Object.assign({ fin: S.p.finale }, r)));
+  const all = ex.flatMap((S) => Object.values(S.p.res).map((r) => Object.assign({ m: S.p.mult }, r)));
   ok(all.every((r) => (r.tag === 'pure') === (r.s !== null && r.c === r.hat && r.s === r.par)), '«καθαρή σκέψη» μόνο όταν είναι σωστό ακριβώς στη σιωπή του');
-  ok(all.every((r) => r.tag !== 'wrong' || r.pts === (r.fin ? -1000 : -500)), 'λάθος = −500 (−1000 στον τελικό)');
-  ok(all.every((r) => r.tag !== 'luck' || (r.s < r.par && r.pts === (r.fin ? 200 : 100))), 'σωστό πριν γίνει δυνατό = μαντεψιά, 100 πόντοι');
+  ok(all.every((r) => r.tag !== 'wrong' || r.pts === -500 * r.m), 'λάθος = −500 (διπλό στον τελικό)');
+  ok(all.every((r) => r.tag !== 'luck' || (r.s < r.par && r.pts === 100 * r.m)), 'σωστό πριν γίνει δυνατό = βιαστικό, 100 πόντοι');
+  ok(all.every((r) => r.tag !== 'late' || r.pts === 500 * r.m) && all.every((r) => r.tag !== 'pure' || r.pts === 1000 * r.m), 'σωστό στην ώρα του 1000, πιο αργά 500');
+  ok(ex.some((S) => S.p.mult === 2 && S.p.last) && ex.filter((S) => S.p.mult === 2).every((S) => S.p.night === 3), 'διπλοί πόντοι μόνο στο 3ο βράδυ');
   if (smart) {
     const nonRing = ex.filter((S) => S.p.view !== 'ring');
     const pure = nonRing.flatMap((S) => Object.values(S.p.res)).filter((r) => r.tag === 'pure').length;
@@ -169,9 +177,13 @@ async function zavolia(port, n) {
   await until(() => tv.S.phase === 'zv_how', 2000);
   const cfg = tv.S.p.cfg;
   ok(cfg && cfg.z === (n <= 6 ? 1 : n <= 9 ? 2 : n <= 12 ? 3 : 4), `σωστός αριθμός ζαβολιάρηδων για ${n} (${cfg && cfg.z})`);
+  ok(tv.S.hold === true, 'η κάρτα «Πώς παίζεται» περιμένει «Συνέχεια»');
   tv.states.length = 0;
-  const done = await until(() => tv.S.phase === 'final', 170000);
+  const holds = new Set(); let lastHold = -1;
+  const auto = setInterval(() => { const S = tv.S; if (S && S.hold && S.seq !== lastHold) { lastHold = S.seq; holds.add(S.phase); A.host('skip'); } }, 120);
+  const done = await until(() => tv.S.phase === 'final', 170000); clearInterval(auto);
   ok(done, 'το παιχνίδι τελειώνει');
+  ok(['zv_how', 'zv_dawn', 'zv_out', 'zv_end'].every((x) => holds.has(x)), 'ξημέρωμα, αποτέλεσμα ψηφοφορίας και τέλος περιμένουν «Συνέχεια»');
   const live = tv.states.filter((S) => /^zv_(roles|night|dawn|talk|vote|out)$/.test(S.phase));
   ok(live.every((S) => (S.p.ps || []).every((x) => x.alive ? x.role === null : !!x.role)), 'η τηλεόραση δείχνει ρόλο μόνο για όσους βγήκαν');
   const end = tv.states.filter((S) => S.phase === 'zv_end').pop();

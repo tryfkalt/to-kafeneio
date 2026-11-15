@@ -221,94 +221,56 @@ module.exports = function (X) {
   // =====================================================================
   // ΟΙ ΤΡΑΓΙΑΣΚΕΣ
   // =====================================================================
-  const TR = { nights: 5, pure: 1000, late1: 600, late2: 300, luck: 100, wrong: -500, maxSil: 6 };
-  const NIGHTS = [
-    { name: 'Ζέσταμα', tip: 'Αν δεν βλέπεις καμία κόκκινη… τότε ποιος τη φοράει;' },
-    { name: 'Η σιωπή μιλάει', tip: 'Αν κάποιος που «έπρεπε» να ξέρει δεν σήκωσε τραγιάσκα, κάτι είδε. Τι είδε;' },
-    { name: 'Μονά-ζυγά', tip: 'Μέτρα τις κόκκινες που βλέπεις. Η δική σου συμπληρώνει τον λογαριασμό.' },
-    null, // «Το δύσκολο»: διαλέγεται στο μοίρασμα (μόνο οι διπλανοί ή τρία χρώματα)
-    { name: 'Χωρίς τον Παντελή', tip: 'Διπλοί πόντοι, αλλά ο Παντελής δεν δείχνει πια ποιος ξέρει και ποιος μαντεύει. Εμπιστεύεσαι την παρέα;' }
-  ];
-  const HARD = {
-    ring: { name: 'Μόνο οι διπλανοί', tip: 'Βλέπεις μόνο τον αριστερό και τον δεξιό σου. Κοίτα όμως ποιοι σηκώνουν τραγιάσκα, και πού κάθονται.' },
-    three: { name: 'Τρία χρώματα', tip: 'Κόκκινη, μαύρη ή καφέ. Ποιο χρώμα λείπει από αυτά που βλέπεις;' }
-  };
+  // Τρία βράδια, ένας κανόνας («τουλάχιστον μία κόκκινη»), όλο και περισσότερες κόκκινες.
+  // Μετά από κάθε σιωπή ο Παντελής εξηγεί τι σημαίνει αυτό που έγινε, και η παρέα πατάει «Συνέχεια».
+  const TR = { nights: 3, lesson: 5, pure: 1000, late: 500, luck: 100, wrong: -500 };
+  const NIGHTS = ['Ζέσταμα', 'Η σιωπή μιλάει', 'Ο τελικός'];
+  const AL1 = { t: 'atleast', c: 0, m: 1 };
   function trDeal(n, ni) {
-    const reds = (cnt) => { const h = new Array(n).fill(1); shuffle(Array.from({ length: n }, (_, i) => i)).slice(0, cnt).forEach((i) => { h[i] = 0; }); return h; };
-    const tryDeal = (k, view, mkRule, gen, lo, hi, tries) => {
-      for (let t = 0; t < (tries || 12); t++) {
-        const h = gen(); const rule = typeof mkRule === 'function' ? mkRule(h) : mkRule;
-        if (!HATS.ruleOk(rule, h)) continue;
-        const s = HATS.solve(n, k, view, rule, h, 7);
-        if (s && s.solved) { const m = Math.max(...s.par); if (m >= lo && m <= hi) return { k, view, rule, hats: h, par: s.par }; }
-      }
-      return null;
-    };
-    const AL1 = { t: 'atleast', c: 0, m: 1 };
-    const classic = () => tryDeal(2, 'all', AL1, () => reds(Math.min(n - 1, n >= 7 && Math.random() < 0.4 ? 3 : 2)), 1, 5, 3);
-    let d = null, hard = null;
-    if (ni === 0) d = tryDeal(2, 'all', AL1, () => reds(1), 1, 3, 3);
-    else if (ni === 1 || ni === 4) d = classic();
-    else if (ni === 2) d = tryDeal(2, 'all', (h) => ({ t: 'parity', c: 0, odd: h.filter((x) => x === 0).length % 2 }), () => reds(2 + rnd(Math.max(1, n - 3))), 1, 2, 3);
-    else if (ni === 3) {
-      hard = n <= 10 && Math.random() < 0.5 ? 'three' : 'ring';
-      if (hard === 'three') {
-        d = tryDeal(3, 'all', () => (Math.random() < 0.5 ? { t: 'all', k: 3 } : { t: 'allone', k: 3, c: 2 }), () => {
-          const h = new Array(n).fill(1); const idx = shuffle(Array.from({ length: n }, (_, i) => i));
-          const nr = 1 + rnd(Math.min(2, n - 2)); const nb = 1 + (n - nr > 2 ? rnd(2) : 0);
-          idx.slice(0, nr).forEach((i) => { h[i] = 0; }); idx.slice(nr, nr + nb).forEach((i) => { h[i] = 2; });
-          return h;
-        }, 2, 4, 14);
-      }
-      if (!d) {
-        hard = 'ring';
-        if (n >= 7 && Math.random() < 0.5) d = tryDeal(2, 'ring', { t: 'block', c: 0, m: 2 }, () => { const a = rnd(n), L = 2 + rnd(3); const h = new Array(n).fill(1); for (let j = 0; j < L; j++) h[(a + j) % n] = 0; return h; }, 2, 4, 8);
-        if (!d && n >= 5) d = tryDeal(2, 'ring', { t: 'exactly', c: 0, m: 1 }, () => reds(1), 2, 4, 4);
-        if (!d) d = tryDeal(2, 'ring', { t: 'exactly', c: 0, m: 2 }, () => reds(2), 1, 4, 40);
-      }
-      if (!d) hard = null;
-    }
-    if (!d) d = classic() || { k: 2, view: 'all', rule: AL1, hats: reds(1), par: null };
-    if (!d.par) d.par = HATS.solve(n, 2, 'all', AL1, d.hats, 7).par;
-    const meta = ni === 3 && hard ? HARD[hard] : (NIGHTS[ni] || NIGHTS[1]);
-    return Object.assign(d, { name: meta.name, tip: meta.tip, text: HATS.ruleText(d.rule) });
+    const reds = Math.min(n - 1, ni === 0 ? 1 : ni === 1 ? 2 : (n >= 6 && Math.random() < 0.5 ? 3 : 2));
+    const h = new Array(n).fill(1); shuffle(Array.from({ length: n }, (_, i) => i)).slice(0, reds).forEach((i) => { h[i] = 0; });
+    const s = HATS.solve(n, 2, 'all', AL1, h, 7);
+    return { k: 2, view: 'all', rule: AL1, hats: h, par: s.par, reds, name: NIGHTS[ni] || NIGHTS[1], text: HATS.ruleText(AL1) };
   }
   function trNight(r) {
     const n = r.ps.length; const d = trDeal(n, r.night);
-    r.k = d.k; r.view = d.view; r.rule = d.rule; r.text = d.text; r.name = d.name; r.tip = d.tip;
+    r.k = d.k; r.view = d.view; r.rule = d.rule; r.text = d.text; r.name = d.name; r.reds = d.reds;
     r.hats = {}; r.par = {}; r.ps.forEach((id, i) => { r.hats[id] = d.hats[i]; r.par[id] = d.par[i]; });
-    r.finale = r.night === TR.nights - 1;
-    r.maxSil = Math.min(TR.maxSil, Math.max(...d.par) + 1);
-    r.sil = 1; r.decl = {}; r.acted = {}; r.hist = []; r.res = null;
+    r.mult = r.night === TR.nights - 1 ? 2 : 1;
+    r.maxSil = Math.max(...d.par);
+    r.sil = 1; r.decl = {}; r.acted = {}; r.res = null;
     setPhase('tr_rule', D('tr_rule'));
   }
-  // ποιον βλέπει ο καθένας
   function trSees(r, id) { const i = r.ps.indexOf(id); return i < 0 ? [] : HATS.sees(r.ps.length, r.view, i).map((j) => r.ps[j]); }
-  // δημόσια εικόνα: ποιος σήκωσε τραγιάσκα και (όταν μιλάει ο Παντελής) ποιος μπορεί πια να ξέρει
+  // δημόσια εικόνα: ποιος σήκωσε τραγιάσκα, και ποιος «βιάστηκε» (δήλωσε πριν γίνει να το ξέρει)
   function trPublic(r, doneSil) {
     return r.ps.map((id) => {
       const d = r.decl[id]; const up = d && d.s <= doneSil ? d.s : null;
-      const o = { id, up };
-      if (!r.finale) {
-        o.lamp = r.par[id] <= doneSil ? r.par[id] : null;
-        o.guess = !!up && r.par[id] > up;
-        o.sleepy = !up && r.par[id] <= doneSil;
-      }
-      return o;
+      return { id, up, guess: !!up && r.par[id] > up };
     });
   }
-  const trBase = (r, doneSil) => ({ night: r.night + 1, nights: TR.nights, name: r.name, text: r.text, tip: r.tip, view: r.view, k: r.k, finale: r.finale, sil: r.sil, ps: trPublic(r, doneSil) });
+  // Τι βγαίνει λογικά από τις σιωπές ως τώρα (το λέει ο Παντελής δυνατά, για να μη χάνεται κανείς):
+  //   none: κανείς δεν μπορούσε να το ξέρει → οι κόκκινες είναι τουλάχιστον s+1
+  //   reds: οι κόκκινοι μπορούν πια να το ξέρουν → οι κόκκινες είναι ακριβώς s
+  function trSay(r, doneSil) {
+    if (doneSil < 1) return { s: 0, type: 'start' };
+    const rushed = r.ps.filter((id) => r.decl[id] && r.decl[id].s === doneSil && r.par[id] > doneSil);
+    const upNow = r.ps.filter((id) => r.decl[id] && r.decl[id].s === doneSil && r.par[id] <= doneSil).length;
+    const missed = r.ps.filter((id) => r.par[id] === doneSil && !r.decl[id]).length;
+    return doneSil < r.reds ? { s: doneSil, type: 'none', n: doneSil + 1, rushed, upNow } : { s: doneSil, type: 'reds', n: r.reds, rushed, upNow, missed };
+  }
+  const trBase = (r, doneSil) => ({ night: r.night + 1, nights: TR.nights, name: r.name, text: r.text, view: r.view, k: r.k, mult: r.mult, sil: r.sil, ps: trPublic(r, doneSil), say: trSay(r, doneSil) });
   function trScore(r) {
-    const mult = r.finale ? 2 : 1; r.res = {};
+    r.res = {};
     for (const id of r.ps) {
       const d = r.decl[id]; const par = r.par[id]; let pts = 0, tag = 'silent';
       if (d) {
         if (d.c !== r.hats[id]) { pts = TR.wrong; tag = 'wrong'; }
         else if (d.s < par) { pts = TR.luck; tag = 'luck'; }
         else if (d.s === par) { pts = TR.pure; tag = 'pure'; }
-        else { pts = d.s === par + 1 ? TR.late1 : TR.late2; tag = 'late'; }
+        else { pts = TR.late; tag = 'late'; }
       }
-      pts *= mult;
+      pts *= r.mult;
       r.res[id] = { c: d ? d.c : null, s: d ? d.s : null, par, pts, tag, hat: r.hats[id] };
       if (pts) addPts(id, pts);
       if (tag === 'pure') stat(id, 'trPure');
@@ -318,15 +280,19 @@ module.exports = function (X) {
   }
 
   MG.tragiaskes = {
-    start(r) { r.ps = starters(); r.night = 0; setPhase('tr_how', D('tr_how')); }
+    start(r) { r.ps = starters(); r.night = 0; r.step = 1; setPhase('tr_how', D('tr_how')); }
   };
-  MGP.tr_how = { next(r) { trNight(r); }, host(r, p) { Object.assign(p, { n: r.ps.length, nights: TR.nights }); } };
+  // Το μάθημα: 5 καρτέλες, η καθεμία περιμένει «Συνέχεια»
+  MGP.tr_how = {
+    next(r) { if (r.step < TR.lesson) { r.step++; return setPhase('tr_how', D('tr_how')); } trNight(r); },
+    host(r, p) { Object.assign(p, { n: r.ps.length, nights: TR.nights, step: r.step, steps: TR.lesson }); },
+    player(r, p) { Object.assign(p, { step: r.step, steps: TR.lesson }); }
+  };
   const trPlayer = (r, p, me, doneSil) => {
     Object.assign(p, trBase(r, doneSil));
     if (!r.ps.includes(me.id)) { p.spectator = true; return; }
     const vis = trSees(r, me.id);
     p.hats = r.ps.map((id) => ({ id, c: vis.includes(id) ? r.hats[id] : null, me: id === me.id }));
-    if (r.view === 'ring') { const i = r.ps.indexOf(me.id); const n = r.ps.length; p.left = r.ps[(i + n - 1) % n]; p.right = r.ps[(i + 1) % n]; }
     const d = r.decl[me.id]; p.mine = d ? { c: d.c, s: d.s } : null; p.acted = !!r.acted[me.id];
   };
   MGP.tr_rule = {
@@ -335,7 +301,11 @@ module.exports = function (X) {
     player(r, p, me) { trPlayer(r, p, me, 0); }
   };
   MGP.tr_sil = {
-    next(r) { setPhase('tr_show', D('tr_show')); },
+    next(r) {
+      // τελευταία σιωπή (πια όλοι μπορούν να το ξέρουν) ή δήλωσαν όλοι: αποκάλυψη. Αλλιώς ο Παντελής εξηγεί.
+      if (r.sil >= r.maxSil || r.ps.every((id) => r.decl[id] || !here(r, id))) { trScore(r); return setPhase('tr_explain', D('tr_explain')); }
+      setPhase('tr_show', D('tr_show'));
+    },
     need: (r, act) => ({ need: act.filter((p) => r.ps.includes(p.id) && !r.decl[p.id]), have: Object.keys(r.acted) }),
     structural: true,
     chair: (r, p, s) => (r.ps.includes(p.id) ? s(!!r.decl[p.id] || !!r.acted[p.id]) : 'seated'),
@@ -354,11 +324,7 @@ module.exports = function (X) {
     }
   };
   MGP.tr_show = {
-    next(r) {
-      if (r.ps.every((id) => r.decl[id] || !here(r, id)) || r.sil >= r.maxSil) { trScore(r); return setPhase('tr_explain', D('tr_explain')); }
-      r.sil++; r.acted = {};
-      setPhase('tr_sil', D('tr_sil'));
-    },
+    next(r) { r.sil++; r.acted = {}; setPhase('tr_sil', D('tr_sil')); },
     host(r, p) { Object.assign(p, trBase(r, r.sil), { fresh: r.ps.filter((id) => r.decl[id] && r.decl[id].s === r.sil) }); },
     player(r, p, me) { trPlayer(r, p, me, r.sil); }
   };
@@ -375,11 +341,13 @@ module.exports = function (X) {
       r.awards = aw;
       X.finalPhase();
     },
-    host(r, p) { Object.assign(p, trBase(r, r.sil), { res: r.res, last: r.night === TR.nights - 1 }); },
-    player(r, p, me) { Object.assign(p, trBase(r, r.sil), { res: r.res[me.id] || null, spectator: !r.res[me.id] }); }
+    host(r, p) { Object.assign(p, trBase(r, r.sil), { res: r.res, reds: r.reds, last: r.night === TR.nights - 1 }); },
+    player(r, p, me) { Object.assign(p, trBase(r, r.sil), { res: r.res[me.id] || null, reds: r.reds, spectator: !r.res[me.id] }); }
   };
 
-  const DUR = { zv_how: 28, zv_roles: 25, zv_night: 40, zv_dawn: 10, zv_talk: 150, zv_vote: 35, zv_out: 13, zv_end: 18, tr_how: 28, tr_rule: 14, tr_sil: 20, tr_show: 7, tr_explain: 16 };
-  const TCAT = { zv_how: 'reveal', zv_roles: 'vote', zv_night: 'vote', zv_dawn: 'reveal', zv_talk: 'vote', zv_vote: 'vote', zv_out: 'reveal', zv_end: 'reveal', tr_how: 'reveal', tr_rule: 'reveal', tr_sil: 'speed', tr_show: 'reveal', tr_explain: 'reveal' };
-  return { MG, MGP, DUR, TCAT, INFO, SKIPPABLE: ['zv_talk'], zvSetup, trDeal };
+  // Οθόνες που θέλουν διάβασμα: δεν φεύγουν με το ρολόι, περιμένουν «Συνέχεια» (με όριο ασφαλείας).
+  const HOLD = ['zv_how', 'zv_dawn', 'zv_out', 'zv_end', 'tr_how', 'tr_rule', 'tr_show', 'tr_explain'];
+  const DUR = { zv_how: 120, zv_roles: 30, zv_night: 45, zv_dawn: 90, zv_talk: 150, zv_vote: 40, zv_out: 90, zv_end: 120, tr_how: 120, tr_rule: 120, tr_sil: 45, tr_show: 120, tr_explain: 120 };
+  const TCAT = { zv_roles: 'vote', zv_night: 'vote', zv_talk: 'vote', zv_vote: 'vote', tr_sil: 'speed' };
+  return { MG, MGP, DUR, TCAT, INFO, HOLD, SKIPPABLE: ['zv_talk'], zvSetup, trDeal };
 };

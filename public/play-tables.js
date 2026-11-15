@@ -48,9 +48,9 @@
   const ghostNote = (S) => panel(`<div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 40px; line-height: 1">👻</span>${big('Είσαι φάντασμα', 22)}</div>${note(S, 'Βλέπεις τα πάντα, αλλά δεν μιλάς και δεν κάνεις νοήματα. Στην ψηφοφορία στοιχηματίζεις για πόντους.')}`);
 
   const JOB = {
-    hit: { t: 'Ποιον γδύνετε απόψε;', s: 'Συνεννοηθείτε χωρίς λόγια: βλέπεις τι διαλέγουν οι συνένοχοί σου.', go: 'Αυτόν!' },
+    hit: { t: 'Ποιον βγάζετε εκτός απόψε;', s: 'Βλέπεις τι διαλέγουν οι άλλοι Ζαβολιάρηδες. Συμφωνήστε χωρίς να μιλήσετε.', go: 'Αυτόν!' },
     check: { t: 'Ποιον ελέγχεις απόψε;', s: 'Θα μάθεις αμέσως αν είναι ζαβολιάρης.', go: 'Έλεγξέ τον' },
-    guard: { t: 'Ποιον προσέχεις απόψε;', s: 'Αν πάνε να τον γδύσουν, τον σώζεις. Μπορείς και τον εαυτό σου.', go: 'Τον προσέχω' },
+    guard: { t: 'Ποιον προσέχεις απόψε;', s: 'Αν οι Ζαβολιάρηδες διαλέξουν αυτόν, τον σώζεις. Μπορείς και τον εαυτό σου.', go: 'Τον προσέχω' },
     decoy: { t: 'Ποιον υποψιάζεσαι;', s: 'Δεν αλλάζει κάτι: όλοι πατάνε κάτι τη νύχτα, για να μη φαίνεται ποιος έχει ρόλο.', go: 'Αυτόν υποψιάζομαι' }
   };
   function zvNight(S, ui) {
@@ -101,7 +101,7 @@
           ${ui.zshow ? `${roleCard(S, d)}${btn(S, 'Το είδα, το κρύβω', 'zseen')}` : `<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center"><span style="font-size: 90px; line-height: 1">🤫</span>${big('Ο ρόλος σου είναι μυστικός', 28)}${note(S, 'Βεβαιώσου ότι δεν κοιτάει κανείς την οθόνη σου.')}</div>${btn(S, 'Δείξε τον ρόλο μου', 'zshow')}`}`);
       case 'zv_night': return zvNight(S, ui);
       case 'zv_dawn':
-        if (d.isVictim) return M.result(S, { good: false, icon: 'zavolia', title: 'Σε έγδυσαν!', sub: 'Έγινες φάντασμα 👻', delta: 0, note: 'Μη μιλάς, μην κάνεις νοήματα. Στην ψηφοφορία στοιχηματίζεις για πόντους.' });
+        if (d.isVictim) return M.result(S, { good: false, icon: 'zavolia', title: 'Σε έβγαλαν εκτός!', sub: 'Έγινες φάντασμα 👻', delta: 0, note: 'Μη μιλάς, μην κάνεις νοήματα. Στην ψηφοφορία στοιχηματίζεις για πόντους.' });
         return M.idle(S, ui, { icon: 'zavolia', title: 'Ξημέρωσε!', sub: 'Κοίτα την οθόνη: τι έγινε τη νύχτα;' });
       case 'zv_talk':
         return zShell(S, ui, 'zt', `${beads(S)}
@@ -125,54 +125,57 @@
   // =====================================================================
   // ΟΙ ΤΡΑΓΙΑΣΚΕΣ
   // =====================================================================
-  const TAG = { pure: ['Καθαρή σκέψη!', true], late: ['Σωστό, μα άργησες', true], luck: ['Μαντεψιά!', false], wrong: ['Λάθος!', false], silent: ['Δεν μίλησες', false] };
+  const TAG = { pure: ['Σωστό!', true], late: ['Σωστό, αλλά αργά', true], luck: ['Σωστό, αλλά βιάστηκες', false], wrong: ['Λάθος χρώμα', false], silent: ['Δεν το βρήκες', false] };
   const hatTiles = (S, d) => {
     const pm = KF.byId(S); const pub = {}; (d.ps || []).forEach((x) => { pub[x.id] = x; });
-    const n = d.hats.length; const cols = n <= 6 ? 3 : 4; const cs = n <= 6 ? 62 : n <= 12 ? 54 : 46;
+    const n = d.hats.length; const cols = n <= 6 ? 3 : 4; const cs = n <= 6 ? 58 : n <= 12 ? 48 : 40;
     return `<div style="display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: 6px; flex: none">${d.hats.map((h) => {
-      const p = pm[h.id]; const x = pub[h.id] || {}; const hidden = !h.me && h.c === null; const cap = h.c !== null ? KF.CAPS[h.c] : null;
-      const side = d.view === 'ring' && !h.me && !hidden ? (h.id === d.left ? '← αριστερά σου' : 'δεξιά σου →') : '';
-      return `<div style="position: relative; box-sizing: border-box; padding: 6px 2px 5px; border-radius: 14px; border: 3px solid ${h.me ? '#F5C04A' : cap ? cap.c === '#2B2622' ? '#8C96A6' : cap.c : 'rgba(247,243,234,.18)'}; background: ${h.me ? 'rgba(245,192,74,.18)' : hidden ? 'rgba(247,243,234,.03)' : 'rgba(247,243,234,.09)'}; display: flex; flex-direction: column; align-items: center; gap: 1px; opacity: ${hidden ? 0.45 : 1}; min-width: 0">
-        ${hidden ? `<div style="height: ${Math.round(cs * 0.7)}px; display: flex; align-items: center; font-size: ${Math.round(cs * 0.5)}px">🙈</div>` : KF.cap(h.me ? null : h.c, cs)}
+      const p = pm[h.id]; const x = pub[h.id] || {}; const cap = h.c !== null ? KF.CAPS[h.c] : null;
+      return `<div style="position: relative; box-sizing: border-box; padding: 5px 2px 4px; border-radius: 14px; border: 3px solid ${h.me ? '#F5C04A' : cap && cap.c !== '#2B2622' ? cap.c : '#8C96A6'}; background: ${h.me ? 'rgba(245,192,74,.18)' : 'rgba(247,243,234,.09)'}; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0">
+        ${KF.cap(h.me ? null : h.c, cs)}
         <span style="font-weight: 900; font-size: ${n > 12 ? 12 : 13}px; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${h.me ? 'ΕΣΥ' : E(p ? p.name : '?')}</span>
-        <span class="kf-lbl" style="font-size: 10px; letter-spacing: .5px; color: ${h.me ? '#F5C04A' : cap ? '#F7F3EA' : '#8C96A6'}; white-space: nowrap">${h.me ? 'ΤΙ ΦΟΡΑΣ;' : cap ? (side || cap.up) : 'δεν τον βλέπεις'}</span>
-        ${x.up || x.lamp || x.guess || x.sleepy ? `<span style="position: absolute; top: -7px; right: -3px; display: flex; gap: 1px; font-size: 12px; font-weight: 900; line-height: 1; padding: 2px 4px; border-radius: 9px; background: #F7F3EA; color: ${INK}; border: 2px solid ${INK}">${x.up ? '✋' + x.up : ''}${x.guess ? '🎲' : ''}${!x.up && x.lamp ? '💡' + x.lamp : ''}${x.sleepy ? '😴' : ''}</span>` : ''}
+        <span class="kf-lbl" style="font-size: 10px; letter-spacing: .5px; color: ${h.me ? '#F5C04A' : '#F7F3EA'}; white-space: nowrap">${h.me ? 'ΤΙ ΦΟΡΑΣ;' : cap ? cap.up : ''}</span>
+        ${x.up ? `<span style="position: absolute; top: -7px; right: -3px; font-size: 13px; line-height: 1; padding: 2px 4px; border-radius: 9px; background: #F7F3EA; border: 2px solid ${INK}">✋</span>` : ''}
       </div>`; }).join('')}</div>`;
   };
-  const sayCard = (S, d) => `<div class="kf-marble" style="flex: none; border: 4px solid ${INK}; border-radius: 18px; box-shadow: 0 6px 0 ${INK}; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 3px; color: ${INK}">
-      <span class="kf-lbl" style="font-size: 12px; letter-spacing: 1.5px; color: #A8412C">ΒΡΑΔΥ ${d.night}/${d.nights} · ${E(KF.up(d.name))} · Ο ΠΑΝΤΕΛΗΣ ΛΕΕΙ</span>
-      <span style="font-weight: 800; font-variation-settings: 'FLAR' 30; font-size: ${d.text.length > 60 ? 17 : 20}px; line-height: 1.15">«${E(d.text)}»</span></div>`;
+  const sayCard = (S, d) => `<div class="kf-marble" style="flex: none; border: 4px solid ${INK}; border-radius: 18px; box-shadow: 0 6px 0 ${INK}; padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 2px; color: ${INK}">
+      <span class="kf-lbl" style="font-size: 12px; letter-spacing: 1.5px; color: #A8412C">ΒΡΑΔΥ ${d.night} ΑΠΟ ${d.nights}${d.mult > 1 ? ' · ΔΙΠΛΟΙ ΠΟΝΤΟΙ' : ''} · Ο ΠΑΝΤΕΛΗΣ ΛΕΕΙ</span>
+      <span style="font-weight: 800; font-variation-settings: 'FLAR' 30; font-size: 19px; line-height: 1.15">«${E(d.text)}»</span></div>`;
+  const hint = (label, text, strong) => (text ? `<div style="flex: none; padding: 9px 13px 11px; border-radius: 16px; border: 3px solid ${strong ? '#F5C04A' : 'rgba(247,243,234,.35)'}; background: ${strong ? 'rgba(245,192,74,.14)' : 'rgba(27,44,85,.7)'}; display: flex; flex-direction: column; gap: 2px"><span class="kf-lbl" style="font-size: 12px; letter-spacing: 1.5px; color: #F5C04A">${label}</span><span style="font-weight: 700; font-size: 16px; line-height: 1.25">${E(text)}</span></div>` : '');
   function trMain(S, ui) {
     const d = S.p; const ph = S.phase; const tp = ui.tp && ui.tp.seq === S.seq ? ui.tp.v : null;
+    const names = {}; S.players.forEach((p) => { names[p.id] = p.name; });
+    const say = KF.trSay(d, names);
+    const seen = d.hats.filter((h) => !h.me && h.c === 0).length;
+    const count = `<div style="flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-weight: 900; font-size: 20px; line-height: 1.1">Βλέπεις <span style="color: #FF7A6B">${seen === 0 ? 'ΚΑΜΙΑ κόκκινη' : seen === 1 ? '1 κόκκινη' : seen + ' κόκκινες'}</span></span>${ph === 'tr_rule' ? '' : `<span class="kf-num" style="font-size: 18px; color: #F5C04A; white-space: nowrap">🤫 ΣΙΩΠΗ ${d.sil}</span>`}</div>`;
     let bottom = '';
     if (d.mine) {
       const c = KF.CAPS[d.mine.c];
-      bottom = `<div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; border: 3px solid #F5C04A; background: rgba(245,192,74,.14)">${KF.cap(d.mine.c, 64)}<div style="display: flex; flex-direction: column"><span style="font-weight: 900; font-size: 19px; line-height: 1.1">Σήκωσες τραγιάσκα: ${c.up}</span><span style="font-size: 14px; color: ${sub(S)}">Στη σιωπή ${d.mine.s}. Αν είχες δίκιο, το μαθαίνεις στο τέλος. Πόκερ φέις!</span></div></div>`;
+      bottom = `<div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; border: 3px solid #F5C04A; background: rgba(245,192,74,.14)">${KF.cap(d.mine.c, 64)}<div style="display: flex; flex-direction: column"><span style="font-weight: 900; font-size: 19px; line-height: 1.1">Δήλωσες: ${c.up}</span><span style="font-size: 14px; color: ${sub(S)}">Τελείωσες για απόψε. Αν είχες δίκιο, θα φανεί στο τέλος του βραδιού.</span></div></div>`;
     } else if (ph === 'tr_sil' && !d.acted) {
-      bottom = `<div style="flex: none; display: flex; flex-direction: column; gap: 8px">
-        ${lbl('ΤΟ ΞΕΡΕΙΣ; Η ΤΡΑΓΙΑΣΚΑ ΜΟΥ ΕΙΝΑΙ…', '#F5C04A')}
-        <div style="display: flex; gap: 8px">${KF.CAPS.slice(0, d.k).map((c, i) => { const on = tp === i; return `<button data-act="tsel" data-v="${i}" aria-pressed="${on}" style="flex: 1; height: 64px; border-radius: 18px; border: 4px solid ${on ? '#F5C04A' : INK}; background: ${c.c}; color: ${c.on}; font-family: inherit; font-weight: 900; font-size: ${d.k === 3 ? 16 : 20}px; box-shadow: ${on ? '0 0 0 4px rgba(245,192,74,.5)' : '0 5px 0 ' + INK}; transform: ${on ? 'translateY(3px)' : 'none'}; cursor: pointer">${c.up}</button>`; }).join('')}</div>
-        ${tp !== null ? btn(S, `Σηκώνω: ${KF.CAPS[tp].up}!`, 'tgo', undefined, { disabled: ui.busy }) : ''}
-        <button data-act="tpass" ${ui.busy ? 'disabled' : ''} style="height: 56px; flex: none; border-radius: 18px; border: 3px solid rgba(247,243,234,.5); background: transparent; color: ${CREAM}; font-family: inherit; font-weight: 800; font-size: 19px; cursor: pointer">Δεν ξέρω ακόμα</button>
-        ${note(S, 'Λάθος = −500. Σωστό πριν γίνει να το ξέρεις = μαντεψιά, μόνο 100.')}
+      bottom = `${tp === null ? hint('ΣΚΕΨΟΥ', say.now, true) : ''}<div style="flex: none; display: flex; flex-direction: column; gap: 8px">
+        ${lbl('Η ΤΡΑΓΙΑΣΚΑ ΜΟΥ ΕΙΝΑΙ…', '#F5C04A')}
+        <div style="display: flex; gap: 8px">${KF.CAPS.slice(0, d.k).map((c, i) => { const on = tp === i; return `<button data-act="tsel" data-v="${i}" aria-pressed="${on}" style="flex: 1; height: 60px; border-radius: 18px; border: 4px solid ${on ? '#F5C04A' : INK}; background: ${c.c}; color: ${c.on}; font-family: inherit; font-weight: 900; font-size: 20px; box-shadow: ${on ? '0 0 0 4px rgba(245,192,74,.5)' : '0 5px 0 ' + INK}; transform: ${on ? 'translateY(3px)' : 'none'}; cursor: pointer">${c.up}</button>`; }).join('')}</div>
+        ${tp !== null ? btn(S, `Σίγουρα: ${KF.CAPS[tp].up}!`, 'tgo', undefined, { disabled: ui.busy }) : ''}
+        <button data-act="tpass" ${ui.busy ? 'disabled' : ''} style="height: 54px; flex: none; border-radius: 18px; border: 3px solid rgba(247,243,234,.5); background: transparent; color: ${CREAM}; font-family: inherit; font-weight: 800; font-size: 19px; cursor: pointer">Δεν ξέρω ακόμα</button>
+        ${note(S, 'Μη μαντεύεις: το λάθος κοστίζει ' + (500 * d.mult) + ' πόντους.')}
       </div>`;
-    } else if (ph === 'tr_sil') bottom = `<p style="margin: 0; text-align: center; font-weight: 800; font-size: 18px; color: #9ED3BE">Περιμένεις. Κοίτα ποιος θα σηκώσει τραγιάσκα…</p>`;
-    else if (ph === 'tr_rule') bottom = panel(`<span style="font-weight: 800; font-size: 17px; line-height: 1.25">💡 ${E(d.tip)}</span>`, 'rgba(27,44,85,.8)', '#F5C04A') + tvHint('Μελέτησε το τραπέζι. Η 1η σιωπή ξεκινάει σε λίγο.');
-    else bottom = tvHint('Κοίτα την οθόνη: ποιος σήκωσε τραγιάσκα;');
-    const silLine = ph === 'tr_rule' ? '' : `<div style="flex: none; display: flex; align-items: center; justify-content: space-between"><span class="kf-num" style="font-size: 22px; color: #F5C04A">🤫 ΣΙΩΠΗ ${d.sil}</span><span style="font-size: 13px; color: ${sub(S)}">${d.finale ? 'Απόψε μόνο ✋' : '✋ σήκωσε · 💡 μπορεί να ξέρει · 🎲 μάντεψε'}</span></div>`;
-    return root('tr:' + S.phase + S.seq, `${top(S)}${body(`${chipRow(S, 'tragiaskes')}${ph === 'tr_sil' ? beads(S) : ''}
-      ${sayCard(S, d)}${silLine}
+    } else if (ph === 'tr_sil') bottom = `<p style="margin: 0; text-align: center; font-weight: 800; font-size: 18px; color: #9ED3BE">Εντάξει! Περίμενε τους άλλους και κοίτα την οθόνη.</p>`;
+    else if (ph === 'tr_rule') bottom = hint('ΣΕ ΛΙΓΟ: Η 1Η ΣΙΩΠΗ', say.now, true) + tvHint('Κοίτα ποιες τραγιάσκες βλέπεις. Τη δική σου δεν τη βλέπεις!');
+    else bottom = hint('ΤΙ ΣΗΜΑΙΝΕΙ ΑΥΤΟ ΠΟΥ ΕΓΙΝΕ', say.means) + hint('ΤΙ ΚΑΝΕΙΣ ΣΤΗΝ ΕΠΟΜΕΝΗ ΣΙΩΠΗ', say.now, true);
+    return root('tr:' + S.phase + S.seq, `${top(S)}${body(`${chipRow(S, 'tragiaskes', ph === 'tr_sil' ? undefined : '')}${ph === 'tr_sil' ? beads(S) : ''}
+      ${sayCard(S, d)}${count}
       ${hatTiles(S, d)}
-      ${err(ui)}${spacer}${bottom}`, '14px 14px 22px', 'gap: 10px')}`, { hot: hot(S) });
+      ${err(ui)}${spacer}${bottom}`, '14px 14px 22px', 'gap: 9px')}`, { hot: hot(S) });
   }
   function tragiaskes(S, ui) {
     const d = S.p || {};
-    if (S.phase === 'tr_how') return M.idle(S, ui, { icon: 'tragiaska', title: 'Οι Τραγιάσκες', sub: 'Ο Παντελής εξηγεί στην τηλεόραση. Σκέψη, όχι μαντεψιά!' });
-    if (d.spectator) return M.idle(S, ui, { icon: 'tragiaska', title: 'Οι Τραγιάσκες τρέχουν', sub: 'Μπήκες στη μέση. Κάτσε να δεις, παίζεις στο επόμενο!' });
+    if (S.phase === 'tr_how') return M.idle(S, ui, { icon: 'tragiaska', title: `Μάθημα ${d.step || 1} από ${d.steps || 5}`, sub: 'Ο Παντελής εξηγεί το παιχνίδι στην οθόνη. Διαβάστε το με την ησυχία σας.' });
+    if (d.spectator) return M.idle(S, ui, { icon: 'tragiaska', title: 'Οι Τραγιάσκες παίζονται', sub: 'Μπήκες στη μέση. Δες τους άλλους, παίζεις στο επόμενο!' });
     if (S.phase === 'tr_explain') {
       const r = d.res; if (!r) return null; const T = TAG[r.tag]; const c = KF.CAPS[r.hat];
       return M.result(S, { good: T[1], icon: 'tragiaska', title: T[0], sub: `Φορούσες ${c.name.toLowerCase()} τραγιάσκα`, delta: r.pts,
-        note: r.tag === 'luck' ? `Το είπες στη σιωπή ${r.s}, αλλά γινόταν να το ξέρεις από τη σιωπή ${r.par}.` : r.tag === 'wrong' ? `Είπες «${KF.CAPS[r.c].name.toLowerCase()}».` : r.tag === 'silent' ? `Γινόταν να το ξέρεις από τη σιωπή ${r.par}.` : r.tag === 'late' ? `Γινόταν από τη σιωπή ${r.par}, το είπες στη ${r.s}.` : `Ακριβώς στη σιωπή ${r.par}. Μυαλό ξυράφι!` });
+        note: r.tag === 'luck' ? `Το είπες στη σιωπή ${r.s}, αλλά τότε δεν γινόταν ακόμα να το ξέρεις. Η σωστή στιγμή ήταν η σιωπή ${r.par}.` : r.tag === 'wrong' ? `Είπες «${KF.CAPS[r.c].name.toLowerCase()}». Την επόμενη φορά, αν δεν είσαι σίγουρος, πάτα «Δεν ξέρω ακόμα».` : r.tag === 'silent' ? `Γινόταν να το ξέρεις στη σιωπή ${r.par}. Διάβασε τι λέει ο Παντελής μετά από κάθε σιωπή!` : r.tag === 'late' ? `Γινόταν να το ξέρεις από τη σιωπή ${r.par}. Το είπες στη σιωπή ${r.s}.` : `Το βρήκες ακριβώς τη σωστή στιγμή, στη σιωπή ${r.par}!` });
     }
     if (['tr_rule', 'tr_sil', 'tr_show'].includes(S.phase) && d.hats) return trMain(S, ui);
     return null;

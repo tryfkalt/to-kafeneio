@@ -214,6 +214,7 @@
     if (a === 'tset') { const [c, v] = String(extra).split(':'); play('pop'); return KF.post('/api/host', { action: 'settings', time: { [c]: v } }); }
     if (a === 'endgame') { if (!window.confirm('Τέλος παιχνιδιού; Οι πόντοι αυτής της βραδιάς χάνονται.')) return; a = 'newgame'; }
     if (a === 'back') { return KF.post('/api/host', { action: S.table && S.table !== 'vradia' ? 'tables' : 'setup' }); }
+    if (a === 'next') { play('pop'); return KF.post('/api/host', { action: 'skip' }); }
     if (a === 'table-menu') { return KF.post('/api/host', { action: 'tables' }); }
     if (a === 'table') { play('boing'); return KF.post('/api/host', { action: 'table', table: extra }); }
     if (a === 'kick') { play('whoosh'); return KF.post('/api/host', { action: 'kick', id: extra }); }
@@ -243,6 +244,7 @@
     if (S.phase === 'tables' && ['1', '2', '3'].includes(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
     if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); if (S.phase === 'title') return KF.post('/api/host', { action: 'tables' }); act('pause'); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); act('skip'); }
+    else if (ev.key === 'Enter' && S.hold) { ev.preventDefault(); act('next'); }
     else if (ev.key === 'Enter') {
       if (S.phase === 'title') { play('boing'); KF.post('/api/host', { action: 'tables' }); }
       else if (S.phase === 'setup') { if (ui.timeOpen) { ui.timeOpen = false; render(); } else act('lobby'); }
