@@ -31,12 +31,13 @@
   };
   const clock = (S) => {
     const s = KF.secLeft(S);
+    if ((S.total || 0) >= 900) return `<span class="kf-lbl" style="font-size: 15px; letter-spacing: 1px; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">ΧΩΡΙΣ ΧΡΟΝΟ</span>`;
     const urgent = s <= 10;
     return `<span style="display: flex; align-items: baseline; gap: 6px"><span class="kf-num ${urgent && s > 0 ? 'kf-pulse' : ''}" style="font-size: 30px; color: ${urgent ? (hot(S) ? '#FF2E4D' : '#F2805F') : (hot(S) ? '#FF9BD2' : '#F5C04A')}">${KF.clock(s)}</span><span class="kf-lbl" style="font-size: 15px; letter-spacing: 1px; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">ΑΠΟΜΕΝΟΥΝ</span></span>`;
   };
   const beads = (S, n) => {
-    n = n || 20; const s = KF.secLeft(S); const lit = Math.round(n * Math.max(0, Math.min(1, s / (S.total || 1))));
-    const urgent = s <= 10; const on = hot(S) ? (urgent ? '#FF2E4D' : '#FF4FB0') : (urgent ? '#E0603D' : '#F2B23A');
+    n = n || 20; const s = KF.secLeft(S); const inf = (S.total || 0) >= 900; const lit = inf ? n : Math.round(n * Math.max(0, Math.min(1, s / (S.total || 1))));
+    const urgent = !inf && s <= 10; const on = hot(S) ? (urgent ? '#FF2E4D' : '#FF4FB0') : (urgent ? '#E0603D' : '#F2B23A');
     return `<div aria-hidden="true" style="display: flex; gap: 5px; padding: 8px 10px; border-radius: 14px; background: ${hot(S) ? 'rgba(20,6,15,.7)' : 'rgba(9,22,46,.7)'}; border: 2px solid ${hot(S) ? 'rgba(255,79,176,.25)' : 'rgba(247,243,234,.12)'}; flex: none">${Array.from({ length: n }, (_, i) => `<span style="flex: 1; height: 14px; border-radius: 7px; background: ${i < lit ? on : (hot(S) ? '#3A1328' : 'rgba(247,243,234,.16)')}; border: 2px solid ${hot(S) ? '#14060F' : '#1E130C'}; box-shadow: ${i < lit ? '0 0 6px ' + on : 'none'}"></span>`).join('')}</div>`;
   };
   const chipRow = (S, type, right) => `<div style="display: flex; align-items: center; justify-content: space-between; flex: none">${roundChip(S, type)}${right === undefined ? clock(S) : right}</div>`;
@@ -92,7 +93,23 @@
       </label>
       ${ui.error ? `<p role="alert" style="margin: 0; padding: 10px 14px; border-radius: 14px; background: #A8412C; border: 3px solid #1E130C; font-weight: 800; font-size: 16px">${E(ui.error)}</p>` : ''}
       <button type="submit" class="kf-btn" ${ui.busy ? 'disabled' : ''} style="width: 100%; height: 64px; font-size: 26px; box-shadow: 0 7px 0 #1E130C">${ui.busy ? 'Μπαίνω…' : 'Μπαίνω'}</button>
+      ${ui.full ? ghost('👀 Μπες στο κοινό', 'audjoin').replace('<button ', '<button type="button" ') : `<button type="button" data-act="audjoin" style="background: none; border: none; color: #C9D6EA; font-family: inherit; font-weight: 700; font-size: 15px; text-decoration: underline; cursor: pointer">Θέλω μόνο να βλέπω (κοινό)</button>`}
     </form>
+  </div>`);
+  };
+
+  // ---------- Κοινό ----------
+  M.audience = (ui) => {
+    const i = ui.audInfo || {}; const hotM = i.mode === 'hot';
+    const EM = ['👏', '😂', '🔥', '😱', '🍅', '❤️'];
+    return root('aud', `${lights(hotM ? 'hot' : 'normal')}
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 24px 20px 28px">
+    ${h1('Είσαι στο κοινό', 36)}
+    <p style="margin: 0; font-size: 17px; line-height: 1.35; color: #C9D6EA">Βλέπεις από την τηλεόραση. Ό,τι πατάς εδώ πετάγεται στην οθόνη, για να ξέρουν οι παίκτες τι λες.</p>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px">${EM.map((e) => `<button data-act="aud" data-v="${e}" aria-label="Στείλε ${e}" style="height: 110px; border-radius: 26px; border: 3px solid rgba(247,243,234,.35); background: rgba(247,243,234,.08); font-size: 56px; cursor: pointer; touch-action: manipulation">${e}</button>`).join('')}</div>
+    <div style="flex: 1"></div>
+    <p style="margin: 0; text-align: center; font-weight: 800; font-size: 17px">${i.players || 0} στο τραπέζι · ${i.audience || 1} στο κοινό</p>
+    ${ghost('Βγες από το κοινό', 'audleave')}
   </div>`);
   };
 
@@ -145,7 +162,7 @@
   // ---------- P03 Αναμονή ----------
   M.lobby = (S) => {
     const need = S.minPlayers || 3;
-    const n = S.count; const seats = []; const SN = S.players.length >= 10 ? 16 : 10; for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
+    const n = S.count; const seats = []; const cap = S.maxPlayers || 16; const SN = Math.min(cap, S.players.length >= 10 ? 16 : 10); for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
     const before = S.phase !== 'lobby';
     return root('lobby', `${top(S)}${lights(S.mode)}
   ${body(`
@@ -166,9 +183,33 @@
     ${spacer}
     <div style="display: flex; flex-direction: column; gap: 10px">
     ${S.me.crown && !before ? btn(S, n >= need ? 'Ξεκινάμε!' : 'Χρειάζονται τουλάχιστον ' + need, 'h', 'start', { disabled: n < need }) : ''}
+    ${ghost('✍️ Γράψε ερώτηση για την παρέα', 'cqopen')}
     ${ghost(KF._phSnd === false ? '🔕 Ήχοι στο κινητό: όχι' : '🔔 Ήχοι στο κινητό: ναι', 'phsnd')}
     ${ghost('Άλλαξε φάτσα', 'unseat')}
     </div>`, '0 16px 28px')}`);
+  };
+
+  // ---------- Ερωτήσεις της παρέας ----------
+  const CQ = {
+    koutso: ['Ερώτηση για όλους', 'Όλοι απαντούν κρυφά, μετά μαντεύουν ποιος έγραψε τι.', 'π.χ. Η πιο άβολη στιγμή σου σε γάμο;'],
+    diki: ['Κατηγορία για τη Δίκη', 'Κατηγορείται ότι… (η παρέα ψηφίζει ποιος το κάνει)', 'π.χ. τρώει από το πιάτο των άλλων.'],
+    crowd: ['Θέμα για το «Τι λέει η παρέα»', 'Γράφουν όλοι αυτό που θα γράψουν οι περισσότεροι.', 'π.χ. Ένα φαγητό της Κυριακής']
+  };
+  M.customQ = (S, ui) => {
+    const k = CQ[ui.cqKind] ? ui.cqKind : 'koutso'; const c = CQ[k]; const field = hot(S) ? 'border: 3px solid #FF4FB0; background: #1E0A17; color: #FFF1F6;' : 'border: 4px solid #1E130C; background: #F7F3EA; color: #1E130C;';
+    return root('cq', `${top(S)}
+  ${body(`
+    ${h1('Ερωτήσεις της παρέας', 32)}
+    <p style="margin: 0; font-size: 17px; line-height: 1.35; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">Γράψε κάτι δικό σας, εσωτερικό αστείο, ό,τι θες. Μπαίνει στη Βραδιά ανάμεσα στις κανονικές ερωτήσεις, χωρίς να φαίνεται ποιος το έγραψε.</p>
+    <div role="radiogroup" style="display: flex; flex-direction: column; gap: 8px">${Object.keys(CQ).map((x) => `<button data-act="cqkind" data-v="${x}" aria-pressed="${x === k}" style="text-align: left; padding: 10px 14px; border-radius: 16px; font-family: inherit; cursor: pointer; ${x === k ? (hot(S) ? 'border: 3px solid #FF4FB0; background: rgba(255,79,176,.2); color: #FFF1F6;' : 'border: 3px solid #F5C04A; background: rgba(245,192,74,.18); color: #F7F3EA;') : 'border: 3px solid rgba(247,243,234,.25); background: transparent; color: #F7F3EA;'}"><span style="display: block; font-weight: 900; font-size: 18px">${E(CQ[x][0])}</span><span style="display: block; font-weight: 600; font-size: 14px; opacity: .8">${E(CQ[x][1])}</span></button>`).join('')}</div>
+    <div style="position: relative">${k === 'diki' ? `<span style="display: block; font-weight: 800; font-size: 16px; margin-bottom: 6px">Κατηγορείται ότι…</span>` : ''}<textarea id="cq" data-static maxlength="120" rows="3" placeholder="${E(c[2])}" style="display: block; width: 100%; height: 110px; box-sizing: border-box; resize: none; padding: 12px 16px; border-radius: 18px; ${field} font-family: inherit; font-weight: 700; font-size: 19px; line-height: 1.3"></textarea></div>
+    ${ui.cqMsg ? `<p class="kf-pop" style="margin: 0; font-weight: 800; font-size: 17px; color: ${ui.cqOk ? '#9ED3BE' : '#F4B3A3'}">${E(ui.cqMsg)}</p>` : ''}
+    ${spacer}
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      ${btn(S, 'Στείλ’ το', 'cqsend')}
+      ${ghost('Πίσω', 'cqclose')}
+    </div>
+    <p style="margin: 0; text-align: center; font-size: 14px; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">Στο πακέτο: ${S.custom || 0} ερωτήσεις</p>`, '0 16px 24px')}`);
   };
 
   // ---------- P04 Κοίτα την οθόνη ----------

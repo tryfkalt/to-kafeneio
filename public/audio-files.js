@@ -1,0 +1,72 @@
+// Ήχοι από αρχεία: ό,τι mp3/ogg/wav υπάρχει στους φακέλους public/audio/{sfx,music} παίζει αντί για τον συνθετικό ήχο.
+// Όπου λείπει αρχείο, μένει ο ήχος που φτιάχνει το ίδιο το παιχνίδι. Έτσι αλλάζεις σιγά σιγά, ένα ένα.
+//   sfx/pop.mp3, sfx/smash.mp3 …          (ίδια ονόματα με τα εφέ του παιχνιδιού)
+//   music/lobby-day.mp3, music/lobby-night.mp3, music/think.mp3, music/glenti.mp3 …  (-day/-night προαιρετικό)
+(function (g) {
+  'use strict';
+  const SND = g.KF_SND, MUS = g.KF_MUSIC, KF = g.KF || (g.KF = {});
+  const have = { sfx: {}, music: {} };
+  const bufs = {};
+  let ready = false;
+  fetch('/api/audio', { cache: 'no-store' }).then((r) => r.json()).then((j) => {
+    for (const k of ['sfx', 'music']) (j[k] || []).forEach((f) => { have[k][f.replace(/\.(mp3|ogg|wav|m4a)$/i, '')] = '/audio/' + k + '/' + encodeURIComponent(f); });
+    ready = true;
+    if (MUS && MUS._want !== undefined) applyMusic();
+  }).catch(() => {});
+
+  function load(url) {
+    if (bufs[url]) return bufs[url];
+    const ctx = SND && SND.ac(); if (!ctx) return Promise.resolve(null);
+    bufs[url] = fetch(url).then((r) => r.arrayBuffer()).then((a) => new Promise((res) => ctx.decodeAudioData(a, res, () => res(null)))).catch(() => null);
+    return bufs[url];
+  }
+
+  // ---- εφέ ----
+  if (SND) {
+    const orig = SND.play.bind(SND);
+    SND.play = function (name, delay) {
+      const url = ready && have.sfx[name];
+      if (!url) return orig(name, delay);
+      if (SND.muted) return;
+      const ctx = SND.ac(); if (!ctx) return;
+      load(url).then((b) => {
+        if (!b) return orig(name, delay);
+        const s = ctx.createBufferSource(); s.buffer = b; const gn = ctx.createGain(); gn.gain.value = SND.volume || 0.55;
+        s.connect(gn); gn.connect(ctx.destination); s.start(ctx.currentTime + 0.01 + (delay || 0));
+        if (MUS && MUS.ctx && b.duration > 0.6) MUS.duck((delay || 0) + b.duration);
+      });
+    };
+  }
+
+  // ---- μουσική ----
+  let cur = null; // { key, el }
+  function musicUrl(track, hot) { return track && (have.music[track + (hot ? '-night' : '-day')] || have.music[track]); }
+  function applyMusic() {
+    const url = ready && musicUrl(MUS._want, MUS._hot);
+    const vol = Math.max(0, Math.min(1, (MUS.on ? MUS._level : 0) || 0)) * 0.7;
+    if (!url) { if (cur) fade(cur.el, 0, true); cur = null; MUS._fileOn = false; return origSet(MUS._want, MUS._level, MUS._hot); }
+    MUS._fileOn = true; origSet(MUS._want, 0, MUS._hot); // ο συνθέτης σωπαίνει
+    if (!cur || cur.url !== url) {
+      if (cur) fade(cur.el, 0, true);
+      const el = new Audio(url); el.loop = true; el.volume = 0; el.play().catch(() => {});
+      cur = { url, el };
+    }
+    fade(cur.el, vol, false);
+  }
+  function fade(el, to, stop) {
+    clearInterval(el._f);
+    el._f = setInterval(() => {
+      const v = el.volume + (to - el.volume) * 0.18;
+      if (Math.abs(v - to) < 0.01) { el.volume = to; clearInterval(el._f); if (stop) { el.pause(); el.src = ''; } } else el.volume = v;
+    }, 50);
+  }
+  let origSet = null;
+  if (MUS) {
+    origSet = MUS.set.bind(MUS);
+    MUS.set = function (track, level, hot) { MUS._want = track; MUS._level = level; MUS._hot = !!hot; applyMusic(); };
+    const origDuck = MUS.duck.bind(MUS);
+    MUS.duck = function (sec) { origDuck(sec); if (cur && cur.el) { const el = cur.el, v = el.volume; el.volume = v * 0.4; clearTimeout(el._d); el._d = setTimeout(() => applyMusic(), (sec || 1.2) * 1000); } };
+  }
+
+  KF.audioHave = have;
+})(window);

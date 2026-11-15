@@ -156,37 +156,45 @@
     const chip = (on, extra) => nt
       ? `border: 2px solid ${on ? T.npink : 'rgba(185,140,255,.35)'}; background: ${on ? 'rgba(255,79,176,.22)' : 'rgba(255,255,255,.04)'}; color: ${on ? '#FFFFFF' : T.ntxt}; ${on ? `box-shadow: ${glow(T.npink, 0.4)};` : ''} ${extra || ''}`
       : `border: none; background: ${on ? T.mus : '#FFFFFF'}; color: ${T.navy}; box-shadow: ${on ? 'inset 0 -4px 0 rgba(0,0,0,.12)' : '0 4px 10px rgba(27,42,74,.12)'}; ${extra || ''}`;
-    const rows = (KF.TIMES || []).map((r) => `<div class="th-mrow" style="display: grid; grid-template-columns: 330px 1fr; align-items: center; gap: 18px">
-        <span style="font-weight: 800; font-size: 26px; color: ${ink}">${E(r.n)}</span>
-        <div style="display: flex; gap: 12px">${r.o.map(([v, n, h]) => { const on = TM[r.c] === v; return `<button type="button" data-act="tset" data-v="${r.c}:${v}" aria-pressed="${on}" class="th-mb" style="flex: 1; height: 74px; border-radius: 20px; ${chip(on)} font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0"><span style="font-weight: 800; font-size: 24px">${E(n)}</span><span style="font-weight: 700; font-size: 18px; opacity: .7">${E(h)}</span></button>`; }).join('')}</div></div>`).join('');
-    const tog = (act, label, on) => `<button type="button" data-act="${act}" aria-pressed="${on}" class="th-mb" style="flex: 1; height: 80px; border-radius: 22px; ${chip(on, 'display: flex; align-items: center; justify-content: space-between; padding: 0 26px;')} font: inherit; cursor: pointer"><span style="font-weight: 800; font-size: 26px">${label}</span><span style="font-weight: 900; font-size: 22px; letter-spacing: 2px">${on ? 'ΑΝΟΙΧΤΗ' : 'ΚΛΕΙΣΤΗ'}</span></button>`;
-    const big = (act, label, main) => `<button type="button" data-act="${act}" class="th-mb" style="height: 84px; padding: 0 34px; border-radius: 24px; font: inherit; font-weight: 900; font-size: 30px; cursor: pointer; ${main
+    const rows = (KF.TIMES || []).map((r) => `<div style="display: grid; grid-template-columns: 300px 1fr; align-items: center; gap: 16px">
+        <span style="font-weight: 800; font-size: 24px; color: ${ink}">${E(r.n)}</span>
+        <div style="display: flex; gap: 10px">${r.o.map(([v, n, h]) => { const on = TM[r.c] === v; return `<button type="button" data-act="tset" data-v="${r.c}:${v}" aria-pressed="${on}" class="th-mb" style="flex: 1; height: 62px; border-radius: 18px; ${chip(on)} font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0"><span style="font-weight: 800; font-size: 22px">${E(n)}</span><span style="font-weight: 700; font-size: 16px; opacity: .7">${E(h)}</span></button>`; }).join('')}</div></div>`).join('');
+    const tog = (act, v, label, on, yes, no) => `<button type="button" data-act="${act}" ${v ? `data-v="${v}"` : ''} aria-pressed="${on}" class="th-mb" style="height: 64px; border-radius: 18px; ${chip(on, 'display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 20px;')} font: inherit; cursor: pointer"><span style="font-weight: 800; font-size: 22px; text-align: left; line-height: 1.05">${label}</span><span style="font-weight: 900; font-size: 17px; letter-spacing: 1.5px; white-space: nowrap">${on ? yes : no}</span></button>`;
+    const big = (act, label, main) => `<button type="button" data-act="${act}" class="th-mb" style="height: 72px; padding: 0 30px; border-radius: 22px; font: inherit; font-weight: 900; font-size: 28px; cursor: pointer; ${main
       ? (nt ? `border: none; background: ${T.npink}; color: #22001A; box-shadow: ${glow(T.npink, 0.6)}` : `border: none; background: ${T.tom}; color: #FFFFFF; box-shadow: 0 6px 0 #A82E1B`)
       : chip(false)}">${label}</button>`;
     const card = nt
       ? `background: rgba(24,15,38,.97); border: 3px solid ${T.nvio}; box-shadow: ${glow(T.nvio, 0.5)}, 0 30px 80px rgba(0,0,0,.6)`
       : `background: ${T.paper}; box-shadow: 0 30px 80px rgba(5,40,38,.5)`;
-    const head = nt
-      ? `<span style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: 76px; line-height: 1; color: #FFE3F1; text-shadow: ${glow(T.npink)}">Μενού</span>`
-      : `<span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 76px; line-height: 1; color: ${T.navy}">Μενού</span>`;
+    const head = `<span style="font-family: ${SERIF}; font-style: italic; font-weight: ${nt ? 800 : 900}; font-size: 70px; line-height: 1; color: ${nt ? '#FFE3F1' : T.navy}; ${nt ? `text-shadow: ${glow(T.npink)}` : ''}">Μενού</span>`;
     const where = inGame ? 'Το παιχνίδι περιμένει. Ο χρόνος σταμάτησε.' : (nt ? `${KF.CLUB} · 18+` : 'Το Καφενείο · για όλους');
+    const lbl = (t) => `<span style="font-weight: 900; font-size: 20px; letter-spacing: 4px; color: ${acc}">${t}</span>`;
+    const cap = st.maxPlayers || 16;
+    const seats = [4, 6, 8, 10, 12, 16].map((n) => `<button type="button" data-act="seats" data-v="${n}" aria-pressed="${cap === n}" class="th-mb" style="width: 64px; height: 52px; border-radius: 16px; ${chip(cap === n)} font: inherit; font-weight: 900; font-size: 22px; cursor: pointer">${n}</button>`).join('');
     return `<div class="th-menu" style="position: absolute; inset: 0; z-index: 60; background: ${nt ? 'rgba(8,4,14,.78)' : 'rgba(6,40,40,.6)'}; display: flex; align-items: center; justify-content: center; font-family: 'Commissioner', sans-serif">
-  <div class="th-mcard" style="position: relative; width: 1240px; border-radius: 40px; ${card}; padding: 46px 56px 40px; display: flex; flex-direction: column; gap: 22px; color: ${ink}">
-    ${nt ? '' : `<div style="position: absolute; left: 0; right: 0; top: -1px; border-radius: 40px 40px 0 0; overflow: hidden; height: 50px">${KF.awning(1240, 80, 34, 12)}</div>`}
-    <div style="display: flex; align-items: flex-end; justify-content: space-between; margin-top: ${nt ? 0 : 26}px">
-      <div style="display: flex; flex-direction: column; gap: 8px">${head}<span style="font-weight: 700; font-size: 24px; color: ${mute}">${E(where)}</span></div>
+  <div class="th-mcard" style="position: relative; width: 1280px; border-radius: 40px; ${card}; padding: ${nt ? 34 : 54}px 50px 32px; display: flex; flex-direction: column; gap: 13px; color: ${ink}">
+    ${nt ? '' : `<div style="position: absolute; left: 0; right: 0; top: -1px; border-radius: 40px 40px 0 0; overflow: hidden; height: 44px">${KF.awning(1280, 80, 30, 10)}</div>`}
+    <div style="display: flex; align-items: flex-end; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 6px">${head}<span style="font-weight: 700; font-size: 22px; color: ${mute}">${E(where)}</span></div>
       <span style="display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; color: ${mute}"><kbd>Esc</kbd> κλείνει</span>
     </div>
-    <span style="font-weight: 900; font-size: 22px; letter-spacing: 4px; color: ${acc}">ΧΡΟΝΟΙ</span>
+    ${lbl('ΧΡΟΝΟΙ')}
     ${rows}
-    <span style="font-weight: 600; font-size: 21px; color: ${mute}; margin-top: -6px">Κάθε φάση τελειώνει νωρίτερα μόλις απαντήσουν όλοι. Ισχύει από την επόμενη φάση.</span>
-    <span style="font-weight: 900; font-size: 22px; letter-spacing: 4px; color: ${acc}; margin-top: 6px">ΗΧΟΣ</span>
-    <div style="display: flex; gap: 16px">${tog('music', 'Μουσική · M', ui.music)}${tog('mute', 'Ήχοι', !ui.muted)}</div>
-    <div style="display: flex; gap: 16px; align-items: center; margin-top: 14px">
+    ${lbl('ΗΧΟΣ ΚΑΙ ΕΜΦΑΝΙΣΗ')}
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px">
+      ${tog('music', '', 'Μουσική · M', ui.music, 'ΑΝΟΙΧΤΗ', 'ΚΛΕΙΣΤΗ')}${tog('mute', '', 'Ήχοι', !ui.muted, 'ΑΝΟΙΧΤΟΙ', 'ΚΛΕΙΣΤΟΙ')}${tog('stog', 'calm', 'Λιγότερη κίνηση', !!st.calm, 'ΝΑΙ', 'ΟΧΙ')}
+    </div>
+    ${lbl('ΤΡΑΠΕΖΙ')}
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px">
+      ${tog('stog', 'skipHow', 'Οδηγίες πριν το παιχνίδι', !st.skipHow, 'ΝΑΙ', 'ΟΧΙ')}${tog('stog', 'locked', 'Νέοι παίκτες', !st.locked, 'ΜΠΑΙΝΟΥΝ', 'ΚΛΕΙΣΤΟ')}${tog('stog', 'hideCode', 'Κωδικός στην οθόνη', !st.hideCode, 'ΦΑΙΝΕΤΑΙ', 'ΚΡΥΦΟΣ')}
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px"><span style="font-weight: 800; font-size: 22px; margin-right: 8px">Θέσεις στο τραπέζι</span>${seats}<span style="font-weight: 600; font-size: 19px; color: ${mute}; margin-left: 8px">Για streaming: κρυφός κωδικός και κλειστό τραπέζι.</span></div>
+    <div style="display: flex; align-items: center; gap: 14px"><span style="font-weight: 800; font-size: 22px">✍️ Ερωτήσεις της παρέας: ${S.custom || 0}</span><span style="font-weight: 600; font-size: 19px; color: ${mute}">Γράφονται από τα κινητά, στο λόμπι. Μπαίνουν στη Βραδιά.</span>${S.custom ? `<button type="button" data-act="cqclear" class="th-mb" style="margin-left: auto; height: 46px; padding: 0 18px; border-radius: 14px; ${chip(!!ui.cqConfirm)} font: inherit; font-weight: 800; font-size: 19px; cursor: pointer">${ui.cqConfirm ? 'Σίγουρα; Πάτα ξανά' : 'Σβήσε τες'}</button>` : ''}</div>
+    <div style="display: flex; gap: 14px; align-items: center; margin-top: 8px">
       ${big('menu-close', inGame ? 'Συνέχεια' : 'Κλείσιμο', true)}
       ${S.phase !== 'tables' && S.phase !== 'title' ? big('menu-tables', 'Άλλο τραπέζι') : ''}
       ${S.phase !== 'title' ? big('menu-title', 'Πίσω στην είσοδο') : ''}
-      ${inGame ? `<span style="font-weight: 600; font-size: 20px; color: ${mute}; max-width: 260px; line-height: 1.2">Άλλο τραπέζι ή είσοδος: το παιχνίδι τελειώνει, η παρέα μένει.</span>` : ''}
+      ${inGame ? `<span style="font-weight: 600; font-size: 19px; color: ${mute}; max-width: 260px; line-height: 1.2">Άλλο τραπέζι ή είσοδος: το παιχνίδι τελειώνει, η παρέα μένει.</span>` : ''}
     </div>
   </div></div>`;
   };

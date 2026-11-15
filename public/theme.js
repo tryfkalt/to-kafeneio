@@ -21,6 +21,7 @@
   // ---------- ποιο θέμα ----------
   let night = false;
   KF.theme = (S) => {
+    document.body.classList.toggle('kf-calm', !!(S && S.calm));
     const n = !!S && S.mode === 'hot';
     if (n !== night || !document.body.dataset.theme) { night = n; document.body.dataset.theme = n ? 'night' : 'day'; last = null; }
   };

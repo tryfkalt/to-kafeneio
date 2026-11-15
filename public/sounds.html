@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Το Καφενείο · Ήχοι</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  body { margin: 0; font-family: 'Commissioner', system-ui, sans-serif; background: #119489 url(/img/tile-day.svg) 0 0/180px; color: #1B2A4A; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-family: 'Noto Serif Display', serif; font-style: italic; font-weight: 900; font-size: 54px; color: #FFF3DC; margin: 0 0 6px; text-shadow: 0 4px 0 rgba(10,50,48,.45); }
+  .intro { color: #FFF3DC; font-size: 18px; line-height: 1.45; margin: 0 0 22px; }
+  .intro code, td code { background: rgba(255,255,255,.18); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+  section { background: #FFF8EA; border-radius: 26px; padding: 22px 24px; margin-bottom: 22px; box-shadow: 0 14px 30px rgba(5,40,38,.3); }
+  h2 { margin: 0 0 4px; font-size: 26px; } .sub { margin: 0 0 14px; color: #55627E; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  td { padding: 9px 8px; border-top: 1px solid rgba(27,42,74,.12); vertical-align: middle; }
+  td:first-child { width: 120px; }
+  button { font: inherit; font-weight: 800; border: none; border-radius: 14px; padding: 8px 14px; cursor: pointer; background: #E8452C; color: #fff; white-space: nowrap; }
+  button.ghost { background: #1B2A4A; } button.stop { background: #55627E; }
+  .st { font-weight: 800; font-size: 14px; white-space: nowrap; } .mine { color: #0E8C84; } .synth { color: #9AA3B5; }
+  .q { color: #55627E; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Οι ήχοι του Καφενείου</h1>
+  <p class="intro">Άκου κάθε εφέ και κάθε μουσική. Για να βάλεις δικό σου, κατέβασε ένα mp3 (π.χ. από Pixabay, Freesound με CC0, Kenney) και ρίξ’ το στον φάκελο <code>public/audio/sfx</code> ή <code>public/audio/music</code> με το όνομα της στήλης «Αρχείο». Μετά ανανέωσε τη σελίδα: όπου γράφει «δικό σου» παίζει το αρχείο σου.</p>
+  <section><h2>Ηχητικά εφέ</h2><p class="sub">Μικρά, κοφτά αρχεία (κάτω από 2″) δουλεύουν καλύτερα. Το «τι να ψάξεις» είναι λέξεις για τη μηχανή αναζήτησης της βιβλιοθήκης.</p><table id="sfx"></table></section>
+  <section><h2>Μουσική</h2><p class="sub">Κομμάτια που παίζουν σε επανάληψη (loop). Το <code>-day</code> είναι για το Καφενείο και το <code>-night</code> για το Σκυλάδικο. Αν βάλεις μόνο π.χ. <code>lobby.mp3</code>, παίζει και στα δύο.</p><table id="music"></table></section>
+</main>
+<script src="/core.js"></script>
+<script src="/sounds.js"></script>
+<script src="/music.js"></script>
+<script src="/audio-files.js"></script>
+<script>
+(function () {
+  const SFX = [
+    ['pop', 'Μικρό «ποπ»: επιλογές, κλικ', 'pop click ui'],
+    ['whoosh', 'Φσσσ: αλλαγή οθόνης, μενού', 'whoosh swoosh transition'],
+    ['stamp', 'Σφραγίδα που χτυπάει', 'rubber stamp'],
+    ['tink', 'Ντιν: μπήκε παίκτης, κάποιος απάντησε', 'ding small bell'],
+    ['thud', 'Γδούπος', 'thud impact soft'],
+    ['boing', 'Μπόινγκ: έναρξη, κουμπιά', 'boing cartoon spring'],
+    ['smash', 'Πιάτο που σπάει (Το Γλέντι)', 'plate smash ceramic break'],
+    ['applause', 'Χειροκρότημα', 'small crowd applause'],
+    ['cheer', 'Ζητωκραυγές (νικητής)', 'crowd cheer'],
+    ['sting', 'Δραματικό «ταν-ταν» (αποκάλυψη)', 'dramatic sting reveal'],
+    ['drum', 'Τύμπανο πριν την αποκάλυψη', 'drum roll'],
+    ['right', 'Σωστό!', 'correct answer game'],
+    ['wrong', 'Λάθος', 'wrong answer buzzer'],
+    ['buzzer', 'Μπάζερ τηλεπαιχνιδιού', 'game show buzzer'],
+    ['neon', 'Νέον που ανάβει (Σκυλάδικο)', 'neon light buzz flicker'],
+    ['tick', 'Τικ ρολογιού (τελευταία δευτερόλεπτα)', 'clock tick'],
+    ['rattle', 'Ζάρια/κομπολόι που κροταλίζουν', 'dice rattle'],
+    ['fart', 'Πορδή (αστεία αποτυχία)', 'fart cartoon'],
+    ['freeze', 'Πάγωμα (Σιωπή στις Τραγιάσκες)', 'freeze ice magic'],
+    ['chime', 'Καμπανάκι «σειρά σου» στα κινητά', 'notification chime'],
+    ['send', 'Αποστολή απάντησης (κινητό)', 'message sent pop'],
+    ['splat', 'Σπλατ (ντομάτα)', 'splat squish'],
+    ['flower', 'Γαρύφαλλα που πέφτουν', 'magic sparkle chime']
+  ];
+  const MUSIC = [
+    ['lobby-day', 'Λόμπι, πίνακας, μενού · Καφενείο', 'greek bouzouki cafe relaxed instrumental'],
+    ['lobby-night', 'Λόμπι, πίνακας, μενού · Σκυλάδικο', 'greek laiko nightclub 90s bouzouki'],
+    ['think-day', 'Σκέψη, γράψιμο, συζήτηση · Καφενείο', 'thinking quiz background calm'],
+    ['think-night', 'Σκέψη, γράψιμο, συζήτηση · Σκυλάδικο', 'lounge night thinking groove'],
+    ['glenti-day', 'Το Γλέντι, τελικός, νικητές · Καφενείο', 'greek festive dance syrtos fast'],
+    ['glenti-night', 'Το Γλέντι, τελικός, νικητές · Σκυλάδικο', 'greek tsifteteli party upbeat']
+  ];
+  const SND = window.KF_SND, MUS = window.KF_MUSIC;
+  let playing = null;
+  const has = (k, n) => { const h = (window.KF.audioHave || {})[k] || {}; return !!(h[n] || (k === 'music' && h[n.replace(/-(day|night)$/, '')])); };
+  const st = (k, n) => has(k, n) ? '<span class="st mine">✓ δικό σου</span>' : '<span class="st synth">συνθετικό</span>';
+  function draw() {
+    document.getElementById('sfx').innerHTML = '<tr><td></td><td><b>Τι είναι</b></td><td><b>Αρχείο</b></td><td><b>Τι να ψάξεις</b></td><td></td></tr>' + SFX.map(([n, d, q]) => `<tr><td><button data-sfx="${n}">▶ Άκου</button></td><td>${d}</td><td><code>${n}.mp3</code></td><td class="q">${q}</td><td>${st('sfx', n)}</td></tr>`).join('');
+    document.getElementById('music').innerHTML = '<tr><td></td><td><b>Πού παίζει</b></td><td><b>Αρχείο</b></td><td><b>Τι να ψάξεις</b></td><td></td></tr>' + MUSIC.map(([n, d, q]) => `<tr><td><button class="${playing === n ? 'stop' : 'ghost'}" data-mus="${n}">${playing === n ? '■ Σταμάτα' : '▶ Άκου'}</button></td><td>${d}</td><td><code>${n}.mp3</code></td><td class="q">${q}</td><td>${st('music', n)}</td></tr>`).join('');
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const ac = SND.ac(); if (ac && MUS && !MUS.ctx) MUS.init(ac);
+    if (b.dataset.sfx) SND.play(b.dataset.sfx);
+    if (b.dataset.mus) {
+      const n = b.dataset.mus;
+      if (playing === n) { playing = null; MUS.set(null, 0, false); }
+      else { playing = n; MUS.on = true; const [tr, side] = n.split('-'); MUS.set(tr, 0.9, side === 'night'); }
+      draw();
+    }
+  });
+  draw(); setTimeout(draw, 700);
+})();
+</script>
+</body>
+</html>

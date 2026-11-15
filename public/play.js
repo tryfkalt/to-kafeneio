@@ -44,7 +44,7 @@
 
   // ---- ποια οθόνη ----
   function view() {
-    if (!token) return M.join(ui);
+    if (!token) return ui.aud ? M.audience(ui) : M.join(ui);
     if (!S) return M.reconnect(null, '');
     if (!connected && lostAt && Date.now() - lostAt > 1500) return M.reconnect(S.me, S.code);
     if (!S.me.kind) return M.avatar(S, ui);
@@ -53,7 +53,7 @@
     const tb = M.tableView ? M.tableView(S, ui) : null; if (tb) return tb;
     const gv = M.gameView(S, ui); if (gv) return gv;
     switch (ph) {
-      case 'title': case 'tables': case 'setup': case 'lobby': return M.lobby(S);
+      case 'title': case 'tables': case 'setup': case 'lobby': return ui.cq ? M.customQ(S, ui) : M.lobby(S);
       case 'intro': return S.round.type === 'final'
         ? M.idle(S, ui, { icon: 'plate', title: 'Το Γλέντι!', sub: 'Τελικός γύρος: όλα μετράνε τριπλά. Κοίτα το twist στην οθόνη!' })
         : M.idle(S, ui, { icon: KF.ROUNDS[S.round.type].icon, title: KF.ROUNDS[S.round.type].name, sub: 'Ο Παντελής εξηγεί τον γύρο στην τηλεόραση.' });
@@ -103,7 +103,7 @@
 
   function render() {
     KF._hot = !!(S && S.mode === 'hot' && token);
-    if (KF.theme) KF.theme(KF._hot ? S : { mode: 'normal' });
+    if (KF.theme) KF.theme({ mode: KF._hot ? 'hot' : 'normal', calm: !!(S && S.calm) });
     const html = view();
     const prevKey = app.firstElementChild && app.firstElementChild.getAttribute('data-key');
     KF.morph(app, html);
@@ -258,11 +258,32 @@
     ui.busy = true; ui.error = ''; render();
     const r = await KF.post('/api/join', { code, name });
     ui.busy = false;
-    if (!r.ok || !r.token) { ui.error = r.error || 'Κάτι πήγε στραβά. Δοκίμασε ξανά.'; vib(80); return render(); }
+    if (!r.ok || !r.token) { ui.error = r.error || 'Κάτι πήγε στραβά. Δοκίμασε ξανά.'; ui.full = !!r.full; vib(80); return render(); }
     token = r.token; LS.set('kf_token', token); LS.set('kf_name', name);
     vib(15);
     start();
   }
+
+  // ---- κοινό ----
+  async function audJoin() {
+    const code = [0, 1, 2, 3].map((i) => (document.getElementById('code' + i) || {}).value || '').join('') || ui.code;
+    const name = ((document.getElementById('name') || {}).value || '').trim() || ui.name || 'Θεατής';
+    if ((code || '').length < 4) { ui.error = 'Γράψε τον κωδικό με τα 4 γράμματα από την τηλεόραση.'; return render(); }
+    ui.busy = true; render();
+    const r = await KF.post('/api/join', { code, name, audience: true });
+    ui.busy = false;
+    if (!r.ok || !r.token) { ui.error = r.error || 'Κάτι πήγε στραβά.'; return render(); }
+    ui.aud = r.token; LS.set('kf_aud', r.token); ui.error = ''; ui.full = false;
+    audPing(); render();
+  }
+  async function audPing(emoji) {
+    if (!ui.aud) return;
+    const r = await KF.post('/api/aud', { token: ui.aud, emoji });
+    if (r.status === 401) { ui.aud = null; LS.del('kf_aud'); return render(); }
+    if (r.ok) { ui.audInfo = r; if (!emoji) render(); }
+  }
+  if (!token && LS.get('kf_aud')) { ui.aud = LS.get('kf_aud'); audPing(); }
+  setInterval(() => { if (ui.aud && !token && !document.hidden) audPing(); }, 10000);
 
   document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form="join"]'); if (f) { e.preventDefault(); join(); } });
   document.addEventListener('input', (e) => {
@@ -286,6 +307,9 @@
   });
 
   async function act(a, v) {
+    if (a === 'audjoin') return audJoin();
+    if (a === 'audleave') { ui.aud = null; LS.del('kf_aud'); return render(); }
+    if (a === 'aud') { vib(12); beep('pop'); ui.audBurst = (ui.audBurst || 0) + 1; audPing(v); return; }
     if (a === 'crownopen') { ui.crownOpen = true; vib(10); return render(); }
     if (a === 'crownclose') { ui.crownOpen = false; return render(); }
     if (a === 'h') {
@@ -342,6 +366,17 @@
       return;
     }
     if (a === 'skipvote') { vib(15); beep('pop'); return KF.post('/api/act', { token, type: 'skipvote' }); }
+    if (a === 'cqopen') { ui.cq = true; ui.cqMsg = ''; beep('pop'); return render(); }
+    if (a === 'cqclose') { ui.cq = false; ui.cqMsg = ''; return render(); }
+    if (a === 'cqkind') { ui.cqKind = v; ui.cqMsg = ''; beep('tink'); return render(); }
+    if (a === 'cqsend') {
+      const ta = document.getElementById('cq'); const text = ta ? ta.value.trim() : '';
+      if (!text) { ui.cqMsg = 'Γράψε κάτι πρώτα.'; ui.cqOk = false; vib(60); return render(); }
+      const r = await KF.post('/api/act', { token, type: 'custom', kind: ui.cqKind || 'koutso', text });
+      if (r.ok) { if (ta) ta.value = ''; ui.cqMsg = 'Μπήκε στο πακέτο! Γράψε κι άλλη.'; ui.cqOk = true; vib(30); beep('right'); }
+      else { ui.cqMsg = r.error || 'Κάτι δεν πήγε καλά.'; ui.cqOk = false; vib(60); }
+      return render();
+    }
     if (a === 'phsnd') { KF._phSnd = !KF._phSnd; try { localStorage.setItem('kf_phsnd', KF._phSnd ? '1' : '0'); } catch (e) {} beep('pop'); return render(); }
     if (a === 'kind') { ui.kind = v; vib(10); return render(); }
     if (a === 'color') { ui.color = v; vib(10); return render(); }

@@ -10,3 +10,4 @@ shots/
 # Μνήμη ερωτήσεων της παρέας (τοπική)
 .kafeneio-memory.json
 .test-memory*.json
+logs/

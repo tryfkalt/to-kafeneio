@@ -48,8 +48,8 @@
 
   // ---------- H02 Ρυθμίσεις ----------
   const TIMES = [
-    { c: 'write', n: 'Γράψιμο απαντήσεων', o: [['fast', 'Γρήγορα', '~35″'], ['normal', 'Κανονικά', '~60″'], ['relaxed', 'Άνετα', '~90″'], ['free', 'Χωρίς βιασύνη', '5′']] },
-    { c: 'vote', n: 'Ψηφοφορία και συζήτηση', o: [['fast', 'Γρήγορα', '~20″'], ['normal', 'Κανονικά', '~30″'], ['relaxed', 'Άνετα', '~45″'], ['free', 'Χωρίς βιασύνη', '5′']] },
+    { c: 'write', n: 'Γράψιμο απαντήσεων', o: [['fast', 'Γρήγορα', '~35″'], ['normal', 'Κανονικά', '~60″'], ['relaxed', 'Άνετα', '~90″'], ['free', 'Χωρίς χρόνο', '∞']] },
+    { c: 'vote', n: 'Ψηφοφορία και συζήτηση', o: [['fast', 'Γρήγορα', '~20″'], ['normal', 'Κανονικά', '~30″'], ['relaxed', 'Άνετα', '~45″'], ['free', 'Χωρίς χρόνο', '∞']] },
     { c: 'reveal', n: 'Αποκαλύψεις και πίνακας', o: [['fast', 'Γρήγορες', 'ΛΙΓΟ'], ['normal', 'Κανονικές', 'ΜΕΤΡΙΑ'], ['relaxed', 'Αργές', 'ΠΟΛΥ']] }
   ];
   KF.TIMES = TIMES;
@@ -157,7 +157,8 @@
   H.lobby = (S) => {
     const isHot = hot(S); const n = S.players.length;
     // 10 καρέκλες· όταν έρθει ο 10ος, το τραπέζι «μεγαλώνει» σε 16 (2 σειρές × 8, πιο μικρές)
-    const SN = n >= 10 ? 16 : 10; const cols = SN === 16 ? 8 : 5; const sc = SN === 16 ? 0.64 : 0.9;
+    const capN = Math.min(16, (S.settings && S.settings.maxPlayers) || 16); const big = capN > 10 && n >= 10;
+    const SN = big ? capN : Math.min(capN, 10); const cols = big ? 8 : 5; const sc = big ? 0.64 : 0.9;
     const cw = Math.round(180 * sc), chh = Math.round(320 * sc);
     const seats = []; for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
     const line = n === 0 ? (isHot ? 'Μπείτε, μπείτε! Το μαγαζί είναι ανοιχτό.' : 'Καλησπέρα σας! Σκανάρετε και καθίστε.')
@@ -170,7 +171,7 @@
   <div style="position: absolute; left: 80px; top: 96px; display: flex; align-items: center; gap: 26px">
     <h1 class="${isHot ? 'kf-neontxt kf-neon' : 'kf-sign'}" style="margin: 0; font-size: ${isHot ? 104 : 96}px">${isHot ? 'Πιάστε τραπέζι!' : 'Πιάστε καρέκλα!'}</h1>
   </div>
-  <span class="kf-lbl" style="position: absolute; left: 790px; top: 252px; font-size: 32px; height: 58px; padding: 0 22px; display: inline-flex; align-items: center; border-radius: 29px; border: 4px solid ${isHot ? '#FF4FB0' : '#1E130C'}; background: ${isHot ? 'rgba(255,79,176,.16)' : '#F7F3EA'}; color: ${isHot ? '#FFF1F6' : '#1E130C'}">${n} / ${SN} ΣΤΟ ΤΡΑΠΕΖΙ</span>
+  <span class="kf-lbl" style="position: absolute; left: 790px; top: 252px; font-size: 32px; height: 58px; padding: 0 22px; display: inline-flex; align-items: center; border-radius: 29px; border: 4px solid ${isHot ? '#FF4FB0' : '#1E130C'}; background: ${isHot ? 'rgba(255,79,176,.16)' : '#F7F3EA'}; color: ${isHot ? '#FFF1F6' : '#1E130C'}">${n} / ${capN} ΣΤΟ ΤΡΑΠΕΖΙ</span>
   <div style="position: absolute; left: 80px; top: 250px; width: 640px; height: 760px; box-sizing: border-box; border-radius: 34px; border: 6px solid ${isHot ? '#FF4FB0' : '#1E130C'}; box-shadow: ${isHot ? '0 0 0 8px #14060F, 0 0 0 11px rgba(255,79,176,.6), 0 0 60px rgba(255,79,176,.45)' : '0 12px 0 #1E130C, 0 26px 60px rgba(0,0,0,.3)'}; background: ${isHot ? '#F7F3EA' : 'linear-gradient(118deg, rgba(110,104,96,0) 38%, rgba(110,104,96,.18) 40%, rgba(110,104,96,0) 43%), radial-gradient(ellipse at 30% 20%, #FFFFFF, #E6E0D6 78%)'}; padding: 26px 30px; display: flex; flex-direction: column; align-items: center; gap: 18px; color: #1E130C">
     <span style="font-weight: 800; font-size: 36px">Σκάναρε με το κινητό</span>
     <div data-static style="width: 390px; height: 390px; box-sizing: border-box; padding: 14px; background: #FFFFFF; border: 6px solid #1E130C; border-radius: 18px; display: flex; align-items: center; justify-content: center">${KF.qrSvg(S.joinUrl, 350)}</div>
@@ -180,10 +181,12 @@
       ${S.code.split('').map((c) => `<span class="kf-num" style="width: 96px; height: 116px; border-radius: 18px; border: 5px solid #1E130C; background: ${isHot ? '#FF4FB0' : '#1B4F9C'}; color: ${isHot ? '#14060F' : '#F7F3EA'}; display: flex; align-items: center; justify-content: center; font-size: 96px; box-shadow: 0 8px 0 #1E130C">${E(c)}</span>`).join('')}
     </div>
   </div>
+  ${S.settings && S.settings.hideCode ? `<div style="position: absolute; left: 80px; top: 250px; width: 640px; height: 760px; border-radius: 34px; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); background: ${isHot ? 'rgba(20,6,15,.55)' : 'rgba(10,40,40,.45)'}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #FFF3DC; text-align: center; padding: 40px; box-sizing: border-box"><span style="font-size: 90px">🙈</span><span style="font-weight: 900; font-size: 44px">Κρυφός κωδικός</span><span style="font-weight: 700; font-size: 28px; line-height: 1.25">Ο οικοδεσπότης τον λέει στην παρέα.<br>Esc → Μενού για να φανεί.</span></div>` : ''}
+  ${S.settings && S.settings.locked ? `<span class="kf-lbl" style="position: absolute; left: 790px; top: 196px; font-size: 26px; padding: 4px 18px; border-radius: 20px; background: #1B2A4A; color: #FFF3DC">🔒 ΚΛΕΙΣΤΟ ΤΡΑΠΕΖΙ</span>` : ''}
   <div style="position: absolute; left: 1240px; bottom: 846px; width: 420px">${bubble(S, line, 0, 0, 420).replace('position: absolute; left: 0px; top: 0px;', 'position: relative;')}</div>
   ${panteli(S, 1680, 40, 230)}
-  <div style="position: absolute; left: 790px; top: 330px; display: grid; grid-template-columns: repeat(${cols}, ${cw}px); gap: ${SN === 16 ? '26px 12px' : '16px 22px'}">
-    ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${SN === 16 ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${SN === 16 ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}${p && p.id === S.crown ? `<span class="kf-pop" title="Οικοδεσπότης" style="position: absolute; right: -${Math.round(14 * sc)}px; top: ${Math.round(70 * sc)}px; transform: rotate(18deg); z-index: 2">${icon('crown', SN === 16 ? 40 : 56)}</span>` : ''}</div>`).join('')}
+  <div style="position: absolute; left: 790px; top: 330px; display: grid; grid-template-columns: repeat(${cols}, ${cw}px); gap: ${big ? '26px 12px' : '16px 22px'}">
+    ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${big ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${big ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}${p && p.id === S.crown ? `<span class="kf-pop" title="Οικοδεσπότης" style="position: absolute; right: -${Math.round(14 * sc)}px; top: ${Math.round(70 * sc)}px; transform: rotate(18deg); z-index: 2">${icon('crown', big ? 40 : 56)}</span>` : ''}</div>`).join('')}
   </div>
   <div style="position: absolute; right: 70px; top: 950px; display: flex; align-items: center; gap: 20px">
     <span style="font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 3px 0 #1E130C">${canStart ? 'Ο οικοδεσπότης πατάει' : 'Χρειάζονται τουλάχιστον ' + S.minPlayers}</span>

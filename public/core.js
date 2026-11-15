@@ -96,14 +96,33 @@
   // Online, η διεύθυνση της TV κρατάει δωμάτιο και κλειδί (/tv?room=…&key=…): πάνε μαζί σε κάθε αίτημα οικοδεσπότη.
   const HQ = /^\/tv\/?$/.test(location.pathname) ? location.search.slice(1) : '';
   const withHQ = (url) => (HQ && (url === '/api/host' || url.indexOf('/events?role=host') === 0) ? url + (url.indexOf('?') >= 0 ? '&' : '?') + HQ : url);
+  // Αν το κινητό χάσει για λίγο το δίκτυο (π.χ. μόλις ξεκλείδωσε), οι κινήσεις του παίκτη ξαναστέλνονται
+  // για λίγα δευτερόλεπτα αντί να χαθούν. Το heartbeat δεν ξαναστέλνεται (έρχεται ούτως ή άλλως κάθε 4″).
+  const RETRY = { '/api/act': 1, '/api/join': 1, '/api/host': 1 };
   KF.post = async (url, body) => {
     url = withHQ(url);
-    try {
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), cache: 'no-store' });
-      let j = {}; try { j = await r.json(); } catch (e) {}
-      return Object.assign({ ok: r.ok, status: r.status }, j);
-    } catch (e) { return { ok: false, status: 0, error: 'Δεν υπάρχει σύνδεση με το παιχνίδι.' }; }
+    const base = url.split('?')[0]; const until = Date.now() + (RETRY[base] ? 9000 : 0);
+    for (let k = 0; ; k++) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), cache: 'no-store' });
+        let j = {}; try { j = await r.json(); } catch (e) {}
+        return Object.assign({ ok: r.ok, status: r.status }, j);
+      } catch (e) {
+        if (Date.now() + 700 > until) return { ok: false, status: 0, error: 'Δεν υπάρχει σύνδεση με το παιχνίδι.' };
+        await new Promise((res) => setTimeout(res, Math.min(2000, 400 + k * 400)));
+      }
+    }
   };
+
+  // ---- Αναφορά σφαλμάτων στον server (logs/errors.log), το πολύ 10 ανά σελίδα ----
+  let errN = 0;
+  const report = (msg, src, line) => {
+    if (errN++ >= 10) return;
+    try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: /^\/tv/.test(location.pathname) ? 'tv' : 'phone', msg: String(msg), src, line, phase: KF._phase || '' }), keepalive: true }).catch(() => {}); } catch (e) {}
+  };
+  g.addEventListener('error', (e) => report(e.message, e.filename, e.lineno));
+  g.addEventListener('unhandledrejection', (e) => report('promise: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+  KF.report = report;
 
   // ---- Σύνδεση (Server-Sent Events) με αυτόματη επανασύνδεση ----
   KF.connect = (url, h) => {

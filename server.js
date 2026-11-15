@@ -16,6 +16,7 @@ const HOST_KEY = process.env.HOST_KEY || crypto.randomBytes(5).toString('hex');
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 const SEAT_HOLD_MS = 10 * 60 * 1000;
 const MAX_PLAYERS = 16;
+const LOG = { dir: process.env.KF_LOGS || require('path').join(__dirname, 'logs'), last: 0 };
 const MIN_PLAYERS = 3;
 const SPEED = Number(process.env.KF_SPEED) || 1;
 // Πολλά δωμάτια (για online φιλοξενία): ενεργό όταν υπάρχει δημόσια διεύθυνση ή KF_MULTI=1.
@@ -102,7 +103,7 @@ const TEMPO = {
   // παιχνίδια ταχύτητας (κουίζ, θολή εικόνα, ζωγραφιά): ακολουθούν τη «ψηφοφορία», αλλά χωρίς τα 5 λεπτά
   speed: { fast: 0.75, normal: 1, relaxed: 1.3, free: 1.6 }
 };
-const FREE_SECS = 300; // «Χωρίς βιασύνη»: 5 λεπτά (τελειώνει νωρίτερα όταν απαντήσουν όλοι)
+const FREE_SECS = 1800; // «Χωρίς χρόνο»: πρακτικά απεριόριστο (τελειώνει όταν απαντήσουν όλοι ή με →)
 function D(k) {
   const cat = TCAT[k]; const t = (G.settings.time || {})[cat === 'speed' ? 'vote' : cat] || 'normal'; const m = (TEMPO[cat] || {})[t];
   if (m === 0) return FREE_SECS;
@@ -143,6 +144,9 @@ function freshGame(keepPlayers) {
     plan: [], planIdx: -1,
     r: null,
     used: old ? old.used : (MULTI ? {} : MEM.used), // στο σπίτι: θυμάται και τις προηγούμενες βραδιές
+    custom: old ? old.custom : (MULTI ? [] : (MEM.custom = Array.isArray(MEM.custom) ? MEM.custom : [])), // οι ερωτήσεις της παρέας
+    customUsed: old ? old.customUsed : {},
+    audience: old ? old.audience : [], // κοινό: βλέπουν και στέλνουν αντιδράσεις, δεν παίζουν
     crown: keepPlayers && old ? old.crown : null,
     roundStartScores: {},
     lastRanks: {},
@@ -209,6 +213,14 @@ function takeContent(type, list) {
   saveMemory();
   return list[i];
 }
+// Ερωτήσεις της παρέας: όσες δεν έχουν βγει απόψε προηγούνται (περίπου μία στις δύο φορές).
+const CUSTOM_KINDS = ['koutso', 'diki', 'crowd'];
+function takeCustom(type) {
+  const fresh = (G.custom || []).filter((q) => q.kind === type && !G.customUsed[q.id]);
+  if (!fresh.length || Math.random() < 0.45) return null;
+  const q = pick(fresh); G.customUsed[q.id] = 1;
+  return q.text;
+}
 const bank = (t) => CONTENT[t][G.mode] && CONTENT[t][G.mode].length ? CONTENT[t][G.mode] : CONTENT[t].normal;
 
 // Φωτογραφίες της παρέας για τη «Θολή Εικόνα»: φάκελος photos/ δίπλα στο server.js, το όνομα του αρχείου είναι η απάντηση.
@@ -224,7 +236,7 @@ function photoList() {
 
 // Τα νέα μίνι-παιχνίδια (minigames.js)
 const MGX = require('./minigames.js')({
-  get G() { return G; }, setPhase, D, pick, shuffle, live, byId, takeContent, bank, addPts: (id, n) => addPts(id, n),
+  get G() { return G; }, setPhase, D, pick, shuffle, live, byId, takeContent, takeCustom: (t) => takeCustom(t), bank, addPts: (id, n) => addPts(id, n),
   scoresPhase: () => scoresPhase(), fx: (d) => fx(d), broadcast: () => broadcast(), cleanText, now, SPEED, CONTENT, photos: () => (MULTI ? [] : photoList()),
   later: (fn, ms) => inRoomLater(fn, ms)
 });
@@ -250,6 +262,8 @@ const minNow = () => TBX.INFO[tableNow()].min;
 // ---------- phase machine ----------
 function setPhase(phase, secs, exact) {
   G.phase = phase;
+  // «Χωρίς οδηγίες»: οι οθόνες «πώς παίζεται» περνάνε μόνες τους αμέσως
+  if (secs && G.settings.skipHow && /_how$/.test(phase)) { secs = 0.6; exact = true; }
   secs = secs ? (exact ? secs : Math.max(2, Math.round(secs * SPEED))) : 0;
   G.total = secs;
   G.deadline = secs ? now() + secs * 1000 : 0;
@@ -324,7 +338,7 @@ function beginRound() {
     r.start = pr[0]; r.real = pr[1]; r.answers = {};
     setPhase('answer', D('answer_paroimies'));
   } else if (r.type === 'koutso') {
-    r.prompt = takeContent('koutso', bank('koutso')); r.answers = {};
+    r.prompt = takeCustom('koutso') || takeContent('koutso', bank('koutso')); r.answers = {};
     setPhase('answer', D('answer_koutso'));
   } else if (r.type === 'final') {
     const f = takeContent('final', bank('final'));
@@ -334,7 +348,7 @@ function beginRound() {
     r.ghost = cand.length >= 3 ? pick(cand).id : null; r.ghostText = null;
     setPhase('answer', D('answer_final'));
   } else if (r.type === 'diki') {
-    r.charge = takeContent('diki', bank('diki'));
+    r.charge = takeCustom('diki') || takeContent('diki', bank('diki'));
     const pens = CONTENT.diki.penalties[G.mode] && CONTENT.diki.penalties[G.mode].length ? CONTENT.diki.penalties[G.mode] : CONTENT.diki.penalties.normal;
     r.penalty = takeContent('pen', pens);
     r.chargeVotes = {}; r.texts = {}; r.lineVotes = {}; r.witnesses = [];
@@ -626,7 +640,7 @@ function common() {
   const left = G.paused ? G.pausedLeft : (G.deadline ? Math.max(0, G.deadline - now()) : 0);
   return {
     seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused, table: tableNow(), minPlayers: minNow(), hold: TBX.HOLD.includes(G.phase),
-    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq,
+    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq, calm: !!G.settings.calm, custom: (G.custom || []).length, audience: (G.audience || []).length, maxPlayers: Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS),
     round: G.r ? { type: G.r.type, n: G.r.n, of: G.r.of } : null, skip: skipInfo(), crown: crownId(),
     players: G.players.filter((p) => p.kind).map((p) => Object.assign(pub(p), { state: chairState(p), rank: G.lastRanks[p.id] || 0 }))
   };
@@ -821,7 +835,7 @@ function setConnected(p, on) {
 }
 
 // ---------- HTTP ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
 function serveFile(res, file) {
   const fp = path.join(PUB, file);
   if (!fp.startsWith(PUB)) { res.writeHead(403); return res.end(); }
@@ -873,6 +887,8 @@ function hostAction(b) {
     if (b.rounds) { const nr = Object.assign({}, G.settings.rounds, b.rounds); if (TYPES.some((x) => nr[x])) G.settings.rounds = nr; }
     if ([1, 2, 3].includes(b.perType)) G.settings.perType = b.perType;
     if (typeof b.final === 'boolean') G.settings.final = b.final;
+    for (const k of ['calm', 'skipHow', 'locked', 'hideCode']) if (typeof b[k] === 'boolean') G.settings[k] = b[k];
+    if (Number.isInteger(b.maxPlayers) && b.maxPlayers >= 3 && b.maxPlayers <= MAX_PLAYERS) G.settings.maxPlayers = b.maxPlayers;
     if (b.time && typeof b.time === 'object') {
       const t = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, G.settings.time);
       for (const c of ['write', 'vote', 'reveal']) if (b.time[c] && TEMPO[c][b.time[c]] !== undefined) t[c] = b.time[c];
@@ -893,6 +909,7 @@ function hostAction(b) {
   } else if (a === 'again') { freshGame(true); setPhase('lobby', 0); }
   else if (a === 'newgame') { freshGame(false); G.phase = 'tables'; broadcast(); }
   else if (a === 'kick') { if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'only in lobby' }]; G.players = G.players.filter((p) => p.id !== b.id); broadcast(); }
+  else if (a === 'customClear') { G.custom.length = 0; G.customUsed = {}; saveMemory(); broadcast(); }
   else if (a === 'forget') { for (const k of Object.keys(G.used)) delete G.used[k]; saveMemory(); broadcast(); }
   return [200, { ok: true }];
 }
@@ -902,6 +919,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const pth = url.pathname;
   try {
+    if (req.method === 'GET' && (pth === '/sounds' || pth === '/sounds/')) return serveFile(res, 'sounds.html');
     if (req.method === 'GET' && (pth === '/tv' || pth === '/tv/')) {
       if (MULTI) {
         // Online: κάθε νέα TV ανοίγει δικό της δωμάτιο· η διεύθυνση κρατάει δωμάτιο και κλειδί (για ανανέωση της σελίδας).
@@ -958,6 +976,21 @@ const server = http.createServer(async (req, res) => {
       const live = [...room.clients].some((x) => x.pid === p.id);
       return json(res, 200, { ok: true, live });
     }
+    // Ποια αρχεία ήχου υπάρχουν (public/audio/…): το παιχνίδι τα προτιμά από τους συνθετικούς ήχους
+    if (req.method === 'GET' && pth === '/api/audio') {
+      const out = {};
+      for (const k of ['sfx', 'music']) { try { out[k] = fs.readdirSync(path.join(__dirname, 'public', 'audio', k)).filter((f) => /\.(mp3|ogg|wav|m4a)$/i.test(f)); } catch (e) { out[k] = []; } }
+      return json(res, 200, out);
+    }
+    // Σφάλματα από τηλεόραση και κινητά: γράφονται στο logs/errors.log (μέχρι 1 MB) για να τα βρίσκουμε
+    if (req.method === 'POST' && pth === '/api/log') {
+      const b = await body(req);
+      const t = now(); if (t - (LOG.last || 0) < 300) return json(res, 200, { ok: true }); LOG.last = t;
+      const line = JSON.stringify({ at: new Date(t).toISOString(), role: String(b.role || '').slice(0, 10), msg: String(b.msg || '').slice(0, 400), src: String(b.src || '').slice(0, 160), line: b.line, phase: String(b.phase || '').slice(0, 30), ua: String(req.headers['user-agent'] || '').slice(0, 120) }) + '\n';
+      console.error('[σφάλμα ' + (b.role || '?') + ']', String(b.msg || '').slice(0, 200));
+      try { fs.mkdirSync(LOG.dir, { recursive: true }); const f = path.join(LOG.dir, 'errors.log'); let size = 0; try { size = fs.statSync(f).size; } catch (e) {} if (size < 1e6) fs.appendFileSync(f, line); } catch (e) {}
+      return json(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && pth === '/api/me') {
       const room = use(roomByToken(url.searchParams.get('token')));
       if (room) return json(res, 200, { ok: true, code: G.code });
@@ -985,11 +1018,30 @@ const server = http.createServer(async (req, res) => {
         if (!same.connected) { same.token = rid(); return json(res, 200, { token: same.token, resumed: true }); }
         return json(res, 400, { error: 'Υπάρχει ήδη «' + name + '» στο τραπέζι. Διάλεξε άλλο όνομα.' });
       }
-      if (G.players.length >= MAX_PLAYERS) return json(res, 400, { error: 'Το τραπέζι είναι γεμάτο (' + MAX_PLAYERS + ' θέσεις).' });
+      if (b.audience) {
+        if ((G.audience || []).length >= 200) return json(res, 400, { error: 'Το κοινό γέμισε.' });
+        const a = { id: rid(6), token: rid(), name, at: now(), last: 0 };
+        G.audience.push(a); fx({ type: 'audjoin', name }); broadcast();
+        return json(res, 200, { token: a.token, audience: true });
+      }
+      if (G.settings.locked) return json(res, 400, { error: 'Ο οικοδεσπότης έκλεισε το τραπέζι. Μπορείς να μπεις στο κοινό.', full: true });
+      const cap = Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS);
+      if (G.players.length >= cap) return json(res, 400, { error: 'Το τραπέζι είναι γεμάτο (' + cap + ' θέσεις). Μπορείς να μπεις στο κοινό.', full: true });
       const p = { id: rid(6), token: rid(), name, kind: null, color: null, gender: null, score: 0, stats: blankStats(), connected: false, lastSeen: now(), joinedAt: now() };
       G.players.push(p);
       broadcast();
       return json(res, 200, { token: p.token });
+    }
+
+    // Κοινό: αντιδράσεις που πετάγονται στην τηλεόραση
+    if (req.method === 'POST' && pth === '/api/aud') {
+      const b = await body(req);
+      let a = null;
+      for (const room of ROOMS.values()) { const x = (room.G.audience || []).find((y) => y.token === b.token); if (x) { use(room); a = x; break; } }
+      if (!a) return json(res, 401, { error: 'gone' });
+      const EM = ['👏', '😂', '🔥', '😱', '🍅', '❤️'];
+      if (b.emoji && EM.includes(b.emoji) && now() - a.last > 600) { a.last = now(); fx({ type: 'aud', e: b.emoji, name: a.name }); }
+      return json(res, 200, { ok: true, code: G.code, phase: G.phase, mode: G.mode, audience: G.audience.length, players: G.players.filter((p) => p.kind).length });
     }
 
     if (req.method === 'POST' && pth === '/api/act') {
@@ -1012,6 +1064,17 @@ const server = http.createServer(async (req, res) => {
         if (b.action === 'kick' && b.id === me.id) return json(res, 400, {});
         const [code, obj] = hostAction(b);
         return json(res, code, obj);
+      }
+      if (t === 'custom') {
+        const kind = CUSTOM_KINDS.includes(b.kind) ? b.kind : 'koutso';
+        let text = cleanText(b.text, 120);
+        if (!text || text.length < 4) return json(res, 400, { error: 'Γράψε λίγο παραπάνω.' });
+        if (kind === 'diki') { text = text.replace(/^κατηγορείται\s+(ότι|πως)\s+/i, ''); if (!/[.!;…]$/.test(text)) text += '.'; }
+        if ((G.custom || []).length >= 300) return json(res, 400, { error: 'Το πακέτο της παρέας γέμισε (300).' });
+        if (G.custom.some((q) => q.text.toLocaleLowerCase('el') === text.toLocaleLowerCase('el'))) return json(res, 400, { error: 'Αυτή υπάρχει ήδη.' });
+        G.custom.push({ id: rid(6), kind, text, by: me.name, at: now() });
+        saveMemory(); broadcast();
+        return json(res, 200, { ok: true, mine: G.custom.filter((q) => q.by === me.name).length });
       }
       if (t === 'profile') {
         if (!KINDS.includes(b.kind) || !COLORS.includes(b.color)) return json(res, 400, { error: 'Διάλεξε φάτσα και χρώμα.' });

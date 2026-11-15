@@ -4,7 +4,7 @@
 'use strict';
 
 module.exports = function (X) {
-  const { setPhase, D, pick, shuffle, live, byId, takeContent, bank, addPts, scoresPhase, fx, cleanText, now } = X;
+  const { setPhase, D, pick, shuffle, live, byId, takeContent, takeCustom, bank, addPts, scoresPhase, fx, cleanText, now } = X;
   const G = () => X.G;
   const active = () => G().players.filter((p) => p.kind && live(p));
   const seated = () => G().players.filter((p) => p.kind);
@@ -219,7 +219,7 @@ module.exports = function (X) {
   const CR = { herd: 300, sheep: 100, n: 3 };
   MG.crowd = {
     start(r) {
-      r.items = []; for (let i = 0; i < CR.n; i++) r.items.push(takeContent('crowd', bank('crowd')));
+      r.items = []; for (let i = 0; i < CR.n; i++) r.items.push((takeCustom && takeCustom('crowd')) || takeContent('crowd', bank('crowd')));
       r.ii = 0; crStart(r);
     }
   };

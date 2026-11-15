@@ -61,6 +61,7 @@
     const ac = SND._ac; const silent = (ui.music || !ui.muted) && (!ac || ac.state !== 'running');
     const sk = S.skip; const pm = KF.byId(S);
     KF.morph($('skipchip'), sk && (sk.n || sk.done) ? `<div data-key="sk" class="kf-pop" style="${sk.done ? 'background: #F5C04A' : ''}">⏩ ${sk.done ? 'ΣΥΜΦΩΝΗΣΑΤΕ, ΠΑΜΕ!' : `ΘΕΛΟΥΝ ΝΑ ΠΡΟΧΩΡΗΣΟΥΜΕ <b>${sk.n}/${sk.need}</b>`}${sk.ids.slice(0, 8).map((id) => pm[id] ? window.KF_C.Avatar({ kind: pm[id].kind, color: pm[id].color, size: 34 }) : '').join('')}</div>` : '');
+    KF.morph($('audchip'), S.audience ? `<div data-key="aud" class="th-audchip">👀 ${S.audience} στο κοινό</div>` : '');
     KF.morph($('tap'), silent ? '<div data-key="tap" class="kf-pop">🔊 Πάτα ένα κλικ στην οθόνη για να ακουστούν μουσική και ήχοι</div>' : '');
     music();
   }
@@ -155,6 +156,16 @@
   // ---- αντιδράσεις και άλλα εφέ ----
   const REACT = { tomato: 'splat', carnation: 'flower', plate: 'smash', laugh: 'boing', fart: null };
   let flying = 0;
+  // Αντιδράσεις του κοινού: ανεβαίνουν από κάτω, σαν φυσαλίδες
+  function audFloat(em) {
+    const box = $('audfx'); if (!box || box.childElementCount > 40) return;
+    const el = document.createElement('span'); el.className = 'th-audf'; el.textContent = em;
+    el.style.left = (120 + Math.random() * 1680) + 'px';
+    el.style.setProperty('--dx', ((Math.random() - 0.5) * 160).toFixed(0) + 'px');
+    el.style.fontSize = (64 + Math.random() * 36).toFixed(0) + 'px';
+    box.appendChild(el); setTimeout(() => el.remove(), 3200);
+    if (Math.random() < 0.35) play('pop');
+  }
   function onFx(e) {
     if (!S) return;
     if (e.type === 'join') { play('tink'); play('boing', 0.15); }
@@ -163,6 +174,8 @@
     else if (e.type === 'plate') play('smash');
     else if (e.type === 'draw') KF.drawFx(e);
     else if (e.type === 'skipvote') play('tink');
+    else if (e.type === 'aud') audFloat(e.e);
+    else if (e.type === 'audjoin') play('tink');
     else if (e.type === 'skipgo') { play('whoosh'); play('boing', 0.1); }
     else if (e.type === 'guessed') { play('right'); }
     else if (e.type === 'dg') play('pop');
@@ -218,6 +231,9 @@
     if (a === 'back') { return KF.post('/api/host', { action: S.table && S.table !== 'vradia' ? 'tables' : 'setup' }); }
     if (a === 'next') { play('pop'); return KF.post('/api/host', { action: 'skip' }); }
     if (a === 'menu-open') { openMenu(); return; }
+    if (a === 'cqclear') { if (!ui.cqConfirm) { ui.cqConfirm = true; play('pop'); setTimeout(() => { ui.cqConfirm = false; render(); }, 4000); return render(); } ui.cqConfirm = false; play('smash'); return KF.post('/api/host', { action: 'customClear' }); }
+    if (a === 'stog') { play('pop'); return KF.post('/api/host', { action: 'settings', [extra]: !(S.settings || {})[extra] }); }
+    if (a === 'seats') { play('pop'); return KF.post('/api/host', { action: 'settings', maxPlayers: Number(extra) }); }
     if (a === 'menu-close') { closeMenu(); return; }
     if (a === 'menu-tables') { ui.menu = false; play('whoosh'); await KF.post('/api/host', { action: 'tables' }); return render(); }
     if (a === 'menu-title') { ui.menu = false; ui.titleStage = 'pick'; play('whoosh'); await KF.post('/api/host', { action: 'title' }); return render(); }
