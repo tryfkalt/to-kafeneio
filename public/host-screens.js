@@ -52,6 +52,7 @@
     { c: 'vote', n: 'Ψηφοφορία και συζήτηση', o: [['fast', 'Γρήγορα', '~20″'], ['normal', 'Κανονικά', '~30″'], ['relaxed', 'Άνετα', '~45″'], ['free', 'Χωρίς βιασύνη', '5′']] },
     { c: 'reveal', n: 'Αποκαλύψεις και πίνακας', o: [['fast', 'Γρήγορες', 'ΛΙΓΟ'], ['normal', 'Κανονικές', 'ΜΕΤΡΙΑ'], ['relaxed', 'Αργές', 'ΠΟΛΥ']] }
   ];
+  KF.TIMES = TIMES;
   const timeSummary = (t) => {
     const T = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, t || {});
     if (T.write === 'normal' && T.vote === 'normal' && T.reveal === 'normal') return 'Κανονικοί';
@@ -95,25 +96,22 @@
     <p style="margin: 0; font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#1E130C'}">Ο οικοδεσπότης διαλέγει από το λάπτοπ. Οι άλλοι, καφεδάκι.</p>
   </div>
   <div style="position: absolute; left: 80px; top: 320px; display: flex; gap: 32px">
-    <button data-act="mode" data-v="normal" class="kf-card" style="width: 500px; height: 200px; position: relative; padding: 0; background: #F7F3EA; overflow: hidden; ${!isHot ? 'outline: 8px solid #E3A92B; outline-offset: 6px;' : 'opacity: .75;'} display: flex; flex-direction: column; text-align: left; cursor: pointer; font-family: inherit; color: #1E130C">
-      <div class="kf-gingham" style="height: 38px; width: 100%; border-bottom: 5px solid #1E130C"></div>
-      <div style="flex: 1; display: flex; align-items: center; gap: 18px; padding: 0 24px">
-        ${icon('cup', 100)}
-        <div style="display: flex; flex-direction: column; gap: 4px">
-          <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 48px; line-height: 1">Κανονικό</span>
-          <span style="font-weight: 600; font-size: 28px; white-space: nowrap">Για όλη την οικογένεια</span>
-        </div>
-      </div>
-      ${!isHot ? '<span class="kf-lbl" style="position: absolute; right: 16px; top: 2px; font-size: 20px; background: #E3A92B; border: 4px solid #1E130C; border-radius: 10px; padding: 0 10px">ΕΠΙΛΟΓΗ</span>' : ''}
-    </button>
-    <button data-act="mode" data-v="hot" class="kf-hcard" style="width: 500px; height: 200px; background: radial-gradient(ellipse at 30% 0, #6A0F2A, #14060F 75%); display: flex; align-items: center; gap: 18px; padding: 0 24px; position: relative; border-width: 3px; cursor: pointer; text-align: left; font-family: inherit; ${isHot ? 'outline: 6px solid #FF4FB0; outline-offset: 8px;' : 'opacity: .85;'}">
-      ${icon('chili', 100)}
+    ${isHot
+      ? `<div class="kf-hcard" style="width: 1032px; height: 200px; background: radial-gradient(ellipse at 20% 0, #4A0F3A, #14060F 75%); display: flex; align-items: center; gap: 26px; padding: 0 34px; position: relative; border-width: 3px; box-sizing: border-box">
+      ${icon('chili', 110)}
       <div style="display: flex; flex-direction: column; gap: 6px">
-        <span class="kf-neontxt kf-neon" style="font-size: 60px">Καυτό</span>
-        <span style="font-weight: 600; font-size: 30px; color: #FFF1F6">3 τα ξημερώματα</span>
+        <span class="kf-neontxt kf-neon" style="font-size: 64px">${KF.CLUB || 'Το Σκυλάδικο'}</span>
+        <span style="font-weight: 600; font-size: 30px; color: #FFF1F6">Απόψε μόνο για μεγάλους. Ερωτήσεις 18+.</span>
       </div>
-      <span class="kf-lbl kf-wiggle" style="position: absolute; right: 20px; top: 20px; font-size: 26px; color: #14060F; background: #FF4FB0; border-radius: 10px; padding: 2px 12px">18+</span>
-    </button>
+      <span class="kf-lbl kf-wiggle" style="position: absolute; right: 26px; top: 24px; font-size: 30px; color: #14060F; background: #FF4FB0; border-radius: 12px; padding: 2px 14px">18+</span>
+    </div>`
+      : `<div class="kf-card" style="width: 1032px; height: 200px; background: #F7F3EA; display: flex; align-items: center; gap: 26px; padding: 0 34px; position: relative; box-sizing: border-box; color: #1E130C">
+      ${icon('cup', 110)}
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span class="kf-sign" style="font-size: 64px; color: #1B2A4A; text-shadow: none">Το Καφενείο</span>
+        <span style="font-weight: 600; font-size: 30px">Για όλη την οικογένεια.</span>
+      </div>
+    </div>`}
   </div>
   <button data-act="final" aria-pressed="${st.final !== false}" class="kf-card" style="position: absolute; left: 1144px; top: 320px; width: 330px; height: 200px; padding: 14px 18px; background: ${st.final !== false ? 'linear-gradient(180deg, #FFF1C9, #F7F3EA)' : '#F7F3EA'}; border-top: 18px solid #F5C04A; display: flex; flex-direction: column; gap: 6px; text-align: left; cursor: pointer; font-family: inherit; color: #1E130C; ${st.final !== false ? '' : 'filter: grayscale(.85); opacity: .7;'}">
     <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">

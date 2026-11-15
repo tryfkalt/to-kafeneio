@@ -6,7 +6,7 @@
   const stage = $('stage'), screen = $('screen'), overlay = $('overlay'), toastEl = $('toast'), fxEl = $('fx'), bar = $('bar');
   let S = null;
   const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const ui = { introRun: true, muted: LS.get('kf_sfx') === '0', music: LS.get('kf_music') !== '0' };
+  const ui = { introRun: true, titleStage: 'anim', muted: LS.get('kf_sfx') === '0', music: LS.get('kf_music') !== '0' };
   SND.muted = ui.muted; MUS.on = ui.music;
   let lastSeq = -1, lastSec = 99, lastPhase = '';
 
@@ -48,12 +48,13 @@
       if (nu) nu.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
     if (key !== shownKey) { shownKey = key; afterSwap(); if (KF.pkPass) KF.pkPass(S); }
-    KF.morph(overlay, S.paused ? `<div data-key="pause">${H.pause(S, ui)}</div>` : '');
+    if (S.phase === 'title' && ui.titleStage !== 'pick' && !ui.pickT) ui.pickT = setTimeout(goPick, 6600);
+    KF.morph(overlay, (S.paused || ui.menu) ? `<div data-key="menu">${H.menu(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
     const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
     bar.className = inGame ? '' : 'pre';
     KF.morph(bar, `
-      ${inGame ? `<button data-act="pause">${S.paused ? 'Συνέχεια' : 'Παύση'} · Esc</button>` : ''}
+      <button data-act="menu-open">Μενού · Esc</button>
       ${inGame && S.phase !== 'final' ? '<button data-act="skip">Επόμενο · →</button>' : ''}
       <button data-act="music">${ui.music ? 'Μουσική: ανοιχτή' : 'Μουσική: κλειστή'} · M</button>
       <button data-act="mute">${ui.muted ? 'Ήχοι: κλειστοί' : 'Ήχοι: ανοιχτοί'}</button>
@@ -217,6 +218,10 @@
     if (a === 'endgame') { if (!window.confirm('Τέλος παιχνιδιού; Οι πόντοι αυτής της βραδιάς χάνονται.')) return; a = 'newgame'; }
     if (a === 'back') { return KF.post('/api/host', { action: S.table && S.table !== 'vradia' ? 'tables' : 'setup' }); }
     if (a === 'next') { play('pop'); return KF.post('/api/host', { action: 'skip' }); }
+    if (a === 'menu-open') { openMenu(); return; }
+    if (a === 'menu-close') { closeMenu(); return; }
+    if (a === 'menu-tables') { ui.menu = false; play('whoosh'); await KF.post('/api/host', { action: 'tables' }); return render(); }
+    if (a === 'menu-title') { ui.menu = false; ui.titleStage = 'pick'; play('whoosh'); await KF.post('/api/host', { action: 'title' }); return render(); }
     if (a === 'side') { if (ui.side !== extra) { ui.side = extra; play(extra === 'night' ? 'neon' : 'pop'); render(); } return; }
     if (a === 'enter') { play(ui.side === 'night' ? 'neon' : 'boing'); await KF.post('/api/host', { action: 'settings', mode: ui.side === 'night' ? 'hot' : 'normal' }); return KF.post('/api/host', { action: 'tables' }); }
     if (a === 'table-menu') { return KF.post('/api/host', { action: 'tables' }); }
@@ -233,7 +238,7 @@
   document.addEventListener('click', (ev) => {
     audioOn();
     const cta = ev.target.closest('.kf-cta');
-    if (cta) { ev.preventDefault(); play('boing'); play('pop', 0.05); return KF.post('/api/host', { action: 'tables' }); }
+    if (cta) { ev.preventDefault(); play('boing'); play('pop', 0.05); return goPick(); }
     const rp = ev.target.closest('.kf-replay');
     if (rp) { ev.preventDefault(); return replayIntro(); }
     const b = ev.target.closest('[data-act]');
@@ -245,6 +250,15 @@
     if (!S) return;
     if (ev.key === 'm' || ev.key === 'M' || ev.key === 'μ' || ev.key === 'Μ') { act('music'); return; }
     if (ev.key === 'Escape' && ui.timeOpen) { ev.preventDefault(); ui.timeOpen = false; return render(); }
+    if (ui.menu || S.paused) {
+      if (ev.key === 'Escape' || (ev.key === ' ' && S.paused)) { ev.preventDefault(); closeMenu(); }
+      return;
+    }
+    if (S.phase === 'title' && ui.titleStage !== 'pick') {
+      if (['Enter', ' ', 'Escape', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) { ev.preventDefault(); play('boing'); goPick(); }
+      return;
+    }
+    if (ev.key === 'Escape') { ev.preventDefault(); return openMenu(); }
     if (S.phase === 'tables' && ['1', '2', '3', '4', '5', '6'].includes(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
     if (S.phase === 'title') {
       if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); return act('side', ev.key === 'ArrowLeft' ? 'day' : 'night'); }
@@ -255,20 +269,35 @@
       const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[ev.key];
       if (mv !== undefined) { ev.preventDefault(); const nx = cur + mv; if (nx >= 0 && nx < nT) { ui.tsel = nx; play('pop'); render(); } return; }
       if (ev.key === 'Enter') { ev.preventDefault(); return act('table', KF.TABLES[cur].k); }
-      if (ev.key === 'Escape') { ev.preventDefault(); return KF.post('/api/host', { action: 'title' }); }
     }
-    if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); if (S.phase === 'title') return KF.post('/api/host', { action: 'tables' }); act('pause'); }
+    if (ev.key === ' ' && !['title', 'tables', 'setup', 'lobby', 'final'].includes(S.phase)) { ev.preventDefault(); openMenu(); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); act('skip'); }
     else if (ev.key === 'Enter' && S.hold) { ev.preventDefault(); act('next'); }
     else if (ev.key === 'Enter') {
-      if (S.phase === 'title') { play('boing'); KF.post('/api/host', { action: 'tables' }); }
-      else if (S.phase === 'setup') { if (ui.timeOpen) { ui.timeOpen = false; render(); } else act('lobby'); }
+      if (S.phase === 'setup') { if (ui.timeOpen) { ui.timeOpen = false; render(); } else act('lobby'); }
       else if (S.phase === 'lobby') act('start');
     }
   });
 
+  function goPick() {
+    clearTimeout(ui.pickT); ui.pickT = null;
+    if (ui.titleStage === 'pick') return;
+    ui.titleStage = 'pick'; render();
+  }
+  function openMenu() {
+    if (ui.menu) return;
+    ui.menu = true; ui.timeOpen = false; play('whoosh');
+    if (!S.paused && !['title', 'tables', 'setup', 'lobby', 'final'].includes(S.phase)) KF.post('/api/host', { action: 'pause' });
+    render();
+  }
+  function closeMenu() {
+    ui.menu = false; play('pop');
+    if (S.paused) KF.post('/api/host', { action: 'pause' });
+    render();
+  }
   function replayIntro() {
     const K = window.KF_C['H01-Title'].K; const k = new K();
+    clearTimeout(ui.pickT); ui.pickT = null; ui.titleStage = 'anim';
     ui.introRun = false; render();
     setTimeout(() => { ui.introRun = true; render(); if (!ui.muted) { k.ac(); k.playIntro(); } }, 60);
   }

@@ -47,15 +47,18 @@
     [/-webkit-text-stroke: ?\d+px #1E130C;?/g, ''],
     [/#1E130C/g, NAVY],
     [/repeating-conic-gradient\([^;"]*\)/g, 'none'],
-    [/του Καφενείου/g, 'του Σκυλάδικου']
+    [/του Καφενείου/g, 'του Σκυλάδικου'],
+    [/ΕΔΡΑ: ΤΟ ΚΑΦΕΝΕΙΟ/g, 'ΕΔΡΑ: ΤΟ ΣΚΥΛΑΔΙΚΟ']
   ];
   let last = null, lastOut = '';
   KF.skin = (html) => {
     if (typeof html !== 'string' || !html) return html;
-    if (html === last) return lastOut;
+    if (html.startsWith('<div class="h01"')) return html;
+    const key = (night ? 'n' : 'd') + html;
+    if (key === last) return lastOut;
     let out = html;
     for (const [re, rep] of (night ? NIGHT : DAY)) out = out.replace(re, rep);
-    last = html; lastOut = out;
+    last = key; lastOut = out;
     return out;
   };
   const morph = KF.morph;
