@@ -339,6 +339,10 @@
     if (a === 'tgo') { const c = ui.tp && ui.tp.seq === S.seq ? ui.tp.v : null; if (c === null) return; vib([30, 40, 60]); beep('stamp'); return send({ type: 'tdecl', c }); }
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
+    // ---- Πάρ' τα Όλα ----
+    if (a === 'pspin') { vib([20, 30, 20, 30, 60]); beep('rattle'); return send({ type: 'pspin' }); }
+    if (a === 'pclaim') { vib(30); beep('stamp'); return send({ type: 'pclaim', v }); }
+    if (a === 'pdoubt') { vib([40, 30, 80]); beep('buzzer'); return send({ type: 'pdoubt' }); }
     if (a === 'flv') { vib(20); beep('pop'); return send({ type: 'flv', v: v === '1' }); }
     if (a === 'flg') { vib(20); beep('pop'); return send({ type: 'flg', id: v }); }
     if (a === 'flk') { vib(20); beep('pop'); return send({ type: 'flk', key: v }); }

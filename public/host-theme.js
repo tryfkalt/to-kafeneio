@@ -25,6 +25,8 @@
   };
   KF.PK.day.tables = {"vradia": ["Η Βραδιά, μπρε! Δέκα παιχνίδια κι ο τελευταίος πλένει τα φλιτζάνια.", "Απ’ όλα έχει η Βραδιά, σαν τον μεζέ της κυρα-Λένης."], "zavolia": ["Ζαβολιά! Κάποιος εδώ μέσα λέει ψέματα. Πάντα κάποιος λέει.", "Ωρέ, πρόσεχε ποιον κοιτάς. Ο ζαβολιάρης κοιτάει πίσω."], "tragiaskes": ["Τραγιάσκες, σαν του παππού σου. Τη δική σου δεν τη βλέπεις, μπρε!", "Εδώ θέλει μυαλό, όχι φωνές. Σιωπή και σκέψη."], "flitzani": ["Θα σας πω το φλιτζάνι σαν τη γιαγιά μου. Δρόμος, λεφτά και γαμπρός!", "Γύρνα το φλιτζάνι, μπρε, να δούμε τι γράφει."], "proxenio": ["Προξενιό! Τριάντα χρόνια παντρεύω το χωριό. Ένας μόνο χώρισε.", "Έλα να σε προξενέψω, μπρε, μη μείνεις στο ράφι."], "panigyri": ["Πανηγύρι! Τρέξιμο, σκοινί, μετάλλια. Και μετά σουβλάκια.", "Φέρτε τα κινητά, θα τρέξουμε σαν τον Δεκαπενταύγουστο!"]};
   KF.PK.night.tables = {"vradia": ["Η Βραδιά. Δέκα παιχνίδια κι εξομολογήσεις που θα τις μετανιώσετε αύριο.", "Ό,τι λέγεται στη Βραδιά, μένει στη Βραδιά. Και στα screenshots."], "zavolia": ["Ζαβολιά. Σαν τις σχέσεις σας: όλοι χαμογελάνε, κάποιος σε πουλάει.", "Ψέματα λέτε έτσι κι αλλιώς. Εδώ τουλάχιστον παίρνετε πόντους."], "tragiaskes": ["Τραγιάσκες. Δεν βλέπεις τη δική σου, όπως δεν βλέπεις τις κόκκινες σημαίες.", "Σιωπή και σκέψη. Ξέρω, δύσκολο μετά το τρίτο ποτό."], "flitzani": ["Το φλιτζάνι λέει ότι απόψε δεν γυρνάς μόνος σπίτι.", "Βλέπω πρώην στο φλιτζάνι σου. Πάλι."], "proxenio": ["Προξενιό. Καλύτερο από το Tinder: εδώ σε βλέπουμε κι από κοντά.", "Θα σε ταιριάξουμε. Αν δεν σε πάρει κανείς, σε παίρνω εγώ για λάντζα."], "panigyri": ["Πανηγύρι. Ιδρώνετε κι εδώ, όχι μόνο στο κρεβάτι.", "Για να δούμε ποιος έχει ακόμα αντανακλαστικά μετά τα σφηνάκια."]};
+  KF.PK.day.tables.partaola = ["Πάρ’ τα όλα, μπρε! Σαν την Πρωτοχρονιά στης γιαγιάς σου.", "Η σβούρα δεν λέει ψέματα. Οι παίκτες λένε."];
+  KF.PK.night.tables.partaola = ["Πάρ’ τα όλα. Σαν τον πρώην σου στο διαζύγιο.", "Μπλόφα και κουραμπιέδες. Η ιδανική Πρωτοχρονιά."];
   KF.PK.day.few = "Λίγοι είστε γι’ αυτό, μπρε. Φωνάξτε κι άλλους!"; KF.PK.night.few = "Για αυτό θέλει περισσότερο κόσμο. Πάρτε κανέναν τηλέφωνο.";
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   KF.pkLine = (S, kind) => pick(KF.PK[night(S) ? 'night' : 'day'][kind] || KF.PK.day.react);
@@ -106,30 +108,35 @@
   };
 
   // ---------- μενού τραπεζιών ----------
-  const TCOL = { vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
+  const TCOL = { partaola: ['#B8322A', '#FFFFFF'], vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
   H.tables = (S, ui) => {
     const nt = night(S); const n = S.players.length; const sel = Math.max(0, Math.min(KF.TABLES.length - 1, ui.tsel || 0));
     { const t = KF.TABLES[sel]; const P = KF.PK[nt ? 'night' : 'day']; const lk = S.mode + ':' + t.k + ':' + (n && n < t.min ? 'few' : '');
       if (ui.menuLineFor !== lk) { ui.menuLineFor = lk; ui.menuLine = n && n < t.min ? P.few : pick((P.tables && P.tables[t.k]) || P.menu); } }
+    // πλέγμα που χωράει όσα τραπέζια υπάρχουν
+    const N = KF.TABLES.length; const cols = N <= 6 ? 3 : N <= 8 ? 4 : 5; const rows = Math.ceil(N / cols); const gap = N <= 6 ? 30 : 22;
+    const cw = (1500 - gap * (cols - 1)) / cols; const ch = Math.min(340, Math.floor((730 - gap * (rows - 1)) / rows));
+    const z = { h: ch, pad: ch > 300 ? 30 : 20, name: Math.round(Math.min(54, cw / 8.6, ch / 5.6)), tag: Math.round(Math.min(25, ch / 12)), icon: Math.round(Math.min(190, ch * 0.56, cw * 0.36)), num: Math.round(Math.min(36, ch / 9)), chip: Math.round(Math.min(22, ch / 14)) };
+    KF.menuCols = cols;
     const cards = KF.TABLES.map((t, i) => {
       const few = n && n < t.min;
       if (nt) {
         const c = KF.NEON[i % KF.NEON.length];
-        return `<button type="button" data-act="table" data-v="${t.k}" class="th-tn${i === sel ? ' sel' : ''}" style="--c: ${c}; position: relative; height: 330px; border-radius: 30px; border: 3px solid ${c}; background: rgba(30,20,48,.9); color: ${T.ntxt}; padding: 28px 32px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 0 10px ${c}, 0 0 30px ${c}55, inset 0 0 18px ${c}33; display: flex; flex-direction: column; gap: 6px; cursor: pointer">
-          <span class="ic" style="position: absolute; right: 22px; bottom: 16px; filter: drop-shadow(0 0 8px ${c}) drop-shadow(0 0 20px ${c})">${KF.ticon(t.k, 170, c, 'none', 'none')}</span>
-          <span style="font-family: ${COND}; font-weight: 900; font-size: 30px; letter-spacing: 4px; color: ${c}; text-shadow: 0 0 10px ${c}">0${i + 1}</span>
-          <span style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: 54px; line-height: 1.02; color: #FFFFFF">${E(t.name)}</span>
-          <span style="font-weight: 600; font-size: 24px; color: #CFC5DE; max-width: 300px">${E(t.tag)}</span>
-          <span style="margin-top: auto; font-weight: 800; font-size: 20px; letter-spacing: 3px; color: ${few ? T.ncor : c}">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+        return `<button type="button" data-act="table" data-v="${t.k}" class="th-tn${i === sel ? ' sel' : ''}" style="--c: ${c}; position: relative; height: ${z.h - 10}px; border-radius: 30px; border: 3px solid ${c}; background: rgba(30,20,48,.9); color: ${T.ntxt}; padding: ${z.pad - 2}px ${z.pad + 2}px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 0 10px ${c}, 0 0 30px ${c}55, inset 0 0 18px ${c}33; display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+          <span class="ic" style="position: absolute; right: 22px; bottom: 16px; filter: drop-shadow(0 0 8px ${c}) drop-shadow(0 0 20px ${c})">${KF.ticon(t.k, Math.round(z.icon * 0.9), c, 'none', 'none')}</span>
+          <span style="font-family: ${COND}; font-weight: 900; font-size: ${Math.round(z.num * 0.83)}px; letter-spacing: 4px; color: ${c}; text-shadow: 0 0 10px ${c}">${String(i + 1).padStart(2, "0")}</span>
+          <span style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: ${z.name}px; line-height: 1.02; color: #FFFFFF">${E(t.name)}</span>
+          <span style="font-weight: 600; font-size: ${z.tag - 1}px; color: #CFC5DE; max-width: ${Math.round(cw * 0.62)}px">${E(t.tag)}</span>
+          <span style="margin-top: auto; font-weight: 800; font-size: ${z.chip - 2}px; letter-spacing: 2px; color: ${few ? T.ncor : c}">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
           <span class="go" style="position: absolute; right: 22px; top: 22px; border: 2px solid ${c}; border-radius: 14px; padding: 6px 14px; font-weight: 900; font-size: 20px; color: #FFFFFF; box-shadow: 0 0 12px ${c}">Enter: παίζουμε</span></button>`;
       }
       const [bg, fg] = TCOL[t.k] || [T.mus, T.navy];
-      return `<button type="button" data-act="table" data-v="${t.k}" class="th-tc${i === sel ? ' sel' : ''}" style="position: relative; height: 340px; border: none; border-radius: 32px; background: ${bg}; color: ${fg}; padding: 30px 34px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 18px 30px rgba(5,40,38,.35); display: flex; flex-direction: column; gap: 6px; cursor: pointer">
-        <span class="ic" style="position: absolute; right: 18px; bottom: 12px">${KF.ticon(t.k, 190, T.navy, T.cream, bg === T.mus ? T.tom : T.mus)}</span>
-        <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 36px; opacity: .7; line-height: 1">${i + 1}</span>
-        <span style="font-family: ${SERIF}; font-weight: 900; font-size: 54px; line-height: 1">${E(t.name)}</span>
-        <span style="font-weight: 600; font-size: 25px; line-height: 1.2; max-width: 300px">${E(t.tag)}</span>
-        <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 6px 18px; font-weight: 800; font-size: 22px; letter-spacing: 2px">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+      return `<button type="button" data-act="table" data-v="${t.k}" class="th-tc${i === sel ? ' sel' : ''}" style="position: relative; height: ${z.h}px; border: none; border-radius: 32px; background: ${bg}; color: ${fg}; padding: ${z.pad}px ${z.pad + 4}px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 18px 30px rgba(5,40,38,.35); display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+        <span class="ic" style="position: absolute; right: 18px; bottom: 12px">${KF.ticon(t.k, z.icon, T.navy, T.cream, bg === T.mus ? T.tom : T.mus)}</span>
+        <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: ${z.num}px; opacity: .7; line-height: 1">${i + 1}</span>
+        <span style="font-family: ${SERIF}; font-weight: 900; font-size: ${z.name}px; line-height: 1">${E(t.name)}</span>
+        <span style="font-weight: 600; font-size: ${z.tag}px; line-height: 1.2; max-width: ${Math.round(cw * 0.62)}px">${E(t.tag)}</span>
+        <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 5px 14px; font-weight: 800; font-size: ${z.chip}px; letter-spacing: 2px">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
         <span class="go" style="position: absolute; right: 24px; top: 24px; background: ${T.navy}; color: ${T.cream}; border-radius: 16px; padding: 8px 16px; font-weight: 900; font-size: 22px">Enter: παίζουμε</span></button>`;
     }).join('');
     const title = nt
@@ -139,7 +146,7 @@
   <div style="position: absolute; inset: 0">${C.Backdrop({ mode: S.mode })}</div>
   ${title}
   <span style="position: absolute; left: 82px; top: 228px; font-weight: 700; font-size: 26px; color: ${nt ? T.nmute : T.cream}; ${nt ? '' : 'text-shadow: 0 2px 4px rgba(10,50,48,.5)'}">${n ? `Στο τραπέζι κάθονται ${n}.` : 'Οι φίλοι μπαίνουν από το κινητό στην επόμενη οθόνη.'}</span>
-  <div class="${nt ? 'th-grid-n' : 'th-grid-d'}" style="position: absolute; left: 80px; top: 300px; width: 1500px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px">${cards}</div>
+  <div class="${nt ? 'th-grid-n' : 'th-grid-d'}" style="position: absolute; left: 80px; top: 300px; width: 1500px; display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: ${gap}px">${cards}</div>
   <div style="position: absolute; left: 1630px; top: 560px">${C.Panteli({ mode: S.mode, size: 230 })}</div>
   <div data-key="ml:${E(ui.menuLineFor || "")}" class="th-mline" style="position: absolute; left: 1600px; bottom: 512px; width: 290px; display: flex; justify-content: flex-end">${bubble(S, ui.menuLine, 290, 23)}</div>
   <div class="th-autohide" style="position: absolute; right: 80px; top: 226px; display: flex; gap: 14px; align-items: center; font-weight: 800; font-size: 22px; color: ${nt ? T.nmute : T.cream}"><kbd>← ↑ ↓ →</kbd><span>διαλέγεις</span><kbd>Enter</kbd><span>παίζουμε</span><kbd>Esc</kbd><span>μενού</span></div>

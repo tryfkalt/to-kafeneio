@@ -47,7 +47,7 @@
       g.onfinish = () => ghost.remove();
       if (nu) nu.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
-    if (key !== shownKey) { shownKey = key; afterSwap(); if (KF.pkPass) KF.pkPass(S); }
+    if (key !== shownKey) { shownKey = key; afterSwap(); if (KF.pkPass) KF.pkPass(S); phaseSfx(S); }
     KF.morph(overlay, (S.paused || ui.menu) ? `<div data-key="menu">${H.menu(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
     const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
@@ -67,6 +67,12 @@
   }
 
   // Μετά από αλλαγή οθόνης: οι πόντοι «μετράνε» προς τα πάνω (στοιχεία με data-static και data-to)
+  // ήχοι που ανήκουν σε συγκεκριμένες φάσεις των νέων τραπεζιών
+  function phaseSfx(S) {
+    const ph = S.phase;
+    if (ph === 'pt_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.caught ? 'wrong' : 'stamp'), 2500); }
+    else if (ph === 'pt_doubt') play('sting');
+  }
   function afterSwap() {
     if (REDUCED) return;
     screen.querySelectorAll('.kf-count').forEach((el) => {
@@ -174,6 +180,8 @@
     else if (e.type === 'plate') play('smash');
     else if (e.type === 'draw') KF.drawFx(e);
     else if (e.type === 'skipvote') play('tink');
+    else if (e.type === 'ptspin') { play('whoosh'); play('rattle', 0.1); }
+    else if (e.type === 'ptdoubt') play('buzzer');
     else if (e.type === 'aud') audFloat(e.e);
     else if (e.type === 'audjoin') play('tink');
     else if (e.type === 'skipgo') { play('whoosh'); play('boing', 0.1); }
@@ -281,14 +289,14 @@
       return;
     }
     if (ev.key === 'Escape') { ev.preventDefault(); return openMenu(); }
-    if (S.phase === 'tables' && ['1', '2', '3', '4', '5', '6'].includes(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
+    if (S.phase === 'tables' && /^[1-9]$/.test(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
     if (S.phase === 'title') {
       if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); return act('side', ev.key === 'ArrowLeft' ? 'day' : 'night'); }
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); return act('enter'); }
     }
     if (S.phase === 'tables') {
       const nT = KF.TABLES.length; const cur = ui.tsel || 0;
-      const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[ev.key];
+      const mc = KF.menuCols || 3; const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -mc, ArrowDown: mc }[ev.key];
       if (mv !== undefined) { ev.preventDefault(); const nx = cur + mv; if (nx >= 0 && nx < nT) { ui.tsel = nx; play('pop'); render(); } return; }
       if (ev.key === 'Enter') { ev.preventDefault(); return act('table', KF.TABLES[cur].k); }
     }

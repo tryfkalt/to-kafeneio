@@ -67,6 +67,10 @@ async function bot(i) {
       else if (S.phase === 'pn_ord_in' && d.alive && !d.failed && d.prog < d.lvl) { done.add(key); (async () => { for (let k = d.prog; k < d.lvl; k++) { await new Promise((r) => setTimeout(r, 500 + Math.random() * 400)); const r = await act({ type: 'ptap', i: Math.floor(Math.random() * 4) }); if (!r.right) break; } })(); }
       else if (S.phase === 'pn_plate_go' && !d.early && d.ms === null && !d.spectator) go({ type: 'pplate' }, 220 + Math.random() * 400);
       else if (S.phase === 'pn_rope' && !d.spectator) { done.add(key); let k = 0; const t = setInterval(() => { if (++k > 55) return clearInterval(t); act({ type: 'prope', n: 1 + Math.floor(Math.random() * 3) }); }, 270); }
+      // --- Πάρ' τα Όλα ---
+      else if (S.phase === 'pt_spin' && d.mine && !d.spectator) go({ type: 'pspin' }, 1500 + Math.random() * 2500);
+      else if (S.phase === 'pt_claim' && d.mine && !d.claim && d.faces) go({ type: 'pclaim', v: Math.random() < 0.4 ? pick(d.faces) : d.face }, 2000 + Math.random() * 3000);
+      else if (S.phase === 'pt_doubt' && !d.mine && !d.doubted && !d.spectator && Math.random() < 0.35) go({ type: 'pdoubt' }, 600 + Math.random() * 2500);
       else if (S.phase === 'tr_sil' && d.hats && !d.mine && !d.acted) { const c = think(S); go(c === null ? { type: 'tpass' } : { type: 'tdecl', c }, 2500 + Math.random() * 6000); }
     }
   }

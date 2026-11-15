@@ -148,6 +148,7 @@
     if (/^fl_/.test(S.phase)) return flitzani(S, ui);
     if (/^px_/.test(S.phase)) return proxenio(S, ui);
     if (/^pn_/.test(S.phase)) return panigyri(S, ui);
+    if (M.tableView3) return M.tableView3(S, ui);
     return null;
   };
 })(window);

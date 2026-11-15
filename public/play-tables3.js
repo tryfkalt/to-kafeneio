@@ -1,0 +1,61 @@
+// Οθόνες κινητού: Πάρ' τα Όλα.
+(function (g) {
+  'use strict';
+  const KF = g.KF, E = KF.E, M = KF.M;
+  const { hot, av, top, root, body, lbl, chipRow, beads, spacer } = KF.MX;
+  const { err, note, big } = KF.PX;
+  const INK = '#1E130C', CREAM = '#F7F3EA';
+  const nm = (p) => E(p ? p.name : '—');
+  const shell = (S, key, type, inner, clock) => root(key + ':' + S.seq, `${top(S)}${body(`${chipRow(S, type, clock === false ? '' : undefined)}${clock === false ? '' : beads(S)}${inner}`, '16px 16px 24px', 'gap: 12px')}`, { hot: hot(S) });
+  const idle = (S, ui, icon, title, text) => M.idle(S, ui, { icon, title, sub: text });
+
+  // =====================================================================
+  // ΠΑΡ' ΤΑ ΟΛΑ
+  // =====================================================================
+  const F = (k) => KF.PTF[k] || KF.PTF.none;
+  const myStack = (d) => `<div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 8px 14px; border-radius: 18px; background: rgba(247,243,234,.12); font-weight: 900; font-size: 20px">${KF.kour(30)} Έχεις ${d.me || 0} · στο ταψί ${d.pot || 0}</div>`;
+  function partaola(S, ui) {
+    const d = S.p || {}; const pm = KF.byId(S); const ic = 'partaola'; const sp = pm[d.spinner];
+    if (d.spectator && S.phase !== 'pt_how') return idle(S, ui, ic, 'Πάρ’ τα Όλα', 'Μπήκες στη μέση. Δες την οθόνη, παίζεις στο επόμενο!');
+    switch (S.phase) {
+      case 'pt_how': return idle(S, ui, ic, 'Πάρ’ τα Όλα', `Η οθόνη εξηγεί πώς παίζεται. Ξεκινάς με ${d.start || 10} κουραμπιέδες.`);
+      case 'pt_spin':
+        if (!d.mine) return idle(S, ui, ic, `Γυρίζει ${KF.ton ? '' : ''}${nm(sp)}`, `Έχεις ${d.me || 0} κουραμπιέδες. Ετοιμάσου: μόλις πει τι έπεσε, μπορείς να πατήσεις «Ψέματα!».`);
+        return shell(S, 'pspin', ic, `${big('Σειρά σου!', 34)}${note(S, 'Γύρνα τη σβούρα. Το αποτέλεσμα θα το δεις μόνο εσύ.')}${myStack(d)}${err(ui)}${spacer}
+          <button data-act="pspin" style="flex: none; width: 260px; height: 260px; align-self: center; border-radius: 50%; border: 6px solid ${INK}; background: #F5C04A; color: ${INK}; font-family: inherit; font-weight: 900; font-size: 30px; line-height: 1.1; box-shadow: 0 10px 0 ${INK}; cursor: pointer; touch-action: manipulation">🌀<br>Γύρνα τη<br>σβούρα!</button>${spacer}`);
+      case 'pt_claim': {
+        if (!d.mine) return idle(S, ui, ic, `${nm(sp)} κοιτάει κρυφά…`, 'Σε λίγο θα πει τι έπεσε. Αν δεν τον/την πιστεύεις, πάτα «Ψέματα!».');
+        if (d.claim) return idle(S, ui, ic, `Είπες: «${F(d.claim)[1]}»`, 'Πόκερ φέις. Ας δούμε αν θα σε πιστέψουν…');
+        const real = F(d.face);
+        return shell(S, 'pclaim', ic, `<div style="flex: none; border-radius: 22px; border: 4px solid ${INK}; background: ${real[2]}; color: ${CREAM}; padding: 12px 16px; display: flex; align-items: center; gap: 12px">
+            <span style="font-size: 44px">${real[3]}</span><span style="display: flex; flex-direction: column"><span style="font-weight: 800; font-size: 14px; letter-spacing: 2px">ΕΠΕΣΕ (ΜΟΝΟ ΕΣΥ ΤΟ ΞΕΡΕΙΣ)</span><span style="font-weight: 900; font-size: 26px; line-height: 1.05">${E(real[1])}</span></span></div>
+          ${lbl('ΤΙ ΘΑ ΠΕΙΣ; ΑΛΗΘΕΙΑ Η ΜΠΛΟΦΑ', '#F5C04A')}
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none">${(d.faces || KF.PTORDER).map((k) => { const f = F(k); const truth = k === d.face;
+            return `<button data-act="pclaim" data-v="${k}" style="min-height: 64px; padding: 6px 8px; border-radius: 16px; border: ${truth ? '4px solid #F5C04A' : `3px solid ${INK}`}; background: ${f[2]}; color: ${CREAM}; font-family: inherit; font-weight: 900; font-size: 16px; line-height: 1.1; cursor: pointer; touch-action: manipulation">${f[3]} ${E(f[1])}${truth ? '<br><span style="font-size: 12px; letter-spacing: 1px">✓ ΑΛΗΘΕΙΑ</span>' : ''}</button>`; }).join('')}</div>
+          ${myStack(d)}${err(ui)}`);
+      }
+      case 'pt_doubt': {
+        const f = F(d.claim);
+        if (d.mine) return idle(S, ui, ic, `Είπες: «${f[1]}»`, 'Κράτα σοβαρό πρόσωπο. Οι άλλοι αποφασίζουν αν σε πιστεύουν.');
+        if (d.doubted) return idle(S, ui, ic, 'Είπες «Ψέματα!»', 'Ας δούμε αν είχες δίκιο…');
+        return shell(S, 'pdoubt', ic, `<div style="flex: none; border-radius: 22px; border: 4px solid ${INK}; background: ${f[2]}; color: ${CREAM}; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 800; font-size: 14px; letter-spacing: 2px">${nm(sp).toLocaleUpperCase('el')} ΛΕΕΙ:</span><span style="font-weight: 900; font-size: 30px; line-height: 1.05">«${E(f[1])}»</span></div>
+          ${note(S, 'Αν πατήσεις και λέει ψέματα, σου δίνει 2. Αν λέει αλήθεια, του/της δίνεις εσύ 2.')}${spacer}
+          <button data-act="pdoubt" style="flex: none; width: 100%; height: 220px; border-radius: 34px; border: 6px solid ${INK}; background: #B8322A; color: ${CREAM}; font-family: inherit; font-weight: 900; font-size: 54px; box-shadow: 0 10px 0 ${INK}; cursor: pointer; touch-action: manipulation">🫵 ΨΕΜΑΤΑ!</button>
+          ${spacer}${myStack(d)}${err(ui)}`);
+      }
+      case 'pt_reveal': {
+        const r = d.res || {}; const n = d.delta || 0;
+        const t = d.mine ? (r.caught ? 'Σε έπιασαν!' : r.lie ? 'Η μπλόφα πέρασε!' : r.doubt && r.doubt.length ? 'Σε αμφισβήτησαν άδικα!' : 'Είπες αλήθεια') : n > 0 ? 'Κέρδισες!' : n < 0 ? 'Έχασες' : r.lie ? (r.caught ? 'Τον/την έπιασαν!' : 'Ήταν μπλόφα!') : 'Έλεγε αλήθεια';
+        return M.result(S, { good: n > 0 || (d.mine && r.lie && !r.caught), icon: ic, title: t, sub: `Έπεσε «${F(d.face)[1].replace(/!$/, '')}». Έχεις τώρα ${d.me || 0} κουραμπιέδες.`, delta: n * 100 });
+      }
+      case 'pt_table': return idle(S, ui, ic, `${d.place || '—'}η θέση`, `Έχεις ${d.me || 0} κουραμπιέδες (${(d.me || 0) * 100} πόντοι).`);
+    }
+    return null;
+  }
+
+  M.tableView3 = (S, ui) => {
+    if (/^pt_/.test(S.phase)) return partaola(S, ui);
+    return null;
+  };
+})(window);

@@ -255,6 +255,13 @@ const TB2 = require('./tables2.js')({
 });
 Object.assign(MG, TB2.MG); Object.assign(MGP, TB2.MGP); Object.assign(DUR, TB2.DUR); Object.assign(TCAT, TB2.TCAT);
 Object.assign(TBX.INFO, TB2.INFO); TBX.HOLD.push(...TB2.HOLD);
+// Γιορτινά και νέα τραπέζια: Πάρ' τα Όλα …
+const TB3 = require('./tables3.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText,
+  finalPhase: () => finalPhase(), broadcast: () => broadcast()
+});
+Object.assign(MG, TB3.MG); Object.assign(MGP, TB3.MGP); Object.assign(DUR, TB3.DUR); Object.assign(TCAT, TB3.TCAT);
+Object.assign(TBX.INFO, TB3.INFO); TBX.HOLD.push(...TB3.HOLD);
 const TABLES = Object.keys(TBX.INFO);
 const tableNow = () => (TABLES.includes(G.settings.table) ? G.settings.table : 'vradia');
 const minNow = () => TBX.INFO[tableNow()].min;
