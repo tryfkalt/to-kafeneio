@@ -132,8 +132,8 @@
           <span class="ic" style="position: absolute; right: 22px; bottom: 16px; filter: drop-shadow(0 0 8px ${c}) drop-shadow(0 0 20px ${c})">${KF.ticon(t.k, Math.round(z.icon * 0.9), c, 'none', 'none')}</span>
           <span style="font-family: ${COND}; font-weight: 900; font-size: ${Math.round(z.num * 0.83)}px; letter-spacing: 4px; color: ${c}; text-shadow: 0 0 10px ${c}">${String(i + 1).padStart(2, "0")}</span>
           <span style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: ${z.name}px; line-height: 1.02; color: #FFFFFF">${E(t.name)}</span>
-          <span style="font-weight: 600; font-size: ${z.tag - 1}px; color: #CFC5DE; max-width: ${Math.round(cw * 0.62)}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
-          <span style="margin-top: auto; font-weight: 800; font-size: ${z.chip - 2}px; letter-spacing: 2px; color: ${few ? T.ncor : c}">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+          <span style="font-weight: 600; font-size: ${z.tag - 1}px; color: #CFC5DE; max-width: ${Math.round(cw * (cw < 340 ? 0.86 : 0.62))}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
+          <span style="margin-top: auto; font-weight: 800; font-size: ${z.chip - 2}px; letter-spacing: 2px; color: ${few ? T.ncor : c}">${cw < 340 ? '👥 ' + t.who.replace(' ΠΑΙΚΤΕΣ', '') : t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
           <span class="go" style="position: absolute; right: 22px; top: 22px; border: 2px solid ${c}; border-radius: 14px; padding: 6px 14px; font-weight: 900; font-size: 20px; color: #FFFFFF; box-shadow: 0 0 12px ${c}">Enter: παίζουμε</span></button>`;
       }
       const [bg, fg] = TCOL[t.k] || [T.mus, T.navy];
@@ -141,8 +141,8 @@
         <span class="ic" style="position: absolute; right: 18px; bottom: 12px">${KF.ticon(t.k, z.icon, T.navy, T.cream, bg === T.mus ? T.tom : T.mus)}</span>
         <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: ${z.num}px; opacity: .7; line-height: 1">${i + 1}</span>
         <span style="font-family: ${SERIF}; font-weight: 900; font-size: ${z.name}px; line-height: 1">${E(t.name)}</span>
-        <span style="font-weight: 600; font-size: ${z.tag}px; line-height: 1.2; max-width: ${Math.round(cw * 0.62)}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
-        <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 5px 14px; font-weight: 800; font-size: ${z.chip}px; letter-spacing: 2px">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+        <span style="font-weight: 600; font-size: ${z.tag}px; line-height: 1.2; max-width: ${Math.round(cw * (cw < 340 ? 0.86 : 0.62))}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
+        <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 5px 14px; font-weight: 800; font-size: ${z.chip}px; letter-spacing: 2px">${cw < 340 ? '👥 ' + t.who.replace(' ΠΑΙΚΤΕΣ', '') : t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
         <span class="go" style="position: absolute; right: 24px; top: 24px; background: ${T.navy}; color: ${T.cream}; border-radius: 16px; padding: 8px 16px; font-weight: 900; font-size: 22px">Enter: παίζουμε</span></button>`;
     }).join('');
     const title = nt
