@@ -859,6 +859,7 @@ function hostAction(b) {
   const a = b.action;
   if (a === 'setup') setPhase('setup', 0);
   else if (a === 'tables') setPhase('tables', 0);
+  else if (a === 'title') setPhase('title', 0);
   else if (a === 'table') {
     if (!TABLES.includes(b.table)) return [400, { error: 'Άγνωστο τραπέζι.' }];
     if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'not now' }];

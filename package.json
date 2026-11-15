@@ -1,6 +1,6 @@
 {
   "name": "to-kafeneio",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Το Καφενείο: το τηλεπαιχνίδι της παρέας (TV + κινητά)",
   "main": "server.js",
   "scripts": { "start": "node server.js" },

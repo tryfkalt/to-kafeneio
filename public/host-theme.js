@@ -1,0 +1,153 @@
+// Νέα εμφάνιση στην τηλεόραση: εισαγωγή (Καφενείο ή Σκυλάδικο), μενού τραπεζιών, ο Παντελής που «περνάει».
+(function (g) {
+  'use strict';
+  const KF = g.KF, C = g.KF_C, E = KF.E, H = KF.H, T = KF.TH;
+  const SERIF = "'Noto Serif Display', serif", COND = "'Fira Sans Extra Condensed', sans-serif";
+  const night = (S) => S.mode === 'hot';
+  const glow = KF.glow;
+
+  // ---------- ατάκες του Παντελή (πρόχειρες) ----------
+  KF.PK = {
+    day: {
+      menu: ['Διάλεξε τραπέζι, μπρε. Δεν έχω όλη μέρα!', 'Κάθε τραπέζι, άλλο παιχνίδι. Άντε!', 'Κάτσε όπου θες, όλα δικά σου είναι.'],
+      intro: ['Καλώς τον! Βαρύ γλυκό ή μέτριο;'],
+      react: ['Μυαλό ξουράφι, σαν του παππού σου!', 'Άντε, γιατί θα κρυώσει ο καφές!', 'Ωρέ τι γλέντι είναι αυτό!', 'Μπρε, τι λέτε εκεί πέρα;', 'Έτσι μπράβο, λεβέντες!', 'Σιγά, θα ξυπνήσετε τη γειτονιά!'],
+      scores: ['Ο πρώτος κερνάει καφέ, έτσι πάει εδώ.', 'Ο τελευταίος πλένει τα φλιτζάνια!', 'Άντε, ακόμα δεν τελειώσαμε.'],
+      final: ['Μπράβο, λεβέντη μου! Σαν τον θείο μου τον Μήτσο.']
+    },
+    night: {
+      menu: ['Γρήγορα, η μπύρα ζεσταίνεται.', 'Διαλέξτε, νεολαία. Ο θείος περιμένει.'],
+      intro: ['Έλα, μπες. Η πρώτη γύρα πάει πάνω μου.'],
+      react: ['Διάβασες ή απλώς είσαι νηφάλιος;', 'Άλλο ένα σφηνάκι και θα το βρεις.', 'Ωχ, αυτό δεν θα το πω στη μάνα σου.', 'Κάποιος εδώ μέσα κλέβει. Κι όχι μόνο στα χαρτιά.', 'Άντε ρε, ζωντανέψτε λίγο!', 'Μη μου κοκκινίζετε, μεγάλοι άνθρωποι είστε.'],
+      scores: ['Τα ποτά τα πληρώνει ο τελευταίος.', 'Ο πρώτος να κεράσει γύρα. Κανόνας του μαγαζιού.'],
+      final: ['Μπράβο ρε! Τα ποτά τα πληρώνει ο τελευταίος.']
+    }
+  };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  KF.pkLine = (S, kind) => pick(KF.PK[night(S) ? 'night' : 'day'][kind] || KF.PK.day.react);
+
+  const bubble = (S, text, w, size) => night(S)
+    ? `<div class="th-bub" style="max-width: ${w}px; background: ${T.ncard}; color: ${T.ntxt}; border: 3px solid ${T.npink}; border-radius: 30px 30px 6px 30px; padding: 16px 24px; font-weight: 700; font-size: ${size || 28}px; line-height: 1.25; box-shadow: ${glow(T.npink, 0.5)}">${E(text)}</div>`
+    : `<div class="th-bub" style="max-width: ${w}px; background: ${T.cream}; color: ${T.navy}; border-radius: 30px 30px 6px 30px; padding: 18px 26px; font-weight: 700; font-size: ${size || 28}px; line-height: 1.25; box-shadow: 0 10px 20px rgba(0,0,0,.22)">${E(text)}</div>`;
+  KF.thBubble = bubble;
+
+  // ---------- εισαγωγή ----------
+  function marquee(w, h) {
+    let bulbs = '';
+    const n = 30, L = 2 * (w - 68) + 2 * (h - 68);
+    for (let i = 0; i < n; i++) {
+      const t = i / n * L; let x, y;
+      if (t < w - 68) { x = 34 + t; y = 22; } else if (t < w - 68 + h - 68) { x = w - 22; y = 34 + t - (w - 68); } else if (t < 2 * (w - 68) + h - 68) { x = w - 34 - (t - (w - 68) - (h - 68)); y = h - 22; } else { x = 22; y = h - 34 - (t - 2 * (w - 68) - (h - 68)); }
+      bulbs += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="9" fill="#FFF4C8"${i % 2 ? ' class="th-tw"' : ''} style="animation-delay: ${((i % 4) * 0.3).toFixed(1)}s"/>`;
+    }
+    let lines = ''; for (let y = 80; y < h - 50; y += 40) lines += `<path d="M50 ${y} H${w - 50}"/>`;
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="position: absolute; left: 0; top: 0; filter: drop-shadow(0 18px 22px rgba(0,0,0,.3))"><rect x="0" y="0" width="${w}" height="${h}" rx="38" fill="${T.mus}"/><rect x="44" y="44" width="${w - 88}" height="${h - 88}" rx="18" fill="${T.navy}"/><g fill="none" stroke="#24375E" stroke-width="3">${lines}</g>${bulbs}</svg>`;
+  }
+  function tableScene() {
+    const pips = (cx, cy, pts) => pts.map(([dx, dy]) => `<circle cx="${cx + dx}" cy="${cy + dy}" r="5" fill="${T.navy}"/>`).join('');
+    return `<svg width="700" height="330" viewBox="0 0 700 330" aria-hidden="true"><rect x="330" y="150" width="40" height="190" fill="${T.navy}"/><ellipse cx="350" cy="320" rx="110" ry="16" fill="${T.navy}"/><ellipse cx="350" cy="150" rx="330" ry="56" fill="#E9E3D8"/><ellipse cx="350" cy="140" rx="330" ry="56" fill="#F7F3EC"/><path d="M110 130 Q200 150 260 120 M420 160 Q500 130 600 150" stroke="#D9D1C2" stroke-width="3" fill="none"/><ellipse cx="230" cy="120" rx="70" ry="14" fill="#FFFFFF" stroke="${T.navy}" stroke-width="5"/><path d="M182 60 H278 L268 112 Q230 126 192 112 Z" fill="#FFFFFF" stroke="${T.navy}" stroke-width="5" stroke-linejoin="round"/><path d="M190 76 H270" stroke="${T.aeg}" stroke-width="7"/><ellipse cx="230" cy="62" rx="46" ry="9" fill="#6B3E22" stroke="${T.navy}" stroke-width="4"/><path d="M278 72 Q304 72 300 90 Q296 104 272 102" fill="none" stroke="${T.navy}" stroke-width="5"/><g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".9" class="th-steam"><path d="M214 46 Q206 30 216 16"/><path d="M238 46 Q230 28 240 12"/></g><g transform="rotate(-10 420 96)"><rect x="390" y="66" width="62" height="62" rx="12" fill="#FFFFFF" stroke="${T.navy}" stroke-width="5"/>${pips(390, 66, [[16, 16], [46, 16], [31, 31], [16, 46], [46, 46]])}</g><g transform="rotate(14 500 104)"><rect x="472" y="76" width="56" height="56" rx="11" fill="#FFFFFF" stroke="${T.navy}" stroke-width="5"/>${pips(472, 76, [[14, 14], [28, 28], [42, 42]])}</g></svg>`;
+  }
+  function barScene() {
+    const b = (x, h, c) => `<path d="M${x} 150 V${150 - h + 40} Q${x} ${150 - h + 20} ${x + 12} ${150 - h + 10} V${150 - h - 30} H${x + 24} V${150 - h + 10} Q${x + 36} ${150 - h + 20} ${x + 36} ${150 - h + 40} V150 Z" fill="#1A1028" stroke="${c}" stroke-width="3.5"/>`;
+    return `<svg width="760" height="330" viewBox="0 0 760 330" aria-hidden="true" style="filter: drop-shadow(0 0 6px ${T.npink})"><path d="M60 150 H700" stroke="${T.nvio}" stroke-width="3"/>${b(120, 110, T.ncyan)}${b(180, 140, T.nlime)}${b(240, 100, T.namb)}${b(520, 130, T.ncyan)}${b(580, 96, T.nvio)}<path d="M300 150 L340 108 H380 L420 150" fill="none" stroke="${T.namb}" stroke-width="3.5"/><rect x="20" y="190" width="720" height="140" rx="10" fill="#1E1430"/><path d="M20 192 H740" stroke="${T.npink}" stroke-width="5"/><path d="M330 150 L350 178 V188 M370 150 L350 178" fill="none" stroke="${T.ncyan}" stroke-width="3.5"/><path d="M332 188 H368" stroke="${T.ncyan}" stroke-width="3.5"/><path d="M440 120 H480 L474 188 H446 Z" fill="none" stroke="${T.namb}" stroke-width="3.5"/><path d="M444 140 H476" stroke="${T.namb}" stroke-width="3"/></svg>`;
+  }
+  const bouzouki = (c) => `<svg width="150" height="150" viewBox="0 0 100 100" aria-hidden="true" style="filter: drop-shadow(0 0 6px ${c}) drop-shadow(0 0 18px ${c})"><ellipse cx="38" cy="64" rx="24" ry="28" fill="none" stroke="${c}" stroke-width="4"/><circle cx="38" cy="60" r="7" fill="none" stroke="${c}" stroke-width="3"/><path d="M52 44 L88 10 M84 6 L94 14" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M30 84 L58 50" stroke="${c}" stroke-width="2"/></svg>`;
+
+  H.title = (S, ui) => {
+    if (!ui.side) ui.side = night(S) ? 'night' : 'day';
+    const d = ui.side === 'day';
+    const pkD = C.Panteli({ mode: 'normal', size: 230 }), pkN = C.Panteli({ mode: 'hot', size: 230 });
+    return `<div data-key="title" class="th-intro" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; font-family: 'Commissioner', sans-serif; background: #0B0712">
+  <button type="button" data-act="side" data-v="day" aria-pressed="${d}" class="th-half th-day ${d ? 'on' : 'off'}" style="color: ${T.navy}">
+    <div style="position: absolute; left: 0; top: 0">${KF.awning(1920, 96, 110, 24)}</div>
+    <div class="th-sign" style="position: absolute; left: 50%; top: 190px; width: 680px; height: 330px">
+      <div class="th-swing" style="position: absolute; inset: 0">
+        <div style="position: absolute; left: 140px; top: -70px; width: 6px; height: 74px; background: ${T.navy}"></div><div style="position: absolute; right: 140px; top: -70px; width: 6px; height: 74px; background: ${T.navy}"></div>
+        ${marquee(680, 330)}
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+          <span style="font-weight: 800; font-size: 24px; letter-spacing: 8px; color: ${T.mus}">ΑΠΟ ΤΟ 1978</span>
+          <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 100px; line-height: 1.05; white-space: nowrap; color: ${T.cream}">Το Καφενείο</span>
+          <span style="font-weight: 700; font-size: 24px; letter-spacing: 3px; color: #BFD0EA">ΤΟΥ ΚΥΡ-ΠΑΝΤΕΛΗ</span></div></div></div>
+    <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); background: ${T.cream}; border-radius: 30px; padding: 10px 26px; font-weight: 800; font-size: 26px; letter-spacing: 3px; white-space: nowrap">ΜΕΡΑ · ΚΑΝΟΝΙΚΟ</span>
+    <div style="position: absolute; left: 50%; top: 760px; margin-left: -470px">${tableScene()}</div>
+    <div class="th-who" style="position: absolute; left: 50%; top: 610px; margin-left: 290px">${pkD}</div>
+    <div class="th-who" style="position: absolute; left: 50%; top: 640px; margin-left: -60px">${bubble(S, KF.PK.day.intro[0], 330, 28)}</div>
+  </button>
+  <button type="button" data-act="side" data-v="night" aria-pressed="${!d}" class="th-half th-night ${d ? 'off' : 'on'}" style="color: ${T.ntxt}; border-left: 8px solid #0B0712">
+    <div style="position: absolute; left: 0; top: 0">${KF.lights(1920, 26, 18, 40)}</div>
+    <div class="th-sign" style="position: absolute; left: 50%; top: 200px; width: 740px; height: 300px">
+      <div style="position: absolute; inset: 0; border-radius: 40px; border: 5px solid ${T.ncyan}; box-shadow: ${glow(T.ncyan, 0.8)}, inset 0 0 26px rgba(63,216,240,.35); background: rgba(21,13,32,.6)"></div>
+      <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+        <div style="display: flex; align-items: center; gap: 10px">${bouzouki(T.namb).replace('width="150" height="150"', 'width="120" height="120"')}<span class="th-flick" style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: 84px; line-height: 1.1; white-space: nowrap; color: #FFE3F1; text-shadow: ${glow(T.npink)}">${KF.CLUB}</span></div>
+        <span style="font-weight: 800; font-size: 24px; letter-spacing: 8px; color: #DFFBFF; text-shadow: ${glow(T.ncyan, 0.5)}">ΑΝΟΙΧΤΑ ΩΣ ΤΟ ΠΡΩΙ</span></div></div>
+    <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); border: 3px solid ${T.npink}; border-radius: 30px; padding: 8px 24px; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FFD3EA; box-shadow: ${glow(T.npink, 0.45)}; white-space: nowrap">ΝΥΧΤΑ · ΚΑΥΤΟ 18+</span>
+    <div style="position: absolute; left: 50%; top: 750px; margin-left: -520px">${barScene()}</div>
+    <div class="th-who" style="position: absolute; left: 50%; top: 600px; margin-left: 280px">${pkN}</div>
+    <div class="th-who" style="position: absolute; left: 50%; top: 630px; margin-left: -80px">${bubble({ mode: 'hot' }, KF.PK.night.intro[0], 340, 26)}</div>
+  </button>
+  <div class="th-keys" style="position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); display: flex; align-items: center; gap: 22px; padding: 16px 30px; border-radius: 26px; background: rgba(14,10,24,.86); color: #FFF3DC; font-weight: 800; font-size: 28px; white-space: nowrap; box-shadow: 0 14px 30px rgba(0,0,0,.4)">
+    <span>Πού πάμε απόψε;</span><kbd>←</kbd><span>Καφενείο</span><span style="color: #8A7FA0">·</span><span>${KF.CLUB}</span><kbd>→</kbd><span style="color: #8A7FA0">·</span><kbd>Enter</kbd><span>μπαίνουμε</span>
+    <button type="button" data-act="enter" class="th-go" style="margin-left: 8px">Μπαίνουμε</button></div>
+</div>`;
+  };
+
+  // ---------- μενού τραπεζιών ----------
+  const TCOL = { vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
+  H.tables = (S, ui) => {
+    const nt = night(S); const n = S.players.length; const sel = Math.max(0, Math.min(KF.TABLES.length - 1, ui.tsel || 0));
+    if (!ui.menuLine || ui.menuLineMode !== S.mode) { ui.menuLine = KF.pkLine(S, 'menu'); ui.menuLineMode = S.mode; }
+    const cards = KF.TABLES.map((t, i) => {
+      const few = n && n < t.min;
+      if (nt) {
+        const c = KF.NEON[i % KF.NEON.length];
+        return `<button type="button" data-act="table" data-v="${t.k}" class="th-tn${i === sel ? ' sel' : ''}" style="--c: ${c}; position: relative; height: 330px; border-radius: 30px; border: 3px solid ${c}; background: rgba(30,20,48,.9); color: ${T.ntxt}; padding: 28px 32px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 0 10px ${c}, 0 0 30px ${c}55, inset 0 0 18px ${c}33; display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+          <span class="ic" style="position: absolute; right: 22px; bottom: 16px; filter: drop-shadow(0 0 8px ${c}) drop-shadow(0 0 20px ${c})">${KF.ticon(t.k, 170, c, 'none', 'none')}</span>
+          <span style="font-family: ${COND}; font-weight: 900; font-size: 30px; letter-spacing: 4px; color: ${c}; text-shadow: 0 0 10px ${c}">0${i + 1}</span>
+          <span style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: 54px; line-height: 1.02; color: #FFFFFF">${E(t.name)}</span>
+          <span style="font-weight: 600; font-size: 24px; color: #CFC5DE; max-width: 300px">${E(t.tag)}</span>
+          <span style="margin-top: auto; font-weight: 800; font-size: 20px; letter-spacing: 3px; color: ${few ? T.ncor : c}">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+          <span class="go" style="position: absolute; right: 22px; top: 22px; border: 2px solid ${c}; border-radius: 14px; padding: 6px 14px; font-weight: 900; font-size: 20px; color: #FFFFFF; box-shadow: 0 0 12px ${c}">Enter: παίζουμε</span></button>`;
+      }
+      const [bg, fg] = TCOL[t.k] || [T.mus, T.navy];
+      return `<button type="button" data-act="table" data-v="${t.k}" class="th-tc${i === sel ? ' sel' : ''}" style="position: relative; height: 340px; border: none; border-radius: 32px; background: ${bg}; color: ${fg}; padding: 30px 34px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 18px 30px rgba(5,40,38,.35); display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+        <span class="ic" style="position: absolute; right: 18px; bottom: 12px">${KF.ticon(t.k, 190, T.navy, T.cream, bg === T.mus ? T.tom : T.mus)}</span>
+        <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 36px; opacity: .7; line-height: 1">${i + 1}</span>
+        <span style="font-family: ${SERIF}; font-weight: 900; font-size: 54px; line-height: 1">${E(t.name)}</span>
+        <span style="font-weight: 600; font-size: 25px; line-height: 1.2; max-width: 300px">${E(t.tag)}</span>
+        <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 6px 18px; font-weight: 800; font-size: 22px; letter-spacing: 2px">${t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+        <span class="go" style="position: absolute; right: 24px; top: 24px; background: ${T.navy}; color: ${T.cream}; border-radius: 16px; padding: 8px 16px; font-weight: 900; font-size: 22px">Enter: παίζουμε</span></button>`;
+    }).join('');
+    const title = nt
+      ? `<h1 class="th-flick" style="position: absolute; left: 80px; top: 120px; margin: 0; font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: 86px; line-height: 1.05; color: #FFF1D6; text-shadow: ${glow(T.namb)}">Σε ποιο τραπέζι;</h1>`
+      : `<h1 style="position: absolute; left: 80px; top: 120px; margin: 0; font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: 92px; line-height: 1; color: ${T.cream}; text-shadow: 0 6px 0 rgba(10,50,48,.45)">Σε ποιο τραπέζι;</h1>`;
+    return `<div data-key="tables:${S.mode}" style="width: 1920px; height: 1080px; position: relative; overflow: hidden; font-family: 'Commissioner', sans-serif; color: ${nt ? T.ntxt : T.navy}">
+  <div style="position: absolute; inset: 0">${C.Backdrop({ mode: S.mode })}</div>
+  ${title}
+  <span style="position: absolute; left: 82px; top: 228px; font-weight: 700; font-size: 26px; color: ${nt ? T.nmute : T.cream}; ${nt ? '' : 'text-shadow: 0 2px 4px rgba(10,50,48,.5)'}">${n ? `Στο τραπέζι κάθονται ${n}.` : 'Οι φίλοι μπαίνουν από το κινητό στην επόμενη οθόνη.'}</span>
+  <div class="${nt ? 'th-grid-n' : 'th-grid-d'}" style="position: absolute; left: 80px; top: 300px; width: 1500px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px">${cards}</div>
+  <div style="position: absolute; left: 1630px; top: 560px">${C.Panteli({ mode: S.mode, size: 230 })}</div>
+  <div class="th-pop" style="position: absolute; left: 1590px; top: 330px">${bubble(S, ui.menuLine, 270, 24)}</div>
+  <div style="position: absolute; right: 80px; top: 226px; display: flex; gap: 14px; align-items: center; font-weight: 800; font-size: 22px; color: ${nt ? T.nmute : T.cream}"><kbd>← ↑ ↓ →</kbd><span>διαλέγεις</span><kbd>Enter</kbd><span>παίζουμε</span><kbd>Esc</kbd><span>πίσω στην είσοδο</span></div>
+</div>`;
+  };
+
+  // ---------- ο Παντελής «περνάει» ----------
+  // Μετά από αποκαλύψεις και πίνακες, πού και πού, μπαίνει από δεξιά, λέει μια ατάκα και φεύγει.
+  const REACT = /(_reveal|_result|_unmask|_a$|_show|_explain|_swiped|_medals|_chem|_out|_dawn)$|^(scores|final)$/;
+  let lastPk = 0, pkEl = null;
+  KF.pkPass = (S) => {
+    if (!S || !REACT.test(S.phase)) return;
+    const scr = document.getElementById('screen');
+    if (scr && scr.querySelector('[aria-label*="Παντελής"]')) return;
+    const now = Date.now(); const big = S.phase === 'scores' || S.phase === 'final';
+    if (!big && (now - lastPk < 40000 || Math.random() > 0.45)) return;
+    if (now - lastPk < 12000) return;
+    lastPk = now;
+    const stage = document.getElementById('stage'); if (!stage) return;
+    if (!pkEl) { pkEl = document.createElement('div'); pkEl.id = 'pk'; pkEl.style.cssText = 'position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: hidden'; stage.appendChild(pkEl); }
+    const kind = S.phase === 'final' ? 'final' : S.phase === 'scores' ? 'scores' : 'react';
+    pkEl.innerHTML = `<div class="th-in" style="position: absolute; right: -14px; bottom: -60px">${C.Panteli({ mode: S.mode, size: 170 })}</div>
+      <div class="th-say" style="position: absolute; right: 170px; bottom: 210px">${bubble(S, KF.pkLine(S, kind), 280, 23)}</div>`;
+    clearTimeout(KF._pkT); KF._pkT = setTimeout(() => { if (pkEl) pkEl.innerHTML = ''; }, 7200);
+  };
+})(window);

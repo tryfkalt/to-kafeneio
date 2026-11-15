@@ -34,6 +34,7 @@
   let shownKey = null;
   function render() {
     if (!S) return;
+    KF.theme(S);
     const f = screens[S.phase] || H[S.phase] || H.lobby;
     const key = S.phase + ':' + S.seq; const cur = screen.firstElementChild;
     const swap = !REDUCED && shownKey && key !== shownKey && cur && cur.animate;
@@ -46,7 +47,7 @@
       g.onfinish = () => ghost.remove();
       if (nu) nu.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
-    if (key !== shownKey) { shownKey = key; afterSwap(); }
+    if (key !== shownKey) { shownKey = key; afterSwap(); if (KF.pkPass) KF.pkPass(S); }
     KF.morph(overlay, S.paused ? `<div data-key="pause">${H.pause(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
     const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
@@ -216,6 +217,8 @@
     if (a === 'endgame') { if (!window.confirm('Τέλος παιχνιδιού; Οι πόντοι αυτής της βραδιάς χάνονται.')) return; a = 'newgame'; }
     if (a === 'back') { return KF.post('/api/host', { action: S.table && S.table !== 'vradia' ? 'tables' : 'setup' }); }
     if (a === 'next') { play('pop'); return KF.post('/api/host', { action: 'skip' }); }
+    if (a === 'side') { if (ui.side !== extra) { ui.side = extra; play(extra === 'night' ? 'neon' : 'pop'); render(); } return; }
+    if (a === 'enter') { play(ui.side === 'night' ? 'neon' : 'boing'); await KF.post('/api/host', { action: 'settings', mode: ui.side === 'night' ? 'hot' : 'normal' }); return KF.post('/api/host', { action: 'tables' }); }
     if (a === 'table-menu') { return KF.post('/api/host', { action: 'tables' }); }
     if (a === 'table') { play('boing'); return KF.post('/api/host', { action: 'table', table: extra }); }
     if (a === 'kick') { play('whoosh'); return KF.post('/api/host', { action: 'kick', id: extra }); }
@@ -243,6 +246,17 @@
     if (ev.key === 'm' || ev.key === 'M' || ev.key === 'μ' || ev.key === 'Μ') { act('music'); return; }
     if (ev.key === 'Escape' && ui.timeOpen) { ev.preventDefault(); ui.timeOpen = false; return render(); }
     if (S.phase === 'tables' && ['1', '2', '3', '4', '5', '6'].includes(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
+    if (S.phase === 'title') {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); return act('side', ev.key === 'ArrowLeft' ? 'day' : 'night'); }
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); return act('enter'); }
+    }
+    if (S.phase === 'tables') {
+      const nT = KF.TABLES.length; const cur = ui.tsel || 0;
+      const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[ev.key];
+      if (mv !== undefined) { ev.preventDefault(); const nx = cur + mv; if (nx >= 0 && nx < nT) { ui.tsel = nx; play('pop'); render(); } return; }
+      if (ev.key === 'Enter') { ev.preventDefault(); return act('table', KF.TABLES[cur].k); }
+      if (ev.key === 'Escape') { ev.preventDefault(); return KF.post('/api/host', { action: 'title' }); }
+    }
     if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); if (S.phase === 'title') return KF.post('/api/host', { action: 'tables' }); act('pause'); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); act('skip'); }
     else if (ev.key === 'Enter' && S.hold) { ev.preventDefault(); act('next'); }

@@ -103,6 +103,7 @@
 
   function render() {
     KF._hot = !!(S && S.mode === 'hot' && token);
+    if (KF.theme) KF.theme(KF._hot ? S : { mode: 'normal' });
     const html = view();
     const prevKey = app.firstElementChild && app.firstElementChild.getAttribute('data-key');
     KF.morph(app, html);

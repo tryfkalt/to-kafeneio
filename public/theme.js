@@ -1,0 +1,138 @@
+// Νέα εμφάνιση (v1.4): «μέρα» για το Καφενείο (Κανονικό) και «νύχτα» για το Σκυλάδικο (Καυτό).
+// Αλλάζει το ίδιο το «γράψιμο» όλων των οθονών χωρίς να πειράζει την καθεμία χωριστά:
+//  - φόντο: τσιμεντοπλακάκι + τέντα τη μέρα, τούβλο + λαμπιόνια τη νύχτα (όχι ακτίνες)
+//  - όχι μαύρα περιγράμματα και σκληρές σκιές: μαλακές σκιές, χρώμα αντί για γραμμή
+//  - πιο ζωηρή παλέτα, ο Παντελής μπάρμαν τη νύχτα
+(function (g) {
+  'use strict';
+  const KF = g.KF, C = g.KF_C;
+  if (!KF || !C) return;
+  const NAVY = '#1B2A4A';
+  KF.CLUB = 'Το Σκυλάδικο';
+  KF.CAFE = 'Το Καφενείο';
+  KF.TH = {
+    navy: NAVY, tom: '#E8452C', mus: '#F5B700', aeg: '#1F5FC9', tur: '#0E8C84', pink: '#E0478C', vio: '#6E44CC', cream: '#FFF3DC', paper: '#FFF8EA', mute: '#6B5B47',
+    nbg: '#150D20', npink: '#FF4FB0', ncyan: '#3FD8F0', namb: '#FFB347', nvio: '#B98CFF', ncor: '#FF6A5C', nlime: '#7CF29A', ntxt: '#EDE6F2', nmute: '#A89DBE', ncard: '#1E1430'
+  };
+  const T = KF.TH;
+  const NEON = [T.npink, T.ncyan, T.namb, T.nvio, T.ncor, T.nlime];
+  KF.glow = (c, s) => { s = s || 1; return `0 0 ${Math.round(6 * s)}px ${c}, 0 0 ${Math.round(18 * s)}px ${c}, 0 0 ${Math.round(42 * s)}px ${c}`; };
+
+  // ---------- ποιο θέμα ----------
+  let night = false;
+  KF.theme = (S) => {
+    const n = !!S && S.mode === 'hot';
+    if (n !== night || !document.body.dataset.theme) { night = n; document.body.dataset.theme = n ? 'night' : 'day'; last = null; }
+  };
+  KF.isNight = () => night;
+
+  // ---------- μετασχηματισμός του HTML κάθε οθόνης ----------
+  const soft = (n) => `0 ${Math.round(n * 1.2)}px ${Math.round(n * 2.4 + 6)}px rgba(5,40,38,.30)`;
+  const DAY = [
+    [/border(-top|-bottom|-left|-right)?: ?(\d+(?:\.\d+)?)px (dashed|dotted) #1E130C/g, (m, s, w, st) => `border${s || ''}: ${w}px ${st} rgba(27,42,74,.38)`],
+    [/border(-top|-bottom|-left|-right)?: ?(\d+(?:\.\d+)?)px solid #1E130C/g, (m, s, w) => `border${s || ''}: ${w}px solid transparent`],
+    [/(-?\d+)px (\d+)px 0 #1E130C/g, (m, x, y) => soft(Math.max(Math.abs(+x), +y))],
+    [/0 (\d+)px 0 #1E130C/g, (m, n) => soft(+n)],
+    [/text-shadow: ?0 (\d+)px 0 #1E130C/g, (m, n) => `text-shadow: 0 ${n}px ${+n * 2 + 2}px rgba(5,40,38,.45)`],
+    [/-webkit-text-stroke: ?\d+px #1E130C;?/g, ''],
+    [/#1E130C/g, NAVY],
+    [/#E3A92B/g, T.mus], [/#C8553D/g, T.tom], [/#1B4F9C/g, T.aeg], [/#F8CC52/g, '#FFD24D'],
+    [/repeating-conic-gradient\([^;"]*\)/g, 'none']
+  ];
+  const NIGHT = [
+    [/border(-top|-bottom|-left|-right)?: ?(\d+(?:\.\d+)?)px (solid|dashed|dotted) #1E130C/g, (m, s, w, st) => `border${s || ''}: ${Math.min(+w, 3)}px ${st} rgba(185,140,255,.35)`],
+    [/(-?\d+)px (\d+)px 0 #1E130C/g, () => '0 10px 26px rgba(0,0,0,.55)'],
+    [/0 (\d+)px 0 #1E130C/g, () => '0 10px 26px rgba(0,0,0,.55)'],
+    [/text-shadow: ?0 (\d+)px 0 #1E130C/g, 'text-shadow: 0 2px 8px rgba(0,0,0,.7)'],
+    [/-webkit-text-stroke: ?\d+px #1E130C;?/g, ''],
+    [/#1E130C/g, NAVY],
+    [/repeating-conic-gradient\([^;"]*\)/g, 'none'],
+    [/του Καφενείου/g, 'του Σκυλάδικου']
+  ];
+  let last = null, lastOut = '';
+  KF.skin = (html) => {
+    if (typeof html !== 'string' || !html) return html;
+    if (html === last) return lastOut;
+    let out = html;
+    for (const [re, rep] of (night ? NIGHT : DAY)) out = out.replace(re, rep);
+    last = html; lastOut = out;
+    return out;
+  };
+  const morph = KF.morph;
+  KF.morph = (el, html) => morph(el, KF.skin(html));
+
+  // ---------- φόντο ----------
+  KF.awning = (w, stripe, h, drop, cols) => {
+    stripe = stripe || 96; h = h || 70; drop = drop || 20; cols = cols || [T.tom, T.cream];
+    let rects = '';
+    for (let x = 0; x < w + stripe; x += stripe) rects += `<rect x="${x}" y="0" width="${stripe}" height="${h + drop}" fill="${cols[(x / stripe) % 2]}"/>`;
+    let d = `M0 0 H${w} V${h}`;
+    for (let x = w; x > 0; x -= stripe) d += ` A${stripe / 2} ${drop} 0 0 1 ${x - stripe} ${h}`;
+    const id = 'aw' + w + '-' + stripe;
+    return `<svg width="${w}" height="${h + drop}" viewBox="0 0 ${w} ${h + drop}" aria-hidden="true" style="position: absolute; left: 0; top: 0; filter: drop-shadow(0 8px 8px rgba(0,0,0,.22))"><defs><clipPath id="${id}"><path d="${d} Z"/></clipPath></defs><g clip-path="url(#${id})">${rects}<rect x="0" y="0" width="${w}" height="8" fill="rgba(0,0,0,.16)"/></g></svg>`;
+  };
+  KF.lights = (w, n, top, amp) => {
+    let s = `<svg width="${w}" height="${top + amp + 46}" style="position: absolute; left: 0; top: 0" aria-hidden="true"><path d="M0 ${top - 4} Q ${w / 8} ${top + amp * 1.7} ${w / 4} ${top - 4} T ${w / 2} ${top - 4} T ${w * 3 / 4} ${top - 4} T ${w} ${top - 4}" stroke="#3A3046" stroke-width="3" fill="none"/>`;
+    for (let i = 0; i < n; i++) {
+      const x = (i + 0.5) * w / n; const y = top + Math.abs(Math.sin(x / (w / 4) * Math.PI)) * amp; const c = NEON[i % NEON.length];
+      s += `<g class="${i % 3 === 0 ? 'th-tw' : ''}" style="animation-delay: ${((i % 5) * 0.35).toFixed(2)}s; filter: drop-shadow(0 0 8px ${c}) drop-shadow(0 0 18px ${c})"><rect x="${(x - 5).toFixed(0)}" y="${(y - 6).toFixed(0)}" width="10" height="8" fill="#4A4058"/><ellipse cx="${x.toFixed(0)}" cy="${(y + 9).toFixed(0)}" rx="9" ry="12" fill="${c}"/></g>`;
+    }
+    return s + '</svg>';
+  };
+  C.Backdrop = function (props) {
+    const hot = (props || {}).mode === 'hot';
+    if (!hot) return `<div class="th-day" style="width: 1920px; height: 1080px; position: relative; overflow: hidden">
+      <div style="position: absolute; inset: 0; background: radial-gradient(ellipse 1150px 700px at 50% 55%, rgba(9,60,56,0) 0%, rgba(9,60,56,.5) 100%)"></div>
+      ${KF.awning(1920, 96, 44, 16)}</div>`;
+    return `<div class="th-night" style="width: 1920px; height: 1080px; position: relative; overflow: hidden">
+      <div style="position: absolute; inset: 0; background: radial-gradient(ellipse 900px 520px at 25% 35%, rgba(255,79,176,.13), transparent 70%), radial-gradient(ellipse 900px 520px at 80% 75%, rgba(63,216,240,.10), transparent 70%)"></div>
+      <div class="kf-smoke" style="position: absolute; left: 100px; top: 380px; width: 1000px; height: 360px; background: radial-gradient(closest-side, rgba(225,205,255,.10), rgba(225,205,255,0))"></div>
+      <div class="kf-smoke" style="position: absolute; left: 900px; top: 220px; width: 1100px; height: 380px; background: radial-gradient(closest-side, rgba(255,190,225,.08), rgba(255,190,225,0)); animation-delay: -5s"></div>
+      ${KF.lights(1920, 26, 14, 34)}
+      <div style="position: absolute; inset: 0; box-shadow: inset 0 0 260px rgba(0,0,0,.7); pointer-events: none"></div></div>`;
+  };
+  C.Backdrop.K = function () {};
+
+  // ---------- ο Παντελής: μέρα καφετζής, νύχτα μπάρμαν ----------
+  const basePk = C.Panteli;
+  const SHAKER = '<path d="M36 62 Q52 50 68 62 L66 74 L38 74 Z" fill="#AEB8C6" stroke-width="6"/><path d="M30 76 H74 L64 172 Q52 180 40 172 Z" fill="#D5DCE6" stroke-width="6"/><path d="M40 88 L46 160" fill="none" stroke="#FFFFFF" stroke-width="7"/><path d="M34 104 H70" fill="none" stroke-width="4"/>';
+  const pkCache = {};
+  C.Panteli = function (props) {
+    const p = props || {}; const hot = p.mode === 'hot'; const key = (hot ? 'n' : 'd') + (p.size || 300);
+    if (pkCache[key]) return pkCache[key];
+    let s = basePk(Object.assign({}, p, { mode: 'normal' })).replace(/#1E130C/g, NAVY);
+    if (hot) {
+      s = s.replace('Ο Κυρ-Παντελής, ο καφετζής', 'Ο θείος Παντελής, μπάρμαν')
+        .replace(/<g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="\.9">[\s\S]*?<\/g>\n?/, '')
+        .replace(/<path d="M90 146 L84 206" stroke-width="16"\/><path d="M90 146 L84 206" stroke="#3B2416" stroke-width="9"\/>\n?/, '')
+        .replace(/<path d="M20 96 L84 96[\s\S]*?<path d="M30 118 Q22 136 28 156" fill="none" stroke="#F2B27A" stroke-width="7"\/>/, SHAKER)
+        .replace('Q74 334 118 318 Z" fill="#F7F3EA"', 'Q74 334 118 318 Z" fill="#2A2238"')
+        .replace(/fill="url\(#pk-check\)"/, 'fill="#14101E"')
+        .replace(`<circle cx="200" cy="340" r="4" fill="${NAVY}"/>`, `<path d="M200 340 L176 326 L176 354 Z M200 340 L224 326 L224 354 Z" fill="${T.npink}" stroke-width="4"/><circle cx="200" cy="340" r="7" fill="#C2307F" stroke-width="4"/>`)
+        .replace('<rect x="166" y="506" width="68" height="52" rx="8" fill="#F7F3EA" stroke-width="5"/>', `<rect x="166" y="506" width="68" height="14" rx="4" fill="${T.namb}" stroke-width="4"/>`)
+        .replace('<path d="M214 506 L222 478 L230 480 L224 508" fill="#E3A92B" stroke-width="4"/>', '')
+        .replace('<g opacity="0">', '<g>')
+        .replace(/<path d="M306 104 L314 114[\s\S]*?stroke-width="2\.5"\/>/, '')
+        .replace('flex: none;', `flex: none; filter: drop-shadow(0 0 10px ${T.npink}) drop-shadow(0 0 28px rgba(255,79,176,.4));`);
+    }
+    s = s.replace(/pk-check/g, 'pk-check-' + key);
+    pkCache[key] = s;
+    return s;
+  };
+  C.Panteli.K = basePk.K;
+
+  // ---------- εικονίδια τραπεζιών (επίπεδα) ----------
+  KF.ticon = (k, size, line, fill, fill2) => {
+    const st = `stroke="${line}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"`;
+    const B = {
+      vradia: `<ellipse cx="50" cy="80" rx="36" ry="9" fill="${fill2}" ${st}/><path d="M24 44 H72 L66 76 Q48 84 30 76 Z" fill="${fill}" ${st}/><path d="M72 50 Q90 50 86 62 Q83 70 70 68" fill="none" ${st}/><path d="M38 34 Q32 26 38 18 M50 34 Q44 26 50 16 M62 34 Q56 26 62 18" fill="none" ${st}/>`,
+      zavolia: `<rect x="18" y="20" width="40" height="58" rx="6" fill="${fill2}" transform="rotate(-14 38 49)" ${st}/><rect x="42" y="22" width="40" height="58" rx="6" fill="${fill}" transform="rotate(10 62 51)" ${st}/><path d="M62 40 C54 48 54 56 62 56 C70 56 70 48 62 40 Z M62 56 L58 64 H66 Z" fill="${line}" transform="rotate(10 62 51)"/>`,
+      tragiaskes: `<path d="M16 62 Q18 34 50 30 Q80 30 84 54 L86 62 Z" fill="${fill}" ${st}/><path d="M10 66 Q48 52 92 62 Q90 72 70 72 L18 74 Q8 72 10 66 Z" fill="${fill2}" ${st}/><path d="M34 34 Q46 46 50 30" fill="none" ${st}/><circle cx="50" cy="30" r="4" fill="${line}"/>`,
+      flitzani: `<path d="M22 60 H74 L70 34 Q48 26 26 34 Z" fill="${fill}" ${st} transform="rotate(180 48 46)"/><ellipse cx="48" cy="72" rx="34" ry="8" fill="${fill2}" ${st}/><path d="M78 20 L80 28 L88 30 L80 32 L78 40 L76 32 L68 30 L76 28 Z M24 14 L25 19 L30 20 L25 21 L24 26 L23 21 L18 20 L23 19 Z" fill="${line}"/>`,
+      proxenio: `<path d="M50 82 C22 62 12 48 18 34 C24 20 42 20 50 34 C58 20 76 20 82 34 C88 48 78 62 50 82 Z" fill="${fill}" ${st}/><path d="M14 74 L86 24" ${st}/><path d="M86 24 L74 24 M86 24 L84 36" ${st}/>`,
+      panigyri: `<path d="M50 18 L86 70 H14 Z" fill="${fill}" ${st}/><path d="M50 18 L36 70 M50 18 L64 70" fill="none" ${st}/><path d="M42 70 Q50 56 58 70" fill="${fill2}" ${st}/><path d="M50 18 V6 L64 10 L50 14" fill="${fill2}" ${st}/><path d="M10 74 H90" ${st}/>`
+    };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${B[k] || B.vradia}</svg>`;
+  };
+  KF.NEON = NEON;
+})(window);
