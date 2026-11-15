@@ -11,11 +11,11 @@
   let S = null, conn = null, connected = false, lostAt = 0, lastSeq = -1, lastKey = '';
 
   // ---- κλίμακα ----
-  let skipH = 0, crownH = 0;
+  let skipH = 0, crownH = 0, ordH = 0;
   function fit() {
     const s = Math.min(window.innerWidth / 390, 1.35);
     app.style.zoom = s;
-    document.documentElement.style.setProperty('--ph', Math.ceil((window.innerHeight - skipH - crownH) / s) + 'px');
+    document.documentElement.style.setProperty('--ph', Math.ceil((window.innerHeight - skipH - crownH - ordH) / s) + 'px');
   }
   window.addEventListener('resize', fit); fit();
 
@@ -125,12 +125,33 @@
       if (sk.offsetHeight !== skipH) { skipH = sk.offsetHeight; fit(); }
     }
     // 👑 Το στέμμα: ο οικοδεσπότης της παρέας ελέγχει το παιχνίδι από το κινητό του
+    const od = document.getElementById('order');
+    if (od) { KF.morph(od, orderHtml()); const b2 = od.querySelector('.od-bar'); const h2 = b2 ? b2.offsetHeight : 0; if (h2 !== ordH) { ordH = h2; fit(); } }
     const cr = document.getElementById('crown');
     if (cr) {
       KF.morph(cr, crownHtml());
       const bar = cr.querySelector('.cr-bar'); const h = bar ? bar.offsetHeight : 0;
       if (h !== crownH) { crownH = h; fit(); }
     }
+  }
+
+  // 📝 Οι Παραγγελιές του Παντελή: κρυφή αποστολή στον πραγματικό κόσμο
+  function orderHtml() {
+    const o = S && token && connected && S.me && S.me.kind ? S.order : null;
+    if (!o) { ui.ordOpen = false; ui.ordSeen = null; return ''; }
+    const E = KF.E; const fresh = o.text && ui.ordSeen !== o.text;
+    const bar = `<div class="od-bar"><button data-act="ordopen" class="${fresh ? 'new' : ''}">📝 ${o.text ? (fresh ? 'Νέα παραγγελία από τον Παντελή!' : 'Η παραγγελία σου') : `Επόμενη παραγγελία σε ${o.wait}″`}</button></div>`;
+    if (!ui.ordOpen) return bar;
+    const others = S.players.filter((p) => p.kind && p.id !== S.me.id);
+    const msg = ui.ordMsg ? `<div class="od-msg" style="background: ${ui.ordMsg[0] ? '#CDEFD6' : '#F6D2CB'}">${E(ui.ordMsg[1])}</div>` : '';
+    return `${bar}<div class="cr-sheet" data-act="ordclose"><div class="cr-panel" data-stop="1" role="dialog" aria-label="Παραγγελία του Παντελή">
+      <h2>📝 Παραγγελία</h2><p class="cr-sub">Κρυφή αποστολή. Κάν' την χωρίς να σε καταλάβουν και πάτα «Έγινε!».</p>
+      ${o.text ? `<div class="od-paper">${E(o.text)}</div><button class="cr-big" data-act="odone" style="margin-top: 8px">✅ Έγινε! (+300)</button>` : `<p class="cr-sub">Η επόμενη έρχεται σε ${o.wait}″.</p>`}
+      ${msg}
+      <p class="cr-h">ΚΑΤΑΛΑΒΕΣ ΚΑΠΟΙΟΝ; (+200 / λάθος −100)</p>
+      <div class="od-grid">${others.map((p) => `<button data-act="ocatch" data-v="${E(p.id)}" ${o.cool ? 'disabled' : ''}>🫵 ${E(p.name)}</button>`).join('')}</div>
+      ${o.cool ? `<p class="cr-sub">Ξανά σε ${o.cool}″.</p>` : ''}
+      <button class="cr-close" data-act="ordclose">Κλείσιμο</button></div></div>`;
   }
 
   function crownHtml() {
@@ -310,6 +331,10 @@
     if (a === 'audjoin') return audJoin();
     if (a === 'audleave') { ui.aud = null; LS.del('kf_aud'); return render(); }
     if (a === 'aud') { vib(12); beep('pop'); ui.audBurst = (ui.audBurst || 0) + 1; audPing(v); return; }
+    if (a === 'ordopen') { ui.ordOpen = true; ui.ordMsg = null; if (S && S.order) ui.ordSeen = S.order.text; vib(10); return render(); }
+    if (a === 'ordclose') { ui.ordOpen = false; return render(); }
+    if (a === 'odone') { vib([30, 40, 30]); beep('stamp'); const r = await send({ type: 'odone' }); ui.ordMsg = r.ok ? [true, 'Μπράβο! +300. Η επόμενη έρχεται σε λίγο.'] : [false, r.error || 'Δεν πέρασε.']; return render(); }
+    if (a === 'ocatch') { vib(30); const r = await send({ type: 'ocatch', target: v }); ui.ordMsg = !r.ok ? [false, r.error || 'Δεν πέρασε.'] : r.hit ? [true, `Τον/την έπιασες! Η παραγγελία ήταν: «${r.text}». +200`] : [false, 'Λάθος! Δεν είχε τέτοια παραγγελία. −100']; beep(r.hit ? 'stamp' : 'wrong'); return render(); }
     if (a === 'crownopen') { ui.crownOpen = true; vib(10); return render(); }
     if (a === 'crownclose') { ui.crownOpen = false; return render(); }
     if (a === 'h') {

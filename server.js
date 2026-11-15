@@ -564,6 +564,10 @@ function finalPhase() {
   const ps = G.players.filter((p) => p.kind);
   const best = (f) => { let b = null; ps.forEach((p) => { if (f(p) > 0 && (!b || f(p) > f(b))) b = p; }); return b; };
   const aw = (G.r && Array.isArray(G.r.awards) ? G.r.awards : []).filter((a) => byId(a.id));
+  { const os = G.ordStats || {}; const top = (k) => ps.filter((p) => os[p.id] && os[p.id][k] > 0).sort((a, b) => os[b.id][k] - os[a.id][k])[0];
+    const sv = top('done'); const sp = top('caught'); const ins = [];
+    if (sv) ins.push({ key: 'servitoros', id: sv.id, n: os[sv.id].done }); if (sp && sp !== sv) ins.push({ key: 'ordspy', id: sp.id, n: os[sp.id].caught });
+    aw.splice(Math.min(1, aw.length), 0, ...ins.slice(0, 1)); if (ins[1] && aw.length < 3) aw.push(ins[1]); }
   const sus = best((p) => p.stats.suspected); if (sus) aw.push({ key: 'suspect', id: sus.id, n: sus.stats.suspected });
   const ks = best((p) => p.stats.ksRight); if (ks) aw.push({ key: 'gossip', id: ks.id, n: ks.stats.ksRight, of: ks.stats.ksTotal });
   const acc = best((p) => p.stats.accused); if (acc) aw.push({ key: 'accused', id: acc.id, n: acc.stats.accused });
@@ -649,7 +653,7 @@ function common() {
   const left = G.paused ? G.pausedLeft : (G.deadline ? Math.max(0, G.deadline - now()) : 0);
   return {
     seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused, table: tableNow(), minPlayers: minNow(), hold: TBX.HOLD.includes(G.phase),
-    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq, calm: !!G.settings.calm, xmas: xmasNow(), custom: (G.custom || []).length, audience: (G.audience || []).length, maxPlayers: Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS),
+    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq, calm: !!G.settings.calm, xmas: xmasNow(), orders: ordersOn(), custom: (G.custom || []).length, audience: (G.audience || []).length, maxPlayers: Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS),
     round: G.r ? { type: G.r.type, n: G.r.n, of: G.r.of } : null, skip: skipInfo(), crown: crownId(),
     players: G.players.filter((p) => p.kind).map((p) => Object.assign(pub(p), { state: chairState(p), rank: G.lastRanks[p.id] || 0 }))
   };
@@ -725,10 +729,49 @@ function hostView() {
   return v;
 }
 
+// ---------- Οι Παραγγελιές του Παντελή ----------
+// Κάθε παίκτης έχει μια κρυφή «παραγγελία» στον πραγματικό κόσμο (π.χ. «Κάνε κάποιον να πει "Παναγία μου"»).
+// «Έγινε!» → +300 και φαίνεται στην TV. Αν κάποιος σε καταλάβει πρώτα («Σε έπιασα!») παίρνει αυτός +200.
+// Λάθος κατηγορία: −100 και 45″ αναμονή. Μετά από κάθε παραγγελία, η επόμενη έρχεται σε 60″.
+const ORD = { done: 300, catch: 200, wrong: 100, cool: 60000, wcool: 45000 };
+const NOT_GAME = ['title', 'tables', 'setup', 'lobby', 'final'];
+const ordersOn = () => G.settings.orders !== false;
+function ordFor(me) {
+  if (!ordersOn() || !me.kind || NOT_GAME.includes(G.phase)) return null;
+  G.orders = G.orders || {}; let o = G.orders[me.id];
+  if (!o || (!o.text && o.until <= now())) {
+    const bank = CONTENT.orders[G.mode === 'hot' ? 'hot' : 'normal'];
+    const seen = (G.ordSeen = G.ordSeen || {}); const used = new Set(Object.values(G.orders).map((x) => x.text).filter(Boolean));
+    let opts = bank.filter((t) => !used.has(t) && !(seen[me.id] || []).includes(t)); if (!opts.length) opts = bank.filter((t) => !used.has(t)); if (!opts.length) opts = bank;
+    o = G.orders[me.id] = { text: pick(opts), at: now() }; (seen[me.id] = seen[me.id] || []).push(o.text);
+  }
+  return o;
+}
+function ordAct(me, t, b) {
+  const o = ordFor(me); G.ordStats = G.ordStats || {}; const st = (id, k) => { const x = (G.ordStats[id] = G.ordStats[id] || { done: 0, caught: 0 }); x[k]++; };
+  if (t === 'odone') {
+    if (!o || !o.text) return [409, { error: 'Δεν έχεις παραγγελία τώρα.' }];
+    addPts(me.id, ORD.done); st(me.id, 'done'); fx({ type: 'order', kind: 'done', id: me.id, text: o.text, pts: ORD.done });
+    G.orders[me.id] = { until: now() + ORD.cool }; broadcast(); return [200, { ok: true }];
+  }
+  if (t === 'ocatch') {
+    const tg = byId(b.target); if (!tg || !tg.kind || tg.id === me.id) return [400, {}];
+    G.ocool = G.ocool || {}; if ((G.ocool[me.id] || 0) > now()) return [429, { error: `Περίμενε ${Math.ceil((G.ocool[me.id] - now()) / 1000)}″ πριν ξανακατηγορήσεις.` }];
+    const to = G.orders && G.orders[tg.id];
+    if (to && to.text) {
+      addPts(me.id, ORD.catch); st(me.id, 'caught'); fx({ type: 'order', kind: 'caught', id: tg.id, by: me.id, text: to.text, pts: ORD.catch });
+      G.orders[tg.id] = { until: now() + ORD.cool }; broadcast(); return [200, { ok: true, hit: true, text: to.text }];
+    }
+    addPts(me.id, -ORD.wrong); G.ocool[me.id] = now() + ORD.wcool; broadcast(); return [200, { ok: true, hit: false }];
+  }
+  return null;
+}
+
 function playerView(me) {
   const v = common();
   v.me = Object.assign(pub(me), { rank: G.lastRanks[me.id] || 0, state: chairState(me), takenColors: G.players.filter((x) => x.kind && x.id !== me.id).map((x) => x.color), crown: !!me.kind && crownId() === me.id });
   v.count = G.players.filter((p) => p.kind).length;
+  { const o = ordFor(me); if (o) v.order = o.text ? { text: o.text } : { wait: Math.ceil((o.until - now()) / 1000) }; if (v.order && G.ocool && G.ocool[me.id] > now()) v.order.cool = Math.ceil((G.ocool[me.id] - now()) / 1000); }
   const r = G.r; const ph = G.phase; const p = {};
   const delta = me.score - (G.roundStartScores[me.id] || 0);
   if (r) {
@@ -896,7 +939,7 @@ function hostAction(b) {
     if (b.rounds) { const nr = Object.assign({}, G.settings.rounds, b.rounds); if (TYPES.some((x) => nr[x])) G.settings.rounds = nr; }
     if ([1, 2, 3].includes(b.perType)) G.settings.perType = b.perType;
     if (typeof b.final === 'boolean') G.settings.final = b.final;
-    for (const k of ['calm', 'skipHow', 'locked', 'hideCode', 'xmas']) if (typeof b[k] === 'boolean') G.settings[k] = b[k];
+    for (const k of ['calm', 'skipHow', 'locked', 'hideCode', 'xmas', 'orders']) if (typeof b[k] === 'boolean') G.settings[k] = b[k];
     if (Number.isInteger(b.maxPlayers) && b.maxPlayers >= 3 && b.maxPlayers <= MAX_PLAYERS) G.settings.maxPlayers = b.maxPlayers;
     if (b.time && typeof b.time === 'object') {
       const t = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, G.settings.time);
@@ -1074,6 +1117,7 @@ const server = http.createServer(async (req, res) => {
         const [code, obj] = hostAction(b);
         return json(res, code, obj);
       }
+      if (t === 'odone' || t === 'ocatch') { const out = ordAct(me, t, b); if (out) return json(res, out[0], out[1]); }
       if (t === 'custom') {
         const kind = CUSTOM_KINDS.includes(b.kind) ? b.kind : 'koutso';
         let text = cleanText(b.text, 120);

@@ -37,6 +37,24 @@
   #crown .cr-row button { height: 38px; padding: 0 12px; border-radius: 12px; border: 2px solid #1E130C; background: #FFFFFF; font: 800 14px 'Commissioner', sans-serif; cursor: pointer; }
   #crown .cr-row button.kick { color: #B3261E; }
   #crown .cr-close { height: 48px; border-radius: 16px; border: 2px solid rgba(30,19,12,.35); background: transparent; font: 800 17px 'Commissioner', sans-serif; color: #1E130C; cursor: pointer; margin-top: 6px; }
+  #order .cr-sheet { position: fixed; inset: 0; z-index: 50; background: rgba(4,10,22,.72); display: flex; align-items: flex-end; justify-content: center; }
+  #order .cr-panel { width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: #F7F3EA; color: #1E130C; border-top: 4px solid #1E130C; display: flex; flex-direction: column; gap: 10px; font-family: 'Commissioner', sans-serif; }
+  #order h2 { margin: 0 0 2px; font-size: 26px; font-weight: 900; }
+  #order .cr-sub { margin: 0 0 6px; font-size: 15px; color: #5B4E3E; }
+  #order .cr-big { height: 58px; border-radius: 18px; border: 3px solid #1E130C; background: #F5C04A; color: #1E130C; font: 900 21px 'Commissioner', sans-serif; box-shadow: 0 5px 0 #1E130C; cursor: pointer; }
+  #order .cr-big.alt { background: #FFFFFF; }
+  #order .cr-big:disabled { opacity: .45; cursor: not-allowed; }
+  #order .cr-h { margin: 8px 0 0; font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #8A7F70; }
+  #order .cr-close { height: 48px; border-radius: 16px; border: 2px solid rgba(30,19,12,.35); background: transparent; font: 800 17px 'Commissioner', sans-serif; color: #1E130C; cursor: pointer; margin-top: 6px; }
+  #order .od-bar { display: flex; justify-content: center; padding: 5px 10px; background: #1D2B1A; border-bottom: 2px solid rgba(120,200,140,.3); }
+  #order .od-bar button { height: 34px; padding: 0 16px; border-radius: 20px; border: 3px solid #1E130C; background: #F7F3EA; color: #1E130C; font: 900 14px 'Commissioner', sans-serif; box-shadow: 0 3px 0 #1E130C; cursor: pointer; }
+  #order .od-bar button.new { background: #9EE0B0; animation: odPulse 1.2s ease-in-out 3; }
+  @keyframes odPulse { 50% { transform: scale(1.08); } }
+  #order .od-paper { position: relative; padding: 16px 18px 18px; border-radius: 6px; background: repeating-linear-gradient(#FFFFFF 0 30px, #DCE8F5 30px 31px); border: 3px solid #1E130C; box-shadow: 0 5px 0 #1E130C; font: 800 22px/1.3 'Commissioner', sans-serif; transform: rotate(-1deg); }
+  #order .od-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #order .od-grid button { height: 48px; border-radius: 14px; border: 2px solid #1E130C; background: #FFFFFF; font: 800 16px 'Commissioner', sans-serif; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; }
+  #order .od-grid button:disabled { opacity: .45; }
+  #order .od-msg { padding: 10px 14px; border-radius: 14px; font-weight: 900; font-size: 17px; }
   ::placeholder { color: #8A7F70; opacity: 1; }
 .kf-react { transition: transform .06s; } .kf-react:active { transform: scale(.86); }
 :where(#app) button { transition: transform .08s ease, background-color .2s ease, border-color .2s ease, box-shadow .12s ease; touch-action: manipulation; }
@@ -46,6 +64,7 @@
 </head>
 <body>
 <div id="crown"></div>
+<div id="order"></div>
 <div id="skip"></div>
 <div id="app"></div>
 <script src="/components.js"></script>

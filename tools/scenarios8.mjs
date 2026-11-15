@@ -171,6 +171,31 @@ async function main() {
     ok(b.id === o[1].S.me.id && b.safe.length === 2 && b.words.length === 2, 'κάηκε αυτός που το κρατούσε, οι άλλοι σώθηκαν');
     R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
   }
+  {
+    console.log('\n— Οι Παραγγελιές του Παντελή —');
+    const R = await room(3273, ['Άννα', 'Βασίλης', 'Γιώτα']);
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    ok(!P[0].S.order, 'στο λόμπι δεν υπάρχει παραγγελία');
+    await A.post('/api/host', { action: 'table', table: 'psema' });
+    await A.host('lobby'); await sleep(100); await A.host('start');
+    ok(await until(() => P.every((p) => p.S && p.S.order && p.S.order.text), 4000), 'μόλις ξεκινά το παιχνίδι, ο καθένας έχει παραγγελία');
+    ok(new Set(P.map((p) => p.S.order.text)).size === 3, 'διαφορετικές παραγγελίες');
+    ok(!JSON.stringify(tv.S).includes(P[0].S.order.text), 'η τηλεόραση δεν τις βλέπει');
+    const s0 = P[0].S.me.score;
+    ok((await P[0].act({ type: 'odone' })).status === 200, '«Έγινε!»');
+    ok(await until(() => P[0].S.me.score === s0 + 300 && P[0].S.order.wait > 0, 3000), '+300 και η επόμενη σε λίγο');
+    ok((await P[0].act({ type: 'odone' })).status === 409, 'δεν ξαναπατάς χωρίς παραγγελία');
+    const s1 = P[1].S.me.score; const r1 = await P[1].act({ type: 'ocatch', target: P[0].S.me.id });
+    ok(r1.status === 200 && r1.hit === false, 'κατηγορία σε κάποιον χωρίς παραγγελία: λάθος');
+    ok(await until(() => P[1].S.me.score === s1 - 100, 3000), '−100 για το λάθος');
+    ok((await P[1].act({ type: 'ocatch', target: P[2].S.me.id })).status === 429, 'αναμονή μετά από λάθος');
+    const s2 = P[2].S.me.score; const txt = P[1].S.order.text; const r2 = await P[2].act({ type: 'ocatch', target: P[1].S.me.id });
+    ok(r2.hit === true && r2.text === txt, 'σωστή κατηγορία: αποκαλύπτεται η παραγγελία');
+    ok(await until(() => P[2].S.me.score === s2 + 200 && P[1].S.order.wait > 0, 3000), '+200 και ο πιασμένος περιμένει νέα');
+    await A.post('/api/host', { action: 'settings', orders: false });
+    ok(await until(() => P.every((p) => !p.S.order), 3000), 'κλείνει από το μενού');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν`);
   process.exit(fails ? 1 : 0);
 }

@@ -19,6 +19,8 @@
     mplofas: { m: 'Ο Μπλοφατζής', f: 'Η Μπλοφατζού', i: 'partaola', why: (a) => `Είπε ψέματα ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'} και δεν τον/την έπιασε κανείς` },
     ntetektiv: { m: 'Ο Ντετέκτιβ', f: 'Η Ντετέκτιβ', i: 'partaola', why: (a) => `Έπιασε ${a.n} ${a.n === 1 ? 'ψέμα' : 'ψέματα'}` },
     tyxeros: { m: 'Ο Τυχερός', f: 'Η Τυχερή', i: 'partaola', why: (a) => `Πήρε το ταψί ολόκληρο ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'}` },
+    servitoros: { m: 'Ο Σερβιτόρος', f: 'Η Σερβιτόρα', i: 'order', why: (a) => `Έβγαλε ${a.n} ${a.n === 1 ? 'παραγγελία' : 'παραγγελίες'} του Παντελή` },
+    ordspy: { m: 'Το Μάτι', f: 'Το Μάτι', i: 'order', why: (a) => `Κατάλαβε ${a.n} ${a.n === 1 ? 'κρυφή παραγγελία' : 'κρυφές παραγγελίες'}` },
     kokamikazi: { m: 'Ο Καμικάζι', f: 'Η Καμικάζι', i: 'kompoloi', why: (a) => `Του/της έσκασε ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'}` },
     kotaxys: { m: 'Ο Ζογκλέρ', f: 'Η Ζογκλέρ', i: 'kompoloi', why: (a) => `Πέταξε το κομπολόι ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'}` },
     ysfirst: { m: 'Ο Πρώτος', f: 'Η Πρώτη', i: 'psema', why: () => 'Ξεφορτώθηκε πρώτος/η όλα τα χαρτιά' },
@@ -96,6 +98,7 @@
   const base = C.Icon;
   C.Icon = function (props) {
     const p = props || {};
+    if (p.kind === 'order') { const s2 = p.size || 64; return `<div style="width: ${s2}px; height: ${s2}px; flex: none"><svg viewBox="0 0 120 120" width="100%" height="100%"><circle cx="60" cy="60" r="52" fill="#FFF1C9" stroke="${K}" stroke-width="5"/><rect x="36" y="28" width="48" height="64" rx="5" fill="#FFFFFF" stroke="${K}" stroke-width="4"/><path d="M44 46 H76 M44 58 H76 M44 70 H64" stroke="${K}" stroke-width="4" stroke-linecap="round"/><path d="M78 24 L92 38 L66 74 L56 78 L58 66 Z" fill="#F5C04A" stroke="${K}" stroke-width="4" stroke-linejoin="round"/></svg></div>`; }
     if (p.kind === 'kompoloi') { const s2 = p.size || 64; return `<div style="width: ${s2}px; height: ${s2}px; flex: none; position: relative; border-radius: 50%; background: #FBE3C8; border: ${Math.max(2, Math.round(s2 / 24))}px solid ${K}; display: flex; align-items: center; justify-content: center; box-sizing: border-box">${KF.kompoloi(Math.round(s2 * 0.6))}</div>`; }
     if (p.kind === 'psema') { const s2 = p.size || 64; return `<div style="width: ${s2}px; height: ${s2}px; flex: none; transform: rotate(${Number(p.rot) || 0}deg)"><svg viewBox="0 0 120 120" width="100%" height="100%"><circle cx="60" cy="60" r="52" fill="#DDF0E3" stroke="${K}" stroke-width="5"/><rect x="30" y="28" width="38" height="54" rx="6" fill="#B8322A" stroke="${K}" stroke-width="4" transform="rotate(-14 49 55)"/><rect x="50" y="32" width="38" height="54" rx="6" fill="#FFFDF7" stroke="${K}" stroke-width="4" transform="rotate(10 69 59)"/><text x="72" y="70" text-anchor="middle" font-size="26" font-weight="900" fill="#C8302A" transform="rotate(10 69 59)">?</text></svg></div>`; }
     if (p.kind !== 'partaola') return base(props);

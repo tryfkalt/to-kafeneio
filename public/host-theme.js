@@ -198,8 +198,8 @@
       ${tog('music', '', 'Μουσική · M', ui.music, 'ΝΑΙ', 'ΟΧΙ')}${tog('mute', '', 'Ήχοι', !ui.muted, 'ΝΑΙ', 'ΟΧΙ')}${tog('stog', 'calm', 'Λιγότερη κίνηση', !!st.calm, 'ΝΑΙ', 'ΟΧΙ')}${tog('xmas', '', '🎄 Γιορτινό', !!S.xmas, 'ΝΑΙ', 'ΟΧΙ')}
     </div>
     ${lbl('ΤΡΑΠΕΖΙ')}
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px">
-      ${tog('stog', 'skipHow', 'Οδηγίες πριν το παιχνίδι', !st.skipHow, 'ΝΑΙ', 'ΟΧΙ')}${tog('stog', 'locked', 'Νέοι παίκτες', !st.locked, 'ΜΠΑΙΝΟΥΝ', 'ΚΛΕΙΣΤΟ')}${tog('stog', 'hideCode', 'Κωδικός στην οθόνη', !st.hideCode, 'ΦΑΙΝΕΤΑΙ', 'ΚΡΥΦΟΣ')}
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px">
+      ${tog('ordtog', '', '📝 Παραγγελίες', !!S.orders, 'ΝΑΙ', 'ΟΧΙ')}${tog('stog', 'skipHow', 'Οδηγίες', !st.skipHow, 'ΝΑΙ', 'ΟΧΙ')}${tog('stog', 'locked', 'Νέοι παίκτες', !st.locked, 'ΜΠΑΙΝΟΥΝ', 'ΚΛΕΙΣΤΟ')}${tog('stog', 'hideCode', 'Κωδικός στην οθόνη', !st.hideCode, 'ΦΑΙΝΕΤΑΙ', 'ΚΡΥΦΟΣ')}
     </div>
     <div style="display: flex; align-items: center; gap: 10px"><span style="font-weight: 800; font-size: 22px; margin-right: 8px">Θέσεις στο τραπέζι</span>${seats}<span style="font-weight: 600; font-size: 19px; color: ${mute}; margin-left: 8px">Για streaming: κρυφός κωδικός και κλειστό τραπέζι.</span></div>
     <div style="display: flex; align-items: center; gap: 14px"><span style="font-weight: 800; font-size: 22px">✍️ Ερωτήσεις της παρέας: ${S.custom || 0}</span><span style="font-weight: 600; font-size: 19px; color: ${mute}">Γράφονται από τα κινητά, στο λόμπι. Μπαίνουν στη Βραδιά.</span>${S.custom ? `<button type="button" data-act="cqclear" class="th-mb" style="margin-left: auto; height: 46px; padding: 0 18px; border-radius: 14px; ${chip(!!ui.cqConfirm)} font: inherit; font-weight: 800; font-size: 19px; cursor: pointer">${ui.cqConfirm ? 'Σίγουρα; Πάτα ξανά' : 'Σβήσε τες'}</button>` : ''}</div>
