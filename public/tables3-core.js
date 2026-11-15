@@ -7,14 +7,20 @@
   KF.TABLES.forEach((t) => { delete t.fresh; });
   KF.TABLES.push(
     { k: 'partaola', name: 'Πάρ’ τα Όλα', tag: 'Η σβούρα της Πρωτοχρονιάς', text: 'Γυρίζεις τη σβούρα, βλέπεις μόνο εσύ τι έπεσε και λες ό,τι θες. Οι άλλοι φωνάζουν «Ψέματα!».', who: '3–16 ΠΑΙΚΤΕΣ', time: '10–15′', color: '#B8322A', on: W, icon: 'partaola', min: 3, fresh: true }
+    ,{ k: 'psema', name: 'Το Ψέμα', tag: 'Η τράπουλα της μπλόφας', text: 'Ρίχνεις χαρτιά κλειστά και λες τι είναι. Αν δεν σε πιστέψουν, φωνάζουν «Ψέμα!».', who: '3–16 ΠΑΙΚΤΕΣ', time: '10–15′', color: '#1E5C3A', on: W, icon: 'psema', min: 3, fresh: true }
   );
   Object.assign(KF.ROUNDS, {
-    partaola: { name: 'Πάρ’ τα Όλα', color: '#B8322A', on: W, icon: 'partaola' }
+    partaola: { name: 'Πάρ’ τα Όλα', color: '#B8322A', on: W, icon: 'partaola' },
+    psema: { name: 'Το Ψέμα', color: '#1E5C3A', on: W, icon: 'psema' }
   });
   Object.assign(KF.AW, {
     mplofas: { m: 'Ο Μπλοφατζής', f: 'Η Μπλοφατζού', i: 'partaola', why: (a) => `Είπε ψέματα ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'} και δεν τον/την έπιασε κανείς` },
     ntetektiv: { m: 'Ο Ντετέκτιβ', f: 'Η Ντετέκτιβ', i: 'partaola', why: (a) => `Έπιασε ${a.n} ${a.n === 1 ? 'ψέμα' : 'ψέματα'}` },
     tyxeros: { m: 'Ο Τυχερός', f: 'Η Τυχερή', i: 'partaola', why: (a) => `Πήρε το ταψί ολόκληρο ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'}` },
+    ysfirst: { m: 'Ο Πρώτος', f: 'Η Πρώτη', i: 'psema', why: () => 'Ξεφορτώθηκε πρώτος/η όλα τα χαρτιά' },
+    ysdetective: { m: 'Το Λαγωνικό', f: 'Το Λαγωνικό', i: 'psema', why: (a) => `Έπιασε ${a.n} ${a.n === 1 ? 'ψέμα' : 'ψέματα'}` },
+    yspsefths: { m: 'Ο Αθεόφοβος', f: 'Η Αθεόφοβη', i: 'psema', why: (a) => `${a.n} ${a.n === 1 ? 'ψέμα πέρασε' : 'ψέματα πέρασαν'} στο ντούκου` },
+    ystimios: { m: 'Ο Αδικημένος', f: 'Η Αδικημένη', i: 'psema', why: (a) => `Τον/την είπαν ψεύτη ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'} κι έλεγε αλήθεια` },
     timios: { m: 'Ο Τίμιος', f: 'Η Τίμια', i: 'partaola', why: (a) => `Τον/την αμφισβήτησαν ${a.n} ${a.n === 1 ? 'φορά' : 'φορές'} κι έλεγε αλήθεια` }
   });
 
@@ -59,10 +65,29 @@
   // η γωνία που φέρνει μια πλευρά κάτω από τον δείκτη (πάνω)
   KF.svouraAngle = (k) => -KF.PTORDER.indexOf(k) * 360 / KF.PTORDER.length;
 
+  // ---------- Το Ψέμα: τα χαρτιά ----------
+  KF.YR = [null, ['Α', 'Άσσος', 'Άσσοι', 'Άσσους'], ['2', 'Δυάρι', 'Δυάρια', 'Δυάρια'], ['3', 'Τριάρι', 'Τριάρια', 'Τριάρια'], ['4', 'Τεσσάρι', 'Τεσσάρια', 'Τεσσάρια'], ['5', 'Πεντάρι', 'Πεντάρια', 'Πεντάρια'],
+    ['6', 'Εξάρι', 'Εξάρια', 'Εξάρια'], ['7', 'Εφτάρι', 'Εφτάρια', 'Εφτάρια'], ['8', 'Οχτάρι', 'Οχτάρια', 'Οχτάρια'], ['9', 'Εννιάρι', 'Εννιάρια', 'Εννιάρια'], ['10', 'Δεκάρι', 'Δεκάρια', 'Δεκάρια'],
+    ['Β', 'Βαλές', 'Βαλέδες', 'Βαλέδες'], ['Ν', 'Ντάμα', 'Ντάμες', 'Ντάμες'], ['Ρ', 'Ρήγας', 'Ρηγάδες', 'Ρηγάδες']];
+  KF.YS = ['♠', '♥', '♦', '♣'];
+  // «3 Ρηγάδες», «1 Άσσος»
+  KF.yclaim = (n, r) => `${n} ${n === 1 ? KF.YR[r][1] : KF.YR[r][2]}`;
+  // ένα χαρτί: ανοιχτό (c) ή κλειστό (c = null)
+  KF.ycard = (c, w, extra) => {
+    const h = Math.round(w * 1.4); const red = c && (c.s === 1 || c.s === 2);
+    if (!c) return `<div style="flex: none; width: ${w}px; height: ${h}px; border-radius: ${Math.round(w * 0.12)}px; border: ${Math.max(2, Math.round(w / 30))}px solid ${K}; background: repeating-linear-gradient(45deg, #B8322A 0 ${Math.round(w / 10)}px, #9A2A23 ${Math.round(w / 10)}px ${Math.round(w / 5)}px); box-shadow: inset 0 0 0 ${Math.round(w / 14)}px #F7F3EA; ${extra || ''}"></div>`;
+    const R = KF.YR[c.r][0]; const col = red ? '#C8302A' : K;
+    return `<div style="flex: none; position: relative; width: ${w}px; height: ${h}px; border-radius: ${Math.round(w * 0.12)}px; border: ${Math.max(2, Math.round(w / 30))}px solid ${K}; background: #FFFDF7; color: ${col}; font-family: 'Fira Sans Extra Condensed', sans-serif; font-weight: 900; ${extra || ''}">
+      <span style="position: absolute; left: ${Math.round(w * 0.08)}px; top: ${Math.round(w * 0.04)}px; font-size: ${Math.round(w * 0.32)}px; line-height: 1">${R}</span>
+      <span style="position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-42%); text-align: center; font-size: ${Math.round(w * 0.55)}px; line-height: 1">${KF.YS[c.s]}</span>
+      <span style="position: absolute; right: ${Math.round(w * 0.08)}px; bottom: ${Math.round(w * 0.04)}px; font-size: ${Math.round(w * 0.32)}px; line-height: 1; transform: rotate(180deg)">${R}</span></div>`;
+  };
+
   // εικονίδιο για το παλιό σετ (λόμπι, οδηγίες): η σβούρα σε κύκλο
   const base = C.Icon;
   C.Icon = function (props) {
     const p = props || {};
+    if (p.kind === 'psema') { const s2 = p.size || 64; return `<div style="width: ${s2}px; height: ${s2}px; flex: none; transform: rotate(${Number(p.rot) || 0}deg)"><svg viewBox="0 0 120 120" width="100%" height="100%"><circle cx="60" cy="60" r="52" fill="#DDF0E3" stroke="${K}" stroke-width="5"/><rect x="30" y="28" width="38" height="54" rx="6" fill="#B8322A" stroke="${K}" stroke-width="4" transform="rotate(-14 49 55)"/><rect x="50" y="32" width="38" height="54" rx="6" fill="#FFFDF7" stroke="${K}" stroke-width="4" transform="rotate(10 69 59)"/><text x="72" y="70" text-anchor="middle" font-size="26" font-weight="900" fill="#C8302A" transform="rotate(10 69 59)">?</text></svg></div>`; }
     if (p.kind !== 'partaola') return base(props);
     const s = p.size || 64;
     return `<div style="width: ${s}px; height: ${s}px; flex: none; transform: rotate(${Number(p.rot) || 0}deg)"><svg viewBox="0 0 120 120" width="100%" height="100%"><circle cx="60" cy="60" r="52" fill="#FFE3DC" stroke="${K}" stroke-width="5"/><g transform="translate(60 62) scale(.38)">${KF.svoura(200).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g></svg></div>`;

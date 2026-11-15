@@ -10,7 +10,7 @@ module.exports = function (X) {
   const stat = (id, k, n) => { const p = byId(id); if (p) p.stats[k] = (p.stats[k] || 0) + (n === undefined ? 1 : n); };
   const here = (id) => { const p = byId(id); return !!p && live(p); };
   const starters = () => shuffle(G().players.filter((p) => p.kind && live(p)).map((p) => p.id));
-  const INFO = { partaola: { min: 3 } };
+  const INFO = { partaola: { min: 3 }, psema: { min: 3 } };
   function finish(r, list) {
     const ps = r.ps.map(byId).filter(Boolean); const used = new Set(); const aw = [];
     for (const [key, k] of list) {
@@ -162,8 +162,101 @@ module.exports = function (X) {
     finish(r, [['mplofas', 'ptLie'], ['ntetektiv', 'ptCatch'], ['tyxeros', 'ptAll'], ['timios', 'ptHonest']]);
   }
 
-  const HOLD = ['pt_how', 'pt_table'];
-  const DUR = { pt_how: 120, pt_spin: 12, pt_claim: 18, pt_doubt: 8, pt_reveal: 9, pt_table: 60 };
+  // =====================================================================
+  // ΤΟ ΨΕΜΑ
+  // Μοιράζονται 7 χαρτιά στον καθένα (στο κινητό). Κάθε σειρά «ζητάμε» ένα νούμερο: Άσσους, μετά Δυάρια κ.ο.κ.
+  // Αυτός που παίζει ρίχνει 1–4 χαρτιά κλειστά και λέει ότι είναι όλα το νούμερο που ζητάμε.
+  // Οι άλλοι πατάνε «Ψέμα!» (μετράει ο πρώτος). Αν ήταν ψέμα, ο ψεύτης παίρνει όλη τη στοίβα.
+  // Αν ήταν αλήθεια, τη στοίβα την παίρνει αυτός που φώναξε. Όποιος ξεφορτωθεί πρώτος τα χαρτιά του κερδίζει.
+  // =====================================================================
+  const YS = { hand: 7, maxPlay: 4, win: 1500, perLeft: 100, base: 800, catch: 200 };
+  MG.psema = {
+    start(r) {
+      r.ps = starters(); const decks = Math.max(1, Math.ceil(r.ps.length * YS.hand / 44));
+      let deck = []; let id = 0;
+      for (let d = 0; d < decks; d++) for (let rk = 1; rk <= 13; rk++) for (let su = 0; su < 4; su++) deck.push({ id: 'c' + (id++), r: rk, s: su });
+      deck = shuffle(deck);
+      r.hand = {}; r.ps.forEach((pid) => { r.hand[pid] = deck.splice(0, YS.hand); });
+      r.pile = []; r.rank = 1; r.ti = -1; r.turns = 0; r.maxTurns = r.ps.length * 5; r.last = null; r.winner = null;
+      setPhase('ys_how', D('ys_how'));
+    }
+  };
+  const ysIn = (r, me) => r.ps.includes(me.id);
+  const counts = (r) => { const o = {}; r.ps.forEach((id) => { o[id] = (r.hand[id] || []).length; }); return o; };
+  function ysNext(r) {
+    if (r.winner || r.turns >= r.maxTurns) return ysEnd(r);
+    const live = r.ps.filter(here); if (live.length < 2) return ysEnd(r);
+    for (let k = 0; k < r.ps.length; k++) { r.ti = (r.ti + 1) % r.ps.length; if (here(r.ps[r.ti])) break; }
+    r.cur = r.ps[r.ti]; r.played = null; r.doubter = null; r.res = null; r.turns++;
+    setPhase('ys_turn', D('ys_turn'));
+  }
+  const ysBase = (r) => ({ counts: counts(r), pile: r.pile.length, rank: r.rank, cur: r.cur, order: r.ps, turn: r.turns, maxTurns: r.maxTurns });
+  MGP.ys_how = {
+    next(r) { ysNext(r); },
+    host(r, p) { Object.assign(p, { n: r.ps.length, hand: YS.hand }); },
+    player(r, p, me) { p.spectator = !ysIn(r, me); p.hand = r.hand[me.id] || []; }
+  };
+  function ysPlay(r, id, ids) {
+    const h = r.hand[id] || []; const cards = ids.map((x) => h.find((c) => c.id === x)).filter(Boolean);
+    if (!cards.length) cards.push(h[Math.floor(Math.random() * h.length)]); // δεν πρόλαβε: ρίχνει ένα στην τύχη
+    r.hand[id] = h.filter((c) => !cards.includes(c));
+    r.pile.push(...cards); r.played = { id, cards, n: cards.length, rank: r.rank };
+  }
+  MGP.ys_turn = {
+    next(r) {
+      if (!r.played) { if (!(r.hand[r.cur] || []).length) return ysNext(r); ysPlay(r, r.cur, []); }
+      setPhase('ys_doubt', D('ys_doubt'));
+    },
+    need: (r, act) => ({ need: act.filter((p) => p.id === r.cur), have: r.played ? [r.cur] : [] }),
+    chair: (r, p, s) => (p.id === r.cur ? s(!!r.played) : 'seated'),
+    host(r, p) { Object.assign(p, ysBase(r)); },
+    player(r, p, me) { Object.assign(p, ysBase(r), { mine: me.id === r.cur, hand: r.hand[me.id] || [], max: YS.maxPlay, spectator: !ysIn(r, me) }); },
+    act(r, me, t, b) {
+      if (t !== 'yplay') return;
+      if (me.id !== r.cur) return { err: '', code: 409 };
+      if (r.played) return { err: 'already', code: 409 };
+      const ids = Array.isArray(b.cards) ? b.cards.filter((x) => typeof x === 'string').slice(0, YS.maxPlay) : [];
+      const h = r.hand[me.id] || [];
+      if (!ids.length || ids.some((x) => !h.find((c) => c.id === x)) || new Set(ids).size !== ids.length) return { err: 'Διάλεξε 1 έως 4 χαρτιά.', code: 400 };
+      ysPlay(r, me.id, ids); X.fx({ type: 'ysplay', n: ids.length }); return {};
+    }
+  };
+  MGP.ys_doubt = {
+    next(r) {
+      const pl = r.played; const lie = pl.cards.some((c) => c.r !== pl.rank); let taker = null;
+      if (r.doubter) {
+        taker = lie ? pl.id : r.doubter;
+        if (lie) { stat(r.doubter, 'ysCatch'); addPts(r.doubter, YS.catch); } else stat(pl.id, 'ysHonest');
+        r.hand[taker] = (r.hand[taker] || []).concat(r.pile); r.pile = [];
+      } else if (lie) stat(pl.id, 'ysLie');
+      if (!(r.hand[pl.id] || []).length && taker !== pl.id) r.winner = pl.id;
+      r.res = { lie, doubter: r.doubter, taker, cards: pl.cards, n: pl.n, rank: pl.rank, by: pl.id, winner: r.winner };
+      r.rank = r.rank % 13 + 1;
+      setPhase('ys_reveal', D('ys_reveal'));
+    },
+    need: (r, act) => ({ need: act.filter((p) => r.ps.includes(p.id) && p.id !== r.cur), have: r.doubter ? act.filter((p) => r.ps.includes(p.id) && p.id !== r.cur).map((p) => p.id) : [] }),
+    chair: (r, p, s) => (p.id === r.cur || !r.ps.includes(p.id) ? 'seated' : s(r.doubter === p.id)),
+    host(r, p) { Object.assign(p, ysBase(r), { played: { id: r.played.id, n: r.played.n, rank: r.played.rank }, doubter: r.doubter }); },
+    player(r, p, me) { Object.assign(p, ysBase(r), { mine: me.id === r.cur, played: { id: r.played.id, n: r.played.n, rank: r.played.rank }, doubter: r.doubter, hand: r.hand[me.id] || [], spectator: !ysIn(r, me) }); },
+    act(r, me, t) {
+      if (t !== 'ydoubt') return;
+      if (me.id === r.cur || !ysIn(r, me)) return { err: '', code: 409 };
+      if (r.doubter) return { err: r.doubter === me.id ? 'already' : 'Πρόλαβε άλλος!', code: 409 };
+      r.doubter = me.id; X.fx({ type: 'ysdoubt', id: me.id }); return {};
+    }
+  };
+  MGP.ys_reveal = {
+    next(r) { ysNext(r); },
+    host(r, p) { Object.assign(p, ysBase(r), { res: r.res }); },
+    player(r, p, me) { Object.assign(p, ysBase(r), { res: r.res, hand: r.hand[me.id] || [], spectator: !ysIn(r, me) }); }
+  };
+  function ysEnd(r) {
+    r.ps.forEach((id) => { const n = (r.hand[id] || []).length; const pts = (id === r.winner ? YS.win : 0) + Math.max(0, YS.base - n * YS.perLeft); if (pts) addPts(id, pts); if (id === r.winner) stat(id, 'ysWin'); });
+    finish(r, [['ysfirst', 'ysWin'], ['ysdetective', 'ysCatch'], ['yspsefths', 'ysLie'], ['ystimios', 'ysHonest']]);
+  }
+
+  const HOLD = ['pt_how', 'pt_table', 'ys_how'];
+  const DUR = { pt_how: 120, pt_spin: 12, pt_claim: 18, pt_doubt: 8, pt_reveal: 9, pt_table: 60, ys_how: 120, ys_turn: 30, ys_doubt: 7, ys_reveal: 7 };
   const TCAT = {};
   return { MG, MGP, DUR, TCAT, INFO, HOLD, SKIPPABLE: [], PT, FACE_KEYS };
 };

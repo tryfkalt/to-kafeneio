@@ -71,6 +71,9 @@ async function bot(i) {
       else if (S.phase === 'pt_spin' && d.mine && !d.spectator) go({ type: 'pspin' }, 1500 + Math.random() * 2500);
       else if (S.phase === 'pt_claim' && d.mine && !d.claim && d.faces) go({ type: 'pclaim', v: Math.random() < 0.4 ? pick(d.faces) : d.face }, 2000 + Math.random() * 3000);
       else if (S.phase === 'pt_doubt' && !d.mine && !d.doubted && !d.spectator && Math.random() < 0.35) go({ type: 'pdoubt' }, 600 + Math.random() * 2500);
+      // --- Το Ψέμα ---
+      else if (S.phase === 'ys_turn' && d.mine && d.hand && d.hand.length) { const ok = d.hand.filter((c) => c.r === d.rank); const cs = (ok.length && Math.random() < 0.7 ? ok : d.hand.slice().sort(() => Math.random() - 0.5)).slice(0, 1 + Math.floor(Math.random() * Math.min(3, d.hand.length))); go({ type: 'yplay', cards: cs.map((c) => c.id) }, 2000 + Math.random() * 4000); }
+      else if (S.phase === 'ys_doubt' && !d.mine && !d.doubter && !d.spectator && Math.random() < 0.3) go({ type: 'ydoubt' }, 800 + Math.random() * 3000);
       else if (S.phase === 'tr_sil' && d.hats && !d.mine && !d.acted) { const c = think(S); go(c === null ? { type: 'tpass' } : { type: 'tdecl', c }, 2500 + Math.random() * 6000); }
     }
   }

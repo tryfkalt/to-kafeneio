@@ -54,8 +54,50 @@
     return null;
   }
 
+
+  // =====================================================================
+  // ΤΟ ΨΕΜΑ
+  // =====================================================================
+  const handView = (d, ui, S, pick) => { const sel = pick && ui.ysel && ui.ysel.seq === S.seq ? ui.ysel.ids : [];
+    const h = (d.hand || []).slice().sort((a, b) => a.r - b.r || a.s - b.s); const w = h.length > 12 ? 44 : h.length > 8 ? 52 : 64;
+    return `<div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; flex: none; padding-top: 10px">${h.map((c) => { const on = sel.includes(c.id);
+      return pick ? `<button data-act="ysel" data-v="${c.id}" aria-pressed="${on}" style="padding: 0; border: none; background: none; cursor: pointer; touch-action: manipulation; transform: ${on ? 'translateY(-10px)' : 'none'}; transition: transform .12s">${KF.ycard(c, w, on ? 'box-shadow: 0 0 0 4px #F5C04A' : '')}</button>` : KF.ycard(c, w); }).join('')}</div>`; };
+  const RK = (r, f) => (KF.YR[r] || KF.YR[1])[f];
+  function psema(S, ui) {
+    const d = S.p || {}; const pm = KF.byId(S); const ic = 'psema'; const cur = pm[d.cur];
+    if (d.spectator && S.phase !== 'ys_how') return idle(S, ui, ic, 'Το Ψέμα', 'Μπήκες στη μέση. Δες την οθόνη, παίζεις στο επόμενο!');
+    switch (S.phase) {
+      case 'ys_how': return shell(S, 'yshow', ic, `${big('Τα χαρτιά σου', 28)}${note(S, 'Η οθόνη εξηγεί πώς παίζεται. Κράτα τα χαρτιά σου κρυφά!')}${handView(d, ui, S)}`, false);
+      case 'ys_turn': {
+        if (!d.mine) return shell(S, 'ysw', ic, `${big(`Παίζει ${nm(cur)}`, 26)}${note(S, `Ζητάμε <b>${E(RK(d.rank, 2))}</b>. Ετοιμάσου για το «Ψέμα!».`)}${handView(d, ui, S)}`);
+        const n = ui.ysel && ui.ysel.seq === S.seq ? ui.ysel.ids.length : 0;
+        return shell(S, 'ysp', ic, `${big('Σειρά σου!', 30)}${note(S, `Ζητάμε <b>${E(RK(d.rank, 2))}</b>. Διάλεξε 1 έως ${d.max || 4} χαρτιά. Δεν έχεις; Μπλόφαρε!`)}${handView(d, ui, S, true)}${err(ui)}${spacer}
+          <button data-act="ygo" ${n ? '' : 'disabled'} style="flex: none; height: 76px; border-radius: 22px; border: 4px solid ${INK}; background: ${n ? '#F5C04A' : 'rgba(247,243,234,.25)'}; color: ${INK}; font-family: inherit; font-weight: 900; font-size: 24px; box-shadow: 0 6px 0 ${INK}; cursor: pointer">${n ? `Ρίξ’ τα: «${E(KF.yclaim(n, d.rank))}»` : 'Διάλεξε χαρτιά'}</button>`);
+      }
+      case 'ys_doubt': {
+        const pl = d.played || {};
+        if (d.mine) return idle(S, ui, ic, `Είπες «${KF.yclaim(pl.n, pl.rank)}»`, 'Σοβαρό πρόσωπο. Θα σε πιστέψουν;');
+        if (d.doubter) return idle(S, ui, ic, d.doubter === (S.me && S.me.id) ? 'Είπες «Ψέμα!»' : `«Ψέμα!» είπε ${nm(pm[d.doubter])}`, 'Τα χαρτιά γυρίζουν στην οθόνη…');
+        return shell(S, 'ysd', ic, `<div style="flex: none; border-radius: 22px; border: 4px solid ${INK}; background: #1E5C3A; color: ${CREAM}; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-weight: 800; font-size: 14px; letter-spacing: 2px">${nm(cur).toLocaleUpperCase('el')} ΛΕΕΙ:</span><span style="font-weight: 900; font-size: 30px; line-height: 1.05">«${E(KF.yclaim(pl.n, pl.rank))}»</span></div>
+          ${note(S, 'Μετράει ο πρώτος που θα πατήσει. Αν έχεις δίκιο, τη στοίβα την παίρνει αυτός/ή. Αν όχι, εσύ.')}
+          <button data-act="ydoubt" style="flex: none; width: 100%; height: 170px; border-radius: 30px; border: 6px solid ${INK}; background: #B8322A; color: ${CREAM}; font-family: inherit; font-weight: 900; font-size: 50px; box-shadow: 0 10px 0 ${INK}; cursor: pointer; touch-action: manipulation">🫵 ΨΕΜΑ!</button>
+          ${handView(d, ui, S)}${err(ui)}`);
+      }
+      case 'ys_reveal': {
+        const r = d.res || {}; const me = S.me && S.me.id;
+        if (r.taker === me) return M.result(S, { good: false, icon: ic, title: 'Πήρες τη στοίβα!', sub: `Έχεις τώρα ${(d.hand || []).length} χαρτιά.`, delta: 0 });
+        if (r.winner === me) return M.result(S, { good: true, icon: ic, title: 'Ξεφορτώθηκες!', sub: 'Δεν έχεις άλλα χαρτιά.', delta: 1500 });
+        if (r.doubter === me) return M.result(S, { good: true, icon: ic, title: 'Τον/την έπιασες!', sub: `Η στοίβα πήγε στον/στην ${nm(pm[r.by])}.`, delta: 200 });
+        return idle(S, ui, ic, r.lie ? (r.doubter ? 'Ήταν ψέμα!' : 'Ψέμα που πέρασε') : 'Ήταν αλήθεια', `Σου μένουν ${(d.hand || []).length} χαρτιά.`);
+      }
+    }
+    return null;
+  }
+
   M.tableView3 = (S, ui) => {
     if (/^pt_/.test(S.phase)) return partaola(S, ui);
+    if (/^ys_/.test(S.phase)) return psema(S, ui);
     return null;
   };
 })(window);

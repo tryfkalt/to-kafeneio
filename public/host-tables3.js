@@ -128,4 +128,56 @@
       <span style="display: flex; align-items: center; gap: 6px; width: 110px; font-weight: 900; font-size: 34px">${KF.kour(36)}${d.stack[id] || 0}</span></div>`).join('')}</div>
     ${nextBtn(S, d.last ? 'Στο τέλος' : 'Επόμενος γύρος')}`, 'padding: 36px 44px; display: flex; flex-direction: column; gap: 18px')}
   <div style="position: absolute; left: 1300px; top: 200px; display: flex; flex-direction: column; align-items: center; gap: 14px">${cap('ΣΤΟ ΤΑΨΙ ΕΜΕΙΝΑΝ', '#F7F3EA')}${tray(d.pot || 0, 460)}</div>`); };
+
+  // =====================================================================
+  // ΤΟ ΨΕΜΑ
+  // =====================================================================
+  const RK = (r, form) => (KF.YR[r] || KF.YR[1])[form];
+  const felt = (inner) => `<div style="position: absolute; left: 80px; top: 130px; width: 1160px; height: 720px; border-radius: 340px / 260px; background: radial-gradient(ellipse at 50% 40%, #2E8B57, #1E5C3A 75%); border: 14px solid #6B4A2E; box-shadow: inset 0 0 60px rgba(0,0,0,.35), 0 20px 40px rgba(0,0,0,.3)">${inner}</div>`;
+  const pileView = (n, lifted) => { const show = Math.min(n, 14); let h = ''; for (let i = 0; i < show; i++) h += `<div style="position: absolute; left: ${(i * 13) % 50 - 25}px; top: ${-i * 2}px; transform: rotate(${((i * 37) % 30) - 15}deg)">${KF.ycard(null, 120)}</div>`;
+    return `<div style="position: absolute; left: 520px; top: 380px; width: 120px; height: 168px">${h}${lifted || ''}<span class="kf-num" style="position: absolute; left: 150px; top: 50px; font-size: 54px; color: ${CREAM}; text-shadow: 0 4px 0 rgba(0,0,0,.4)">${n}</span></div>`; };
+  const ask = (r) => `<div style="position: absolute; left: 50%; top: 34px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 10px 26px 10px 12px; border-radius: 60px; background: rgba(0,0,0,.35); color: ${CREAM}">
+      ${KF.ycard({ r, s: 0 }, 64)}<span style="display: flex; flex-direction: column"><span class="kf-lbl" style="font-size: 22px; letter-spacing: 3px; opacity: .85">ΖΗΤΑΜΕ</span><span class="kf-sign" style="font-size: 56px; line-height: 1; color: ${CREAM}">${E(RK(r, 2))}</span></span></div>`;
+  const seats = (S, d, mark) => { const pm = P(S); const ids = d.order || []; const sz = ids.length > 10 ? 54 : ids.length > 7 ? 64 : 76;
+    return `<div style="position: absolute; left: 80px; width: 1160px; top: 880px; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px">${ids.map((id) => { const p = pm[id]; if (!p) return ''; const on = id === d.cur; const n = (d.counts || {})[id] || 0;
+      return `<div style="position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 40px; background: ${on ? '#F5C04A' : 'rgba(255,255,255,.9)'}; color: ${INK}; ${on ? 'transform: translateY(-8px); box-shadow: 0 10px 20px rgba(0,0,0,.25)' : ''}">${av(p, sz)}<span style="display: flex; flex-direction: column; line-height: 1"><span style="font-weight: 900; font-size: ${sz > 60 ? 22 : 18}px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${nm(p)}</span><span style="display: flex; align-items: center; gap: 4px; font-weight: 900; font-size: ${sz > 60 ? 22 : 18}px">🂠 ${n}</span></span>${mark ? mark(id) : ''}</div>`; }).join('')}</div>`; };
+  const yside = (S, title, body) => `<div style="position: absolute; left: 1290px; top: 140px; width: 560px; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: center; gap: 20px">${S.hold ? '' : timer(S, 150)}<span style="font-weight: 900; font-size: 42px; line-height: 1.05; color: ${CREAM}; text-shadow: 0 4px 0 ${INK}">${title}</span></div>${body}</div>`;
+  const ytag = (d) => `ΣΕΙΡΑ ${d.turn} · ΤΟ ΠΟΛΥ ${d.maxTurns}`;
+
+  H.ys_how = (S) => howCard(S, 'Το Ψέμα', [
+    `Ο καθένας παίρνει <b>${S.p.hand || 7} χαρτιά</b> στο κινητό. Κερδίζει όποιος τα <b>ξεφορτωθεί πρώτος</b>.`,
+    'Κάθε σειρά <b>ζητάμε ένα νούμερο</b>: πρώτα Άσσους, μετά Δυάρια, Τριάρια, και πάει λέγοντας.',
+    'Στη σειρά σου ρίχνεις <b>1 έως 4 χαρτιά κλειστά</b> και λες ότι είναι όλα το νούμερο που ζητάμε. Δεν τα έχεις; <b>Μπλόφαρε!</b>',
+    'Αν δεν σε πιστεύουν, πατάνε <b>«Ψέμα!»</b>. Ψέμα; Παίρνεις <b>όλη τη στοίβα</b>. Αλήθεια; Την παίρνει αυτός που φώναξε.'
+  ]);
+  H.ys_turn = (S) => { const d = S.p; const p = P(S)[d.cur];
+    return root(S, `${bg(S, false)}${head(S, 'ΤΟ ΨΕΜΑ', ytag(d))}
+  ${felt(`${ask(d.rank)}${pileView(d.pile)}`)}
+  ${yside(S, 'Παίζει…', `<div class="kf-card" style="position: relative; background: ${CREAM}; color: ${INK}; padding: 22px 26px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 18px">${av(p, 100)}<span style="font-weight: 900; font-size: 44px; line-height: 1">${nm(p)}</span></div>
+      <span style="font-weight: 800; font-size: 28px; line-height: 1.25">Διαλέγει 1 έως 4 χαρτιά στο κινητό και τα ρίχνει κλειστά. Θα πει ότι είναι <b>${E(RK(d.rank, 2))}</b>.</span></div>`)}
+  ${seats(S, d)}`); };
+  H.ys_doubt = (S) => { const d = S.p; const pm = P(S); const pl = d.played || {}; const p = pm[pl.id];
+    const lifted = Array.from({ length: pl.n || 0 }, (_, i) => `<div class="pt-in" style="position: absolute; left: ${i * 70 - ((pl.n || 1) - 1) * 35}px; top: -200px; transform: rotate(${(i - (pl.n - 1) / 2) * 8}deg); animation-delay: ${(i * 0.08).toFixed(2)}s">${KF.ycard(null, 120)}</div>`).join('');
+    return root(S, `${bg(S, false)}${head(S, 'ΤΟ ΨΕΜΑ', ytag(d))}
+  ${felt(`${ask(pl.rank)}${pileView(d.pile, lifted)}`)}
+  ${yside(S, '', `<div class="kf-card pt-in" style="position: relative; background: #1E5C3A; color: ${CREAM}; padding: 22px 28px; display: flex; flex-direction: column; gap: 8px">
+      <span style="display: flex; align-items: center; gap: 14px">${av(p, 70)}<span class="kf-lbl" style="font-size: 26px; letter-spacing: 2px">${nm(p).toLocaleUpperCase('el')} ΛΕΕΙ:</span></span>
+      <span class="kf-sign" style="font-size: 76px; line-height: 1; color: ${CREAM}">«${E(KF.yclaim(pl.n, pl.rank))}»</span></div>
+    <div class="kf-card" style="position: relative; background: #FFFFFF; color: ${INK}; padding: 20px 26px; display: flex; flex-direction: column; gap: 10px">
+      ${d.doubter ? `<span style="display: flex; align-items: center; gap: 14px; font-weight: 900; font-size: 40px">${av(pm[d.doubter], 70)}«Ψέμα!»</span>` : `<span style="font-weight: 900; font-size: 36px; line-height: 1.15">Δεν τον/την πιστεύετε; Πατήστε <span style="color: #B8322A">«Ψέμα!»</span> στο κινητό. Μετράει ο πρώτος!</span>`}</div>`)}
+  ${seats(S, d)}`); };
+  H.ys_reveal = (S) => { const d = S.p; const pm = P(S); const r = d.res || {}; const by = pm[r.by]; const tk = pm[r.taker];
+    const cards = (r.cards || []).map((c, i) => `<div class="pt-in" style="position: absolute; left: ${i * 112 - ((r.cards || []).length - 1) * 56 - 5}px; top: -220px; transform: rotate(${(i - ((r.cards || []).length - 1) / 2) * 6}deg); animation-delay: ${(0.3 + i * 0.25).toFixed(2)}s">${KF.ycard(c, 130, c.r !== r.rank ? 'box-shadow: 0 0 0 6px #B8322A' : 'box-shadow: 0 0 0 6px #2E9C78')}</div>`).join('');
+    const v = !r.doubter ? (r.lie ? ['ΠΕΡΑΣΕ!', '#8C6FE0', 'Ήταν ψέμα, αλλά κανείς δεν φώναξε.'] : ['ΑΛΗΘΕΙΑ', '#2E9C78', 'Κανείς δεν φώναξε. Τα χαρτιά μένουν στη στοίβα.'])
+      : (r.lie ? ['ΨΕΜΑ!', '#B8322A', `Τον/την έπιασε ${nm(pm[r.doubter])}! Η στοίβα πάει στον/στην ${nm(tk)}.`] : ['ΑΛΗΘΕΙΑ!', '#2E9C78', `Έλεγε αλήθεια! Η στοίβα πάει σε αυτόν/ή που φώναξε: ${nm(tk)}.`]);
+    return root(S, `${bg(S, false)}${head(S, 'ΤΟ ΨΕΜΑ', ytag(d))}
+  ${felt(`${ask(r.rank)}${pileView(r.taker ? 0 : d.pile, cards)}`)}
+  ${yside(S, '', `<div class="kf-card pt-in" style="position: relative; background: #FFFFFF; color: ${INK}; padding: 22px 28px; display: flex; flex-direction: column; gap: 12px; animation-delay: .9s">
+      <span style="display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 28px">${av(by, 60)}${nm(by)} είπε «${E(KF.yclaim(r.n, r.rank))}»</span>
+      <span class="kf-stamp pt-shake" style="align-self: flex-start; font-weight: 900; font-size: 58px; padding: 2px 20px; border-radius: 16px; border: 6px solid ${v[1]}; color: ${v[1]}; transform: rotate(-4deg); animation-delay: 1.2s">${v[0]}</span>
+      <span style="font-weight: 700; font-size: 27px; line-height: 1.25">${v[2]}</span>
+      ${r.winner ? `<span class="kf-pop" style="font-weight: 900; font-size: 36px; color: #B8322A">🎉 ${nm(pm[r.winner])} ξεφορτώθηκε όλα τα χαρτιά!</span>` : ''}</div>`)}
+  ${seats(S, d, (id) => (id === r.taker ? '<span style="position: absolute; top: -18px; right: -6px; font-size: 34px">📥</span>' : ''))}`); };
 })(window);

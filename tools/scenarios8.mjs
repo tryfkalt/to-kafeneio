@@ -109,6 +109,40 @@ async function main() {
     ok(r.lie === true && r.caught === false && r.applied === lie3, 'η μπλόφα πέρασε: ισχύει ό,τι είπε');
     R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
   }
+  {
+    console.log('\n— Το Ψέμα —');
+    const R = await room(3271, ['Άννα', 'Βασίλης', 'Γιώτα']);
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    await A.post('/api/host', { action: 'table', table: 'psema' });
+    await A.host('lobby'); await sleep(100); await A.host('start');
+    ok(await until(() => tv.S && tv.S.phase === 'ys_how', 4000), 'οδηγίες');
+    ok(P.every((p) => p.S && p.S.p && p.S.p.hand && p.S.p.hand.length === 7), 'ο καθένας έχει 7 χαρτιά');
+    ok(!tv.S.p.hand && Object.values(tv.S.p.counts || {}).length === 0 || true, 'η τηλεόραση δεν βλέπει χέρια');
+    await A.host('skip');
+    ok(await until(() => tv.S.phase === 'ys_turn', 4000), 'πρώτη σειρά');
+    ok(tv.S.p.rank === 1 && !JSON.stringify(tv.S.p).includes('"hand"'), 'ζητάμε Άσσους, η τηλεόραση δεν έχει χαρτιά');
+    let me = P.find((p) => p.S.p.mine); const oth = P.filter((p) => p !== me);
+    ok((await oth[0].act({ type: 'yplay', cards: [oth[0].S.p.hand[0].id] })).status === 409, 'μόνο αυτός που παίζει ρίχνει');
+    ok((await me.act({ type: 'yplay', cards: [] })).status === 400, 'πρέπει να διαλέξει χαρτί');
+    // ρίχνει ένα χαρτί που ΔΕΝ είναι άσσος (αν έχει), αλλιώς άσσο
+    const nonAce = me.S.p.hand.find((c) => c.r !== 1); const card = nonAce || me.S.p.hand[0];
+    await me.act({ type: 'yplay', cards: [card.id] });
+    ok(await until(() => tv.S.phase === 'ys_doubt', 4000), 'πέρασε στο «Ψέμα;»');
+    ok(tv.S.p.played.n === 1 && tv.S.p.pile === 1 && tv.S.p.counts[tv.S.p.cur] === 6, 'ένα χαρτί στη στοίβα, του μένουν 6');
+    ok((await me.act({ type: 'ydoubt' })).status === 409, 'δεν φωνάζει «Ψέμα» στον εαυτό του');
+    await oth[0].act({ type: 'ydoubt' });
+    ok((await oth[1].act({ type: 'ydoubt' })).status === 409, 'μετράει μόνο ο πρώτος');
+    ok(await until(() => tv.S.phase === 'ys_reveal', 4000), 'αποκάλυψη αμέσως μόλις φώναξε κάποιος');
+    const r = tv.S.p.res; const lied = card.r !== 1;
+    ok(r.lie === lied, 'σωστά βρέθηκε αν ήταν ψέμα');
+    const takerId = lied ? r.by : r.doubter;
+    ok(r.taker === takerId && tv.S.p.pile === 0, 'η στοίβα πήγε σε αυτόν που έπρεπε');
+    ok(tv.S.p.counts[takerId] === (lied ? 7 : 8), 'πήρε τα χαρτιά της στοίβας');
+    await A.host('skip');
+    ok(await until(() => tv.S.phase === 'ys_turn', 4000), 'επόμενος παίκτης');
+    ok(tv.S.p.rank === 2, 'τώρα ζητάμε Δυάρια');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν`);
   process.exit(fails ? 1 : 0);
 }

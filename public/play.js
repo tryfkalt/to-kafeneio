@@ -340,6 +340,13 @@
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
     // ---- Πάρ' τα Όλα ----
+    if (a === 'ysel') {
+      const cur = ui.ysel && ui.ysel.seq === S.seq ? ui.ysel.ids.slice() : []; const i = cur.indexOf(v);
+      if (i >= 0) cur.splice(i, 1); else if (cur.length < ((S.p && S.p.max) || 4)) cur.push(v); else { vib(60); return; }
+      ui.ysel = { seq: S.seq, ids: cur }; vib(10); beep('tink'); return render();
+    }
+    if (a === 'ygo') { const ids = ui.ysel && ui.ysel.seq === S.seq ? ui.ysel.ids : []; if (!ids.length) return; vib([20, 30, 40]); beep('whoosh'); return send({ type: 'yplay', cards: ids }); }
+    if (a === 'ydoubt') { vib([40, 30, 80]); beep('buzzer'); return send({ type: 'ydoubt' }); }
     if (a === 'pspin') { vib([20, 30, 20, 30, 60]); beep('rattle'); return send({ type: 'pspin' }); }
     if (a === 'pclaim') { vib(30); beep('stamp'); return send({ type: 'pclaim', v }); }
     if (a === 'pdoubt') { vib([40, 30, 80]); beep('buzzer'); return send({ type: 'pdoubt' }); }
