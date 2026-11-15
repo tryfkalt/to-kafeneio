@@ -184,6 +184,8 @@
   M.tableView = (S, ui) => {
     if (/^zv_/.test(S.phase)) return zavolia(S, ui);
     if (/^tr_/.test(S.phase)) return tragiaskes(S, ui);
+    if (M.tableView2) return M.tableView2(S, ui);
     return null;
   };
+  KF.PX = { sub, err, note, big, panel, grid };
 })(window);

@@ -18,6 +18,9 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const post = (u, b) => fetch(BASE + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json().catch(() => ({}))).catch(() => ({}));
 const ruleOf_unused = (d) => (/Τουλάχιστον μία/.test(d.text) ? { t: 'atleast', c: 0, m: 1 } : /μονός/.test(d.text) ? { t: 'parity', c: 0, odd: 1 } : /ζυγός/.test(d.text) ? { t: 'parity', c: 0, odd: 0 } : /και τα τρία χρώματα, και/.test(d.text) ? { t: 'allone', k: 3, c: 2 } : /τρία χρώματα/.test(d.text) ? { t: 'all', k: 3 } : null);
 
+const FORT = ['Βλέπω ψάρι δίπλα σε φίδι: κάποιος θα σου ζητήσει δανεικά.', 'Βλέπω δρόμο: θα χαθείς ψάχνοντας πάρκινγκ.', 'Βλέπω δαχτυλίδι. Η μάνα σου ήδη το ξέρει.', 'Βλέπω μάτι: σε ζηλεύουν για το μαλλί σου.', 'Βλέπω γράμμα: είναι από την εφορία.', 'Βλέπω βουνό από άπλυτα πιάτα.'];
+const BIO = ['να με ξυπνάει με καφέ', 'κοιμάμαι με κάλτσες', 'σουβλάκια και μετά ύπνος', 'να αντέχει τη μάνα μου', 'λέω «5 λεπτά» και κάνω μία ώρα', 'βόλτα στη λαϊκή'];
+const OPEN = ['Έχεις χάρτη; Χάθηκα στα μάτια σου.', 'Η μάνα μου σε εγκρίνει ήδη.', 'Κερνάω φραπέ. Εσύ φέρνεις κουλούρι;', 'Σε είδα στο καφενείο και ξέχασα την πρέφα.', 'Πιστεύεις στον έρωτα με την πρώτη παραγγελία;'];
 function think(S) {
   // «Τουλάχιστον μία κόκκινη»: βλέπω m κόκκινες → μιλάω στη σιωπή m+1
   const d = S.p; const reds = d.hats.filter((h) => !h.me && h.c === 0); const m = reds.length;
@@ -48,6 +51,22 @@ async function bot(i) {
       else if (S.phase === 'zv_night' && d.alive && !d.mine && (d.targets || []).length) go({ type: 'zpick', target: (d.matePicks || [])[0] ? d.matePicks[0].target : pick(d.targets) });
       else if (S.phase === 'zv_vote' && d.alive && !d.mine) { const bad = (d.checks || []).find((c) => c.bad && d.targets.includes(c.id)); go({ type: 'zvote', target: bad ? bad.id : pick(d.targets) }); }
       else if (S.phase === 'zv_vote' && d.ghost && !d.mine) { done.add(key); act({ type: 'zteam', team: pick(['z', 'k']) }); setTimeout(() => act({ type: 'zbet', target: pick(d.targets) }), 2000); }
+      // --- Το Φλιτζάνι ---
+      else if ((S.phase === 'fl_write' || S.phase === 'fl_gwrite') && !d.done && !d.spectator) go({ type: 'answer', text: pick(FORT) }, 3000 + Math.random() * 9000);
+      else if (S.phase === 'fl_read' && d.role === 'subject' && d.mine === null) go({ type: 'flv', v: Math.random() < 0.6 });
+      else if (S.phase === 'fl_read' && d.role === 'guess' && !d.mine && d.cands.length) go({ type: 'flg', id: pick(d.cands) });
+      else if (S.phase === 'fl_gvote' && !d.mine && !d.spectator) { const o = d.opts.filter((x) => !x.own); if (o.length) go({ type: 'flk', key: pick(o).key }); }
+      // --- Το Προξενιό ---
+      else if (S.phase === 'px_bio' && d.role === 'w' && !d.done) go({ type: 'answer', text: pick(BIO) }, 3000 + Math.random() * 8000);
+      else if (S.phase === 'px_pick' && d.role === 'b' && !d.done) go({ type: 'ppick', keys: d.lines.slice(0, d.keep).map((l) => l.key) }, 5000);
+      else if (S.phase === 'px_open' && d.role === 'w' && !d.done) go({ type: 'answer', text: pick(OPEN) }, 3000 + Math.random() * 8000);
+      else if (S.phase === 'px_swipe' && d.role === 'b') go({ type: 'pswipe', v: d.superLeft && Math.random() < 0.3 ? 'super' : pick(['yes', 'no']) }, 3500);
+      else if (S.phase === 'px_date' && !d.done) go(d.role === 'c' ? { type: 'pchem', a: d.qs.map(() => (Math.random() < 0.5 ? 0 : 1)) } : { type: 'pbet', n: 1 + Math.floor(Math.random() * 4) });
+      // --- Το Πανηγύρι ---
+      else if (S.phase === 'pn_ten' && !d.done && !d.spectator) { const ms = 8200 + Math.random() * 3600; go({ type: 'pten', ms }, ms); }
+      else if (S.phase === 'pn_ord_in' && d.alive && !d.failed && d.prog < d.lvl) { done.add(key); (async () => { for (let k = d.prog; k < d.lvl; k++) { await new Promise((r) => setTimeout(r, 500 + Math.random() * 400)); const r = await act({ type: 'ptap', i: Math.floor(Math.random() * 4) }); if (!r.right) break; } })(); }
+      else if (S.phase === 'pn_plate_go' && !d.early && d.ms === null && !d.spectator) go({ type: 'pplate' }, 220 + Math.random() * 400);
+      else if (S.phase === 'pn_rope' && !d.spectator) { done.add(key); let k = 0; const t = setInterval(() => { if (++k > 55) return clearInterval(t); act({ type: 'prope', n: 1 + Math.floor(Math.random() * 3) }); }, 270); }
       else if (S.phase === 'tr_sil' && d.hats && !d.mine && !d.acted) { const c = think(S); go(c === null ? { type: 'tpass' } : { type: 'tdecl', c }, 2500 + Math.random() * 6000); }
     }
   }

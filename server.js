@@ -236,6 +236,13 @@ const TBX = require('./tables.js')({
   finalPhase: () => finalPhase()
 });
 Object.assign(MG, TBX.MG); Object.assign(MGP, TBX.MGP); Object.assign(DUR, TBX.DUR); Object.assign(TCAT, TBX.TCAT);
+// Τα υπόλοιπα τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι
+const TB2 = require('./tables2.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText,
+  finalPhase: () => finalPhase(), broadcast: () => broadcast()
+});
+Object.assign(MG, TB2.MG); Object.assign(MGP, TB2.MGP); Object.assign(DUR, TB2.DUR); Object.assign(TCAT, TB2.TCAT);
+Object.assign(TBX.INFO, TB2.INFO); TBX.HOLD.push(...TB2.HOLD);
 const TABLES = Object.keys(TBX.INFO);
 const tableNow = () => (TABLES.includes(G.settings.table) ? G.settings.table : 'vradia');
 const minNow = () => TBX.INFO[tableNow()].min;

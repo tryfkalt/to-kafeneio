@@ -72,29 +72,25 @@
   <div style="position: absolute; left: 80px; top: 70px"><h1 class="${isHot ? 'kf-neontxt kf-neon' : 'kf-sign'}" style="margin: 0; font-size: 92px">Σε ποιο τραπέζι;</h1></div>
   ${bubble(S, n ? `Είστε ${n}. Διαλέξτε τραπέζι!` : 'Κάθε τραπέζι, άλλο παιχνίδι. Διαλέξτε!', 1230, 96, 430)}
   ${panteli(S, 1680, 30, 220)}
-  <div style="position: absolute; left: 80px; top: 280px; display: flex; gap: 40px">
-    ${KF.TABLES.map((t, i) => `<button data-act="table" data-v="${t.k}" class="kf-card kf-rise" style="position: relative; width: 560px; height: 600px; padding: 0; overflow: hidden; background: ${CREAM}; color: ${INK}; font-family: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; animation-delay: ${(0.1 + i * 0.12).toFixed(2)}s">
-      <div style="flex: none; height: 250px; background: ${t.color}; border-bottom: 6px solid ${INK}; position: relative; overflow: hidden">
+  <div style="position: absolute; left: 80px; top: 262px; width: 1760px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 30px">
+    ${KF.TABLES.map((t, i) => `<button data-act="table" data-v="${t.k}" class="kf-card kf-rise" style="position: relative; height: 336px; padding: 0; overflow: hidden; background: ${CREAM}; color: ${INK}; font-family: inherit; text-align: left; cursor: pointer; display: flex; animation-delay: ${(0.1 + i * 0.08).toFixed(2)}s">
+      <div style="flex: none; width: 190px; background: ${t.color}; border-right: 6px solid ${INK}; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center">
         <div aria-hidden="true" style="position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 120%, rgba(255,255,255,.12) 0 8deg, rgba(255,255,255,0) 8deg 16deg)"></div>
-        <div class="kf-bob" style="position: absolute; left: 50%; top: 22px; margin-left: -100px; animation-delay: ${(-i * 0.7).toFixed(1)}s">${icon(t.icon, 200)}</div>
-        <span class="kf-num" style="position: absolute; left: 18px; top: 16px; width: 62px; height: 62px; border-radius: 50%; border: 5px solid ${INK}; background: ${CREAM}; color: ${INK}; display: flex; align-items: center; justify-content: center; font-size: 40px">${i + 1}</span>
-        ${t.fresh ? `<span class="kf-lbl kf-stamp" style="position: absolute; right: 16px; top: 18px; font-size: 28px; padding: 2px 14px; border-radius: 12px; border: 5px solid ${INK}; background: #F5C04A; color: ${INK}; transform: rotate(6deg)">ΝΕΟ</span>` : ''}
+        <div class="kf-bob" style="position: relative; animation-delay: ${(-i * 0.7).toFixed(1)}s">${icon(t.icon, 150)}</div>
+        <span class="kf-num" style="position: absolute; left: 12px; top: 12px; width: 50px; height: 50px; border-radius: 50%; border: 4px solid ${INK}; background: ${CREAM}; color: ${INK}; display: flex; align-items: center; justify-content: center; font-size: 32px">${i + 1}</span>
       </div>
-      <div style="flex: 1; min-height: 0; padding: 20px 28px 22px; display: flex; flex-direction: column; gap: 8px">
-        <span style="font-weight: 900; font-variation-settings: 'FLAR' 100, 'VOLM' 100; font-size: 62px; line-height: 1">${E(t.name)}</span>
-        <span class="kf-lbl" style="font-size: 24px; letter-spacing: 2px; color: ${t.color === '#E3A92B' ? '#9A6B12' : t.color}">${E(KF.up(t.tag))}</span>
-        <span style="font-weight: 600; font-size: 27px; line-height: 1.2; color: #3B2A1E">${E(t.text)}</span>
-        <div style="margin-top: auto; display: flex; gap: 10px">
-          <span class="kf-lbl" style="font-size: 22px; padding: 4px 12px; border-radius: 10px; border: 3px solid ${INK}; background: ${n && n < t.min ? '#F4B3A3' : '#FFFFFF'}">${t.who}</span>
-          <span class="kf-lbl" style="font-size: 22px; padding: 4px 12px; border-radius: 10px; border: 3px solid ${INK}; background: #FFFFFF">${t.time}</span>
+      <div style="flex: 1; min-width: 0; padding: 16px 20px 16px; display: flex; flex-direction: column; gap: 5px">
+        <span style="font-weight: 900; font-variation-settings: 'FLAR' 100, 'VOLM' 100; font-size: 46px; line-height: 1">${E(t.name)}</span>
+        <span class="kf-lbl" style="font-size: 20px; letter-spacing: 2px; color: ${t.color === '#E3A92B' ? '#9A6B12' : t.color}">${E(KF.up(t.tag))}</span>
+        <span style="font-weight: 600; font-size: 23px; line-height: 1.2; color: #3B2A1E">${E(t.text)}</span>
+        <div style="margin-top: auto; display: flex; gap: 8px; align-items: center">
+          <span class="kf-lbl" style="font-size: 19px; padding: 3px 10px; border-radius: 10px; border: 3px solid ${INK}; white-space: nowrap; background: ${n && n < t.min ? '#F4B3A3' : '#FFFFFF'}">${t.who}</span>
+          <span class="kf-lbl" style="font-size: 19px; padding: 3px 10px; border-radius: 10px; border: 3px solid ${INK}; white-space: nowrap; background: #FFFFFF">${t.time}</span>
+          ${t.fresh ? `<span class="kf-lbl" style="font-size: 19px; padding: 3px 10px; border-radius: 10px; border: 3px solid ${INK}; background: #F5C04A; margin-left: auto">ΝΕΟ</span>` : ''}
         </div>
       </div></button>`).join('')}
   </div>
-  <div style="position: absolute; left: 80px; top: 950px; display: flex; align-items: center; gap: 14px">
-    ${lbl('ΣΤΡΩΝΟΝΤΑΙ ΣΥΝΤΟΜΑ:', 28, CREAM)}
-    ${KF.SOON.map((s) => `<span style="font-weight: 800; font-size: 26px; padding: 4px 16px; border-radius: 20px; border: 3px dashed rgba(247,243,234,.7); color: ${CREAM}; opacity: .85">${E(s)}</span>`).join('')}
-  </div>
-  <span style="position: absolute; right: 80px; top: 962px; font-weight: 700; font-size: 26px; color: ${CREAM}; text-shadow: 0 2px 0 ${INK}">Κλικ στο τραπέζι, ή πάτα 1 · 2 · 3</span>`);
+  <span style="position: absolute; right: 80px; top: 1000px; font-weight: 700; font-size: 26px; color: ${CREAM}; text-shadow: 0 2px 0 ${INK}">Κλικ στο τραπέζι, ή πάτα 1 – ${KF.TABLES.length}</span>`);
   };
 
   // =====================================================================
@@ -328,4 +324,5 @@
     ${block('ΠΟΝΤΟΙ', `Σωστό στην ώρα του +${KF.fmt(1000 * d.mult)} · πιο αργά +${KF.fmt(500 * d.mult)} · βιαστικό +${KF.fmt(100 * d.mult)} · λάθος −${KF.fmt(500 * d.mult)}`, '#FFF1B8', INK, 1.5)}
     ${nextBtn(S, d.last ? 'Συνέχεια: η τελική κατάταξη' : 'Συνέχεια: επόμενο βράδυ')}`)}`);
   };
+  KF.TX = { pts, head, dark, nameTag, ring, marble, avSize, badge, nextBtn, howCard };
 })(window);

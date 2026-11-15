@@ -97,6 +97,7 @@
     else if (LISTEN.includes(ph)) { tr = 'lobby'; lv = 0.5; }
     else if (ph === 'zv_night' || ph === 'tr_sil' || ph === 'zv_talk') { tr = 'think'; lv = ph === 'zv_talk' ? 0.3 : 0.4; }
     else if (ph === 'zv_end') { tr = 'glenti'; lv = 0.8; }
+    else if (ph === 'pn_rope' || ph === 'pn_plate_go' || ph === 'pn_medals' || ph === 'px_match' || ph === 'px_chem') { tr = 'glenti'; lv = 0.8; }
     else { tr = 'think'; lv = 0.7; }
     MUS.set(tr, lv, hot);
   }
@@ -241,7 +242,7 @@
     if (!S) return;
     if (ev.key === 'm' || ev.key === 'M' || ev.key === 'μ' || ev.key === 'Μ') { act('music'); return; }
     if (ev.key === 'Escape' && ui.timeOpen) { ev.preventDefault(); ui.timeOpen = false; return render(); }
-    if (S.phase === 'tables' && ['1', '2', '3'].includes(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
+    if (S.phase === 'tables' && ['1', '2', '3', '4', '5', '6'].includes(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
     if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); if (S.phase === 'title') return KF.post('/api/host', { action: 'tables' }); act('pause'); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); act('skip'); }
     else if (ev.key === 'Enter' && S.hold) { ev.preventDefault(); act('next'); }

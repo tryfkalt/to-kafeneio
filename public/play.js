@@ -313,6 +313,33 @@
     if (a === 'tsel') { const n = Number(v); ui.tp = ui.tp && ui.tp.seq === S.seq && ui.tp.v === n ? null : { seq: S.seq, v: n }; vib(10); return render(); }
     if (a === 'tgo') { const c = ui.tp && ui.tp.seq === S.seq ? ui.tp.v : null; if (c === null) return; vib([30, 40, 60]); beep('stamp'); return send({ type: 'tdecl', c }); }
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
+    // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
+    if (a === 'flv') { vib(20); beep('pop'); return send({ type: 'flv', v: v === '1' }); }
+    if (a === 'flg') { vib(20); beep('pop'); return send({ type: 'flg', id: v }); }
+    if (a === 'flk') { vib(20); beep('pop'); return send({ type: 'flk', key: v }); }
+    if (a === 'ppk') {
+      const cur = ui.pp && ui.pp.seq === S.seq ? ui.pp.keys.slice() : []; const i = cur.indexOf(v);
+      if (i >= 0) cur.splice(i, 1); else if (cur.length < (S.p.keep || 1)) cur.push(v); else { cur.shift(); cur.push(v); }
+      ui.pp = { seq: S.seq, keys: cur }; vib(10); return render();
+    }
+    if (a === 'ppgo') { const keys = ui.pp && ui.pp.seq === S.seq ? ui.pp.keys : []; vib(25); beep('send'); return send({ type: 'ppick', keys }); }
+    if (a === 'psw') { vib(v === 'no' ? 40 : [20, 40, 60]); beep(v === 'no' ? 'pop' : 'stamp'); return send({ type: 'pswipe', v }); }
+    if (a === 'pch') {
+      const cur = ui.chem && ui.chem.seq === S.seq ? ui.chem.a.slice() : []; cur.push(Number(v)); ui.chem = { seq: S.seq, a: cur }; vib(15); beep('pop');
+      if (cur.length >= (S.p.n || 5)) return send({ type: 'pchem', a: cur });
+      return render();
+    }
+    if (a === 'pbet') { vib(20); beep('pop'); return send({ type: 'pbet', n: Number(v) }); }
+    if (a === 'pten') { const ms = ui.pt && ui.pt.seq === S.seq ? performance.now() - ui.pt.t0 : null; vib([30, 40, 60]); beep('stamp'); return send({ type: 'pten', ms }); }
+    if (a === 'ptap') { vib(12); beep('pop'); const r = await send({ type: 'ptap', i: Number(v) }); if (r.ok && r.right === false) vib([80, 40, 80]); return; }
+    if (a === 'pplate') { vib(20); beep('pop'); return send({ type: 'pplate' }); }
+    if (a === 'prope') {
+      const r = ui.rope && ui.rope.seq === S.seq ? ui.rope : (ui.rope = { seq: S.seq, n: (S.p && S.p.taps) || 0, pend: 0, t: null });
+      r.n++; r.pend++; vib(5);
+      const el = document.getElementById('ropen'); if (el) el.textContent = r.n;
+      if (!r.t) r.t = setTimeout(() => { r.t = null; const n = r.pend; r.pend = 0; if (n && token) KF.post('/api/act', { token, type: 'prope', n }); }, 250);
+      return;
+    }
     if (a === 'skipvote') { vib(15); beep('pop'); return KF.post('/api/act', { token, type: 'skipvote' }); }
     if (a === 'phsnd') { KF._phSnd = !KF._phSnd; try { localStorage.setItem('kf_phsnd', KF._phSnd ? '1' : '0'); } catch (e) {} beep('pop'); return render(); }
     if (a === 'kind') { ui.kind = v; vib(10); return render(); }
