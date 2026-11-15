@@ -132,3 +132,10 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border-radius:12px;back
 .th-audf{position:absolute;bottom:-40px;line-height:1;animation:thAudUp 3s cubic-bezier(.2,.7,.4,1) forwards;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
 .th-audchip{font:800 22px 'Commissioner',sans-serif;padding:6px 16px;border-radius:20px;background:rgba(14,10,24,.72);color:#FFF3DC;white-space:nowrap}
 .kf-calm .th-audf{display:none}
+
+/* μετά την πρώτη εμφάνιση, οι δύο μισές δεν ξαναπαίζουν το «μπαίνω από τα πλάγια» */
+.th-done>.th-day,.th-done>.th-night,.th-done>.th-keys{animation:none}
+/* οδηγίες πλήκτρων: σβήνουν όταν δεν κουνιέται τίποτα, γυρνάνε με ποντίκι ή πλήκτρο */
+.th-autohide{transition:opacity .5s,transform .5s}
+.kf-idle .th-autohide{opacity:0;transform:translateY(16px);pointer-events:none}
+.kf-idle .th-done>.th-keys,.kf-idle .th-intro:not(.th-enter)>.th-keys{opacity:0}

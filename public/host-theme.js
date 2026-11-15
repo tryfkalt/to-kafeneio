@@ -78,14 +78,14 @@
     if (!ui.side) ui.side = night(S) ? 'night' : 'day';
     const d = ui.side === 'day';
     const pkD = C.Panteli({ mode: 'normal', size: 230 }), pkN = C.Panteli({ mode: 'hot', size: 230 });
-    return `<div data-key="title" class="th-intro${ui.fromIntro ? ' th-enter' : ''}" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; font-family: 'Commissioner', sans-serif; background: #0B0712">
+    return `<div data-key="title" class="th-intro${ui.fromIntro ? ' th-enter' : ui.pickSeen ? ' th-done' : ''}" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; font-family: 'Commissioner', sans-serif; background: #0B0712">
   <button type="button" data-act="side" data-v="day" aria-pressed="${d}" class="th-half th-day ${d ? 'on' : 'off'}" style="color: ${T.navy}">
     <div style="position: absolute; left: 0; top: 0">${KF.awning(1920, 96, 110, 24)}</div>
     <div class="th-osign" style="position: absolute; left: 50%; top: 156px; width: 1100px; height: 450px; margin-left: -550px">${origSign()}</div>
     <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); background: ${T.cream}; border-radius: 30px; padding: 10px 26px; font-weight: 800; font-size: 26px; letter-spacing: 3px; white-space: nowrap">ΜΕΡΑ · ΚΑΝΟΝΙΚΟ</span>
     <div class="th-late" style="position: absolute; left: 50%; top: 760px; margin-left: -470px">${tableScene()}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 610px; margin-left: 290px">${pkD}</div>
-    <div class="th-who" style="position: absolute; left: 50%; top: 655px; margin-left: -210px">${bubble({ mode: 'normal' }, KF.PK.day.intro[0], 300, 27)}</div>
+    <div class="th-who" style="position: absolute; left: 50%; top: 650px; margin-left: -70px">${bubble({ mode: 'normal' }, KF.PK.day.intro[0], 300, 27)}</div>
   </button>
   <button type="button" data-act="side" data-v="night" aria-pressed="${!d}" class="th-half th-night ${d ? 'off' : 'on'}" style="color: ${T.ntxt}; border-left: 8px solid #0B0712">
     <div style="position: absolute; left: 0; top: 0">${KF.lights(1920, 26, 18, 40)}</div>
@@ -97,9 +97,9 @@
     <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); border: 3px solid ${T.npink}; border-radius: 30px; padding: 8px 24px; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FFD3EA; box-shadow: ${glow(T.npink, 0.45)}; white-space: nowrap">ΝΥΧΤΑ · ΚΑΥΤΟ 18+</span>
     <div style="position: absolute; left: 50%; top: 750px; margin-left: -520px">${barScene()}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 600px; margin-left: 280px">${pkN}</div>
-    <div class="th-who" style="position: absolute; left: 50%; top: 655px; margin-left: -230px">${bubble({ mode: 'hot' }, KF.PK.night.intro[0], 300, 26)}</div>
+    <div class="th-who" style="position: absolute; left: 50%; top: 640px; margin-left: -90px">${bubble({ mode: 'hot' }, KF.PK.night.intro[0], 300, 26)}</div>
   </button>
-  <div class="th-keys" style="position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 96px; display: flex; align-items: center; gap: 22px; padding: 16px 30px; border-radius: 26px; background: rgba(14,10,24,.86); color: #FFF3DC; font-weight: 800; font-size: 28px; white-space: nowrap; box-shadow: 0 14px 30px rgba(0,0,0,.4)">
+  <div class="th-keys th-autohide" style="position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 96px; display: flex; align-items: center; gap: 22px; padding: 16px 30px; border-radius: 26px; background: rgba(14,10,24,.86); color: #FFF3DC; font-weight: 800; font-size: 28px; white-space: nowrap; box-shadow: 0 14px 30px rgba(0,0,0,.4)">
     <span>Πού πάμε απόψε;</span><kbd>←</kbd><span>Καφενείο</span><span style="color: #8A7FA0">·</span><span>${KF.CLUB}</span><kbd>→</kbd><span style="color: #8A7FA0">·</span><kbd>Enter</kbd><span>μπαίνουμε</span><span style="color: #8A7FA0">·</span><kbd>Esc</kbd><span>μενού</span>
     <button type="button" data-act="enter" class="th-go" style="margin-left: 8px">Μπαίνουμε</button></div>
 </div>`;
@@ -142,7 +142,7 @@
   <div class="${nt ? 'th-grid-n' : 'th-grid-d'}" style="position: absolute; left: 80px; top: 300px; width: 1500px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px">${cards}</div>
   <div style="position: absolute; left: 1630px; top: 560px">${C.Panteli({ mode: S.mode, size: 230 })}</div>
   <div data-key="ml:${E(ui.menuLineFor || "")}" class="th-mline" style="position: absolute; left: 1600px; bottom: 512px; width: 290px; display: flex; justify-content: flex-end">${bubble(S, ui.menuLine, 290, 23)}</div>
-  <div style="position: absolute; right: 80px; top: 226px; display: flex; gap: 14px; align-items: center; font-weight: 800; font-size: 22px; color: ${nt ? T.nmute : T.cream}"><kbd>← ↑ ↓ →</kbd><span>διαλέγεις</span><kbd>Enter</kbd><span>παίζουμε</span><kbd>Esc</kbd><span>μενού</span></div>
+  <div class="th-autohide" style="position: absolute; right: 80px; top: 226px; display: flex; gap: 14px; align-items: center; font-weight: 800; font-size: 22px; color: ${nt ? T.nmute : T.cream}"><kbd>← ↑ ↓ →</kbd><span>διαλέγεις</span><kbd>Enter</kbd><span>παίζουμε</span><kbd>Esc</kbd><span>μενού</span></div>
 </div>`;
   };
 

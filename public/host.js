@@ -236,7 +236,7 @@
     if (a === 'seats') { play('pop'); return KF.post('/api/host', { action: 'settings', maxPlayers: Number(extra) }); }
     if (a === 'menu-close') { closeMenu(); return; }
     if (a === 'menu-tables') { ui.menu = false; play('whoosh'); await KF.post('/api/host', { action: 'tables' }); return render(); }
-    if (a === 'menu-title') { ui.menu = false; ui.titleStage = 'pick'; play('whoosh'); await KF.post('/api/host', { action: 'title' }); return render(); }
+    if (a === 'menu-title') { ui.menu = false; ui.titleStage = 'pick'; ui.pickSeen = false; setTimeout(() => { ui.pickSeen = true; render(); }, 1300); play('whoosh'); await KF.post('/api/host', { action: 'title' }); return render(); }
     if (a === 'side') { if (ui.side !== extra) { ui.side = extra; play(extra === 'night' ? 'neon' : 'pop'); render(); } return; }
     if (a === 'enter') { play(ui.side === 'night' ? 'neon' : 'boing'); await KF.post('/api/host', { action: 'settings', mode: ui.side === 'night' ? 'hot' : 'normal' }); return KF.post('/api/host', { action: 'tables' }); }
     if (a === 'table-menu') { return KF.post('/api/host', { action: 'tables' }); }
@@ -305,7 +305,7 @@
   // η κάμερα «ανοίγει» και από δεξιά ανάβει το Σκυλάδικο.
   function goPick() {
     if (ui.titleStage === 'pick' || ui.leaving) return;
-    const done = () => { ui.leaving = false; ui.titleStage = 'pick'; ui.fromIntro = !REDUCED; render(); if (!REDUCED) { setTimeout(() => play('neon'), 1050); setTimeout(() => { ui.fromIntro = false; }, 3600); } };
+    const done = () => { ui.leaving = false; ui.titleStage = 'pick'; ui.fromIntro = !REDUCED; render(); if (!REDUCED) { setTimeout(() => play('neon'), 1050); setTimeout(() => { ui.fromIntro = false; ui.pickSeen = true; render(); }, 3600); } else ui.pickSeen = true; };
     if (REDUCED || !screen.querySelector('.h01')) return done();
     ui.leaving = true; render(); play('whoosh');
     setTimeout(done, 450);
@@ -323,13 +323,15 @@
   }
   function replayIntro() {
     const K = window.KF_C['H01-Title'].K; const k = new K();
-    ui.titleStage = 'anim'; ui.leaving = false; ui.fromIntro = false;
+    ui.titleStage = 'anim'; ui.leaving = false; ui.fromIntro = false; ui.pickSeen = false;
     ui.introRun = false; render();
     setTimeout(() => { ui.introRun = true; render(); if (!ui.muted) { k.ac(); k.playIntro(); } }, 60);
   }
 
   // Τα κουμπιά ελέγχου φαίνονται μόνο όταν κουνιέται το ποντίκι
   let barTimer = null;
+  const wake = () => { document.body.classList.remove('kf-idle'); clearTimeout(wake.t); wake.t = setTimeout(() => document.body.classList.add('kf-idle'), 4000); };
+  ['mousemove', 'keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true })); wake();
   document.addEventListener('mousemove', () => { bar.classList.add('show'); clearTimeout(barTimer); barTimer = setTimeout(() => { if (!bar.matches(':hover')) bar.classList.remove('show'); }, 2500); });
 
   // ---- σύνδεση ----
