@@ -23,6 +23,9 @@
       final: ["Μπράβο ρε! Τα ποτά τα πληρώνει ο τελευταίος.", "Νίκησες. Τώρα πήγαινε γράψε «ξύπνιος;» σε κάποιον, το αξίζεις."]
     }
   };
+  KF.PK.day.tables = {"vradia": ["Η Βραδιά, μπρε! Δέκα παιχνίδια κι ο τελευταίος πλένει τα φλιτζάνια.", "Απ’ όλα έχει η Βραδιά, σαν τον μεζέ της κυρα-Λένης."], "zavolia": ["Ζαβολιά! Κάποιος εδώ μέσα λέει ψέματα. Πάντα κάποιος λέει.", "Ωρέ, πρόσεχε ποιον κοιτάς. Ο ζαβολιάρης κοιτάει πίσω."], "tragiaskes": ["Τραγιάσκες, σαν του παππού σου. Τη δική σου δεν τη βλέπεις, μπρε!", "Εδώ θέλει μυαλό, όχι φωνές. Σιωπή και σκέψη."], "flitzani": ["Θα σας πω το φλιτζάνι σαν τη γιαγιά μου. Δρόμος, λεφτά και γαμπρός!", "Γύρνα το φλιτζάνι, μπρε, να δούμε τι γράφει."], "proxenio": ["Προξενιό! Τριάντα χρόνια παντρεύω το χωριό. Ένας μόνο χώρισε.", "Έλα να σε προξενέψω, μπρε, μη μείνεις στο ράφι."], "panigyri": ["Πανηγύρι! Τρέξιμο, σκοινί, μετάλλια. Και μετά σουβλάκια.", "Φέρτε τα κινητά, θα τρέξουμε σαν τον Δεκαπενταύγουστο!"]};
+  KF.PK.night.tables = {"vradia": ["Η Βραδιά. Δέκα παιχνίδια κι εξομολογήσεις που θα τις μετανιώσετε αύριο.", "Ό,τι λέγεται στη Βραδιά, μένει στη Βραδιά. Και στα screenshots."], "zavolia": ["Ζαβολιά. Σαν τις σχέσεις σας: όλοι χαμογελάνε, κάποιος σε πουλάει.", "Ψέματα λέτε έτσι κι αλλιώς. Εδώ τουλάχιστον παίρνετε πόντους."], "tragiaskes": ["Τραγιάσκες. Δεν βλέπεις τη δική σου, όπως δεν βλέπεις τις κόκκινες σημαίες.", "Σιωπή και σκέψη. Ξέρω, δύσκολο μετά το τρίτο ποτό."], "flitzani": ["Το φλιτζάνι λέει ότι απόψε δεν γυρνάς μόνος σπίτι.", "Βλέπω πρώην στο φλιτζάνι σου. Πάλι."], "proxenio": ["Προξενιό. Καλύτερο από το Tinder: εδώ σε βλέπουμε κι από κοντά.", "Θα σε ταιριάξουμε. Αν δεν σε πάρει κανείς, σε παίρνω εγώ για λάντζα."], "panigyri": ["Πανηγύρι. Ιδρώνετε κι εδώ, όχι μόνο στο κρεβάτι.", "Για να δούμε ποιος έχει ακόμα αντανακλαστικά μετά τα σφηνάκια."]};
+  KF.PK.day.few = "Λίγοι είστε γι’ αυτό, μπρε. Φωνάξτε κι άλλους!"; KF.PK.night.few = "Για αυτό θέλει περισσότερο κόσμο. Πάρτε κανέναν τηλέφωνο.";
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   KF.pkLine = (S, kind) => pick(KF.PK[night(S) ? 'night' : 'day'][kind] || KF.PK.day.react);
 
@@ -106,7 +109,8 @@
   const TCOL = { vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
   H.tables = (S, ui) => {
     const nt = night(S); const n = S.players.length; const sel = Math.max(0, Math.min(KF.TABLES.length - 1, ui.tsel || 0));
-    if (!ui.menuLine || ui.menuLineMode !== S.mode) { ui.menuLine = KF.pkLine(S, 'menu'); ui.menuLineMode = S.mode; }
+    { const t = KF.TABLES[sel]; const P = KF.PK[nt ? 'night' : 'day']; const lk = S.mode + ':' + t.k + ':' + (n && n < t.min ? 'few' : '');
+      if (ui.menuLineFor !== lk) { ui.menuLineFor = lk; ui.menuLine = n && n < t.min ? P.few : pick((P.tables && P.tables[t.k]) || P.menu); } }
     const cards = KF.TABLES.map((t, i) => {
       const few = n && n < t.min;
       if (nt) {
@@ -137,7 +141,7 @@
   <span style="position: absolute; left: 82px; top: 228px; font-weight: 700; font-size: 26px; color: ${nt ? T.nmute : T.cream}; ${nt ? '' : 'text-shadow: 0 2px 4px rgba(10,50,48,.5)'}">${n ? `Στο τραπέζι κάθονται ${n}.` : 'Οι φίλοι μπαίνουν από το κινητό στην επόμενη οθόνη.'}</span>
   <div class="${nt ? 'th-grid-n' : 'th-grid-d'}" style="position: absolute; left: 80px; top: 300px; width: 1500px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px">${cards}</div>
   <div style="position: absolute; left: 1630px; top: 560px">${C.Panteli({ mode: S.mode, size: 230 })}</div>
-  <div class="th-pop" style="position: absolute; left: 1590px; top: 330px">${bubble(S, ui.menuLine, 270, 24)}</div>
+  <div data-key="ml:${E(ui.menuLineFor || "")}" class="th-mline" style="position: absolute; left: 1600px; bottom: 512px; width: 290px; display: flex; justify-content: flex-end">${bubble(S, ui.menuLine, 290, 23)}</div>
   <div style="position: absolute; right: 80px; top: 226px; display: flex; gap: 14px; align-items: center; font-weight: 800; font-size: 22px; color: ${nt ? T.nmute : T.cream}"><kbd>← ↑ ↓ →</kbd><span>διαλέγεις</span><kbd>Enter</kbd><span>παίζουμε</span><kbd>Esc</kbd><span>μενού</span></div>
 </div>`;
   };
@@ -203,7 +207,7 @@
     if (!pkEl) { pkEl = document.createElement('div'); pkEl.id = 'pk'; pkEl.style.cssText = 'position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: hidden'; stage.appendChild(pkEl); }
     const kind = S.phase === 'final' ? 'final' : S.phase === 'scores' ? 'scores' : 'react';
     pkEl.innerHTML = `<div class="th-in" style="position: absolute; right: -14px; bottom: -60px">${C.Panteli({ mode: S.mode, size: 170 })}</div>
-      <div class="th-say" style="position: absolute; right: 170px; bottom: 210px">${bubble(S, KF.pkLine(S, kind), 280, 23)}</div>`;
+      <div class="th-say" style="position: absolute; right: 150px; bottom: 140px">${bubble(S, KF.pkLine(S, kind), 280, 23)}</div>`;
     clearTimeout(KF._pkT); KF._pkT = setTimeout(() => { if (pkEl) pkEl.innerHTML = ''; }, 7200);
   };
 })(window);

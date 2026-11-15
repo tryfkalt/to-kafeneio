@@ -180,7 +180,7 @@
       ${S.code.split('').map((c) => `<span class="kf-num" style="width: 96px; height: 116px; border-radius: 18px; border: 5px solid #1E130C; background: ${isHot ? '#FF4FB0' : '#1B4F9C'}; color: ${isHot ? '#14060F' : '#F7F3EA'}; display: flex; align-items: center; justify-content: center; font-size: 96px; box-shadow: 0 8px 0 #1E130C">${E(c)}</span>`).join('')}
     </div>
   </div>
-  ${bubble(S, line, 1240, 120, 420)}
+  <div style="position: absolute; left: 1240px; bottom: 846px; width: 420px">${bubble(S, line, 0, 0, 420).replace('position: absolute; left: 0px; top: 0px;', 'position: relative;')}</div>
   ${panteli(S, 1680, 40, 230)}
   <div style="position: absolute; left: 790px; top: 330px; display: grid; grid-template-columns: repeat(${cols}, ${cw}px); gap: ${SN === 16 ? '26px 12px' : '16px 22px'}">
     ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${SN === 16 ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${SN === 16 ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}${p && p.id === S.crown ? `<span class="kf-pop" title="Οικοδεσπότης" style="position: absolute; right: -${Math.round(14 * sc)}px; top: ${Math.round(70 * sc)}px; transform: rotate(18deg); z-index: 2">${icon('crown', SN === 16 ? 40 : 56)}</span>` : ''}</div>`).join('')}
@@ -386,7 +386,7 @@
       <span style="font-family: 'Noto Serif Display', serif; font-style: italic; font-weight: 800; font-size: ${fitSize('Κατηγορείται ότι ' + S.p.charge, 82, 82, 82, 70)}px; line-height: 1.12; flex: 1">Κατηγορείται ότι ${E(S.p.charge)}</span>
       <div style="display: flex; align-items: flex-end; gap: 20px"><span style="font-weight: 700; font-size: 36px">Ο κατηγορούμενος:</span><span style="flex: 1; border-bottom: 5px dashed #1E130C; height: 40px; position: relative"><span class="kf-num" style="position: absolute; left: 20px; bottom: 2px; font-size: 52px; color: #A8412C">;</span></span></div>
     </div>
-    <div style="position: absolute; right: -30px; top: 60px; transform: rotate(14deg)"><span class="kf-stampbox kf-stamp" style="font-size: 44px; color: #A8412C; animation-delay: .8s">ΚΑΤΕΠΕΙΓΟΝ</span></div>
+    <div style="position: absolute; right: 40px; bottom: 150px; transform: rotate(-10deg)"><span class="kf-stampbox kf-stamp" style="font-size: 44px; color: #A8412C; animation-delay: .8s">ΚΑΤΕΠΕΙΓΟΝ</span></div>
     <div style="position: absolute; left: -40px; bottom: 40px; transform: rotate(-18deg)"><div class="kf-stamp" style="width: 170px; height: 170px; box-sizing: border-box; border-radius: 50%; border: 8px double #1B4F9C; color: #1B4F9C; display: flex; align-items: center; justify-content: center; text-align: center; opacity: .85; animation-delay: 1s"><span class="kf-lbl" style="font-size: 26px; line-height: 1.1">ΚΑΦΕ<br>ΝΕΙΟ<br>★</span></div></div>
   </div>
   <div style="position: absolute; left: 1330px; top: 110px; width: 500px; display: flex; flex-direction: column; align-items: center; gap: 22px">
@@ -630,7 +630,7 @@
   ${[120, 380, 640, 1500, 1720, 980, 260, 1840].map((x, i) => `<div class="kf-fall" style="position: absolute; left: ${x}px; top: 0; animation-delay: ${(-i * 0.9).toFixed(1)}s; animation-duration: ${5 + (i % 3)}s">${icon(i % 2 ? 'plate' : 'shards', 60 + (i % 3) * 16)}</div>`).join('')}
   <div style="position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 8px">
     <span class="kf-lbl kf-pop" style="font-size: 34px; color: #F7F3EA; text-shadow: 0 3px 0 #1E130C">ΤΕΛΙΚΟΣ ΓΥΡΟΣ</span>
-    <div class="kf-stamp" style="animation-delay: .3s">${isHot ? '<span class="kf-neontxt kf-neon" style="font-size: 190px">Το Γλέντι!</span>' : '<span class="kf-sign" style="font-size: 180px">Το Γλέντι!</span>'}</div>
+    <div class="kf-stamp" style="animation-delay: .3s; margin-top: 18px">${isHot ? '<span class="kf-neontxt kf-neon" style="font-size: 190px">Το Γλέντι!</span>' : '<span class="kf-sign" style="font-size: 180px">Το Γλέντι!</span>'}</div>
     <span class="kf-pop" style="animation-delay: .9s; font-family: 'Commissioner', sans-serif; font-weight: 900; font-variation-settings: 'FLAR' 100, 'VOLM' 100; font-size: 64px; line-height: 1; background: linear-gradient(180deg, #FFF6C8 0%, #F5C04A 46%, #A8661B 54%, #FFE08A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 3px #1E130C">ΟΛΑ ΜΕΤΡΑΝΕ ΤΡΙΠΛΑ</span>
   </div>
   <div style="position: absolute; left: 120px; top: 520px; width: 1040px; display: flex; flex-direction: column; gap: 20px">

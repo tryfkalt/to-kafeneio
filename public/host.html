@@ -18,8 +18,8 @@
   #overlay, #fx, #toast { pointer-events: none; }
   #overlay > *, #toast > * { pointer-events: auto; }
   button { font-family: inherit; }
-  #bar { position: absolute; right: 24px; bottom: 18px; display: flex; gap: 10px; z-index: 60; opacity: 0; transition: opacity .3s; }
-  #bar:hover { opacity: 1 !important; }
+  #bar { position: absolute; right: 24px; bottom: 18px; display: flex; gap: 10px; z-index: 60; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #bar.show { opacity: 1; pointer-events: auto; }
   #bar.pre { right: auto; left: 50%; transform: translateX(-50%); bottom: 14px; }
   #tap { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 61; pointer-events: none; }
   #tap > div { font: 800 26px 'Commissioner', sans-serif; color: #1E130C; background: #F5C04A; border: 4px solid #1E130C; border-radius: 18px; padding: 10px 22px; box-shadow: 0 6px 0 #1E130C; white-space: nowrap; }

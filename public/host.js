@@ -51,7 +51,7 @@
     KF.morph(overlay, (S.paused || ui.menu) ? `<div data-key="menu">${H.menu(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
     const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
-    bar.className = inGame ? '' : 'pre';
+    bar.classList.toggle('pre', !inGame);
     KF.morph(bar, `
       <button data-act="menu-open">Μενού · Esc</button>
       ${inGame && S.phase !== 'final' ? '<button data-act="skip">Επόμενο · →</button>' : ''}
@@ -244,6 +244,13 @@
     if (b) { ev.preventDefault(); if (b.disabled) return; act(b.getAttribute('data-act'), b.getAttribute('data-v')); }
     const a = ev.target.closest('a[href]'); if (a) ev.preventDefault();
   });
+  // στο μενού τραπεζιών, το ποντίκι διαλέγει κι αυτό (για να μιλάει ο Παντελής για το σωστό τραπέζι)
+  document.addEventListener('mouseover', (ev) => {
+    if (!S || S.phase !== 'tables') return;
+    const c = ev.target.closest && ev.target.closest('[data-act="table"]'); if (!c) return;
+    const i = KF.TABLES.findIndex((t) => t.k === c.getAttribute('data-v'));
+    if (i >= 0 && i !== (ui.tsel || 0)) { ui.tsel = i; render(); }
+  });
   document.addEventListener('keydown', (ev) => {
     audioOn();
     if (!S) return;
@@ -307,7 +314,7 @@
 
   // Τα κουμπιά ελέγχου φαίνονται μόνο όταν κουνιέται το ποντίκι
   let barTimer = null;
-  document.addEventListener('mousemove', () => { bar.style.opacity = '1'; clearTimeout(barTimer); barTimer = setTimeout(() => { bar.style.opacity = '0'; }, 2500); });
+  document.addEventListener('mousemove', () => { bar.classList.add('show'); clearTimeout(barTimer); barTimer = setTimeout(() => { if (!bar.matches(':hover')) bar.classList.remove('show'); }, 2500); });
 
   // ---- σύνδεση ----
   KF.connect('/events?role=host', {

@@ -207,7 +207,7 @@
     <h1 class="kf-sign kf-stamp" style="margin: 0; font-size: 100px; line-height: 1.25; text-align: center">${z ? '🃏 Κέρδισαν οι Ζαβολιάρηδες!' : '☕ Κέρδισε το Καφενείο!'}</h1>
     <span style="font-weight: 800; font-size: 34px; padding: 4px 26px; border-radius: 30px; background: rgba(30,19,12,.72); color: ${CREAM}">${z ? 'Έμειναν όσοι και οι αθώοι, και κανείς δεν τους έπιασε.' : 'Οι αθώοι έδιωξαν όλους τους Ζαβολιάρηδες.'}</span>
   </div>
-  <div style="position: absolute; left: 80px; right: 80px; top: 400px; display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 46px 12px; justify-items: center">
+  <div style="position: absolute; left: 80px; right: 80px; top: 400px; display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 64px 12px; justify-items: center">
     ${d.ps.map((x, i) => { const p = pm[x.id]; const ro = KF.zrole(x.role); const won = (ro.team === 'z') === z; if (!p) return ''; return `<div class="kf-drop" style="display: flex; flex-direction: column; align-items: center; gap: 4px; animation-delay: ${(0.8 + i * 0.12).toFixed(2)}s; ${won ? '' : 'opacity: .78;'}">
       <div style="position: relative; ${x.alive ? '' : 'filter: grayscale(.9);'}">${av(p, sz)}<span style="position: absolute; right: -14px; top: -14px; font-size: ${Math.round(sz * 0.5)}px; line-height: 1">${ro.e}</span></div>
       ${nameTag(p, sz + 60)}
