@@ -8,6 +8,7 @@
   const nm = (p) => E(p ? p.name : '—');
   const shell = (S, key, type, inner, clock) => root(key + ':' + S.seq, `${top(S)}${body(`${chipRow(S, type, clock === false ? '' : undefined)}${clock === false ? '' : beads(S)}${inner}`, '16px 16px 24px', 'gap: 12px')}`, { hot: hot(S) });
   const idle = (S, ui, icon, title, text) => M.idle(S, ui, { icon, title, sub: text });
+  if (!document.getElementById('ko-css')) { const k = document.createElement('style'); k.id = 'ko-css'; k.textContent = '@keyframes koWob{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}.ko-wob{animation:koWob .35s ease-in-out infinite;transform-origin:50% 0}.kf-calm .ko-wob{animation:none}'; document.head.appendChild(k); }
 
   // =====================================================================
   // ΠΑΡ' ΤΑ ΟΛΑ
@@ -95,9 +96,42 @@
     return null;
   }
 
+
+  // =====================================================================
+  // ΤΟ ΚΟΜΠΟΛΟΪ
+  // =====================================================================
+  const kcatBox = (d) => `<div style="flex: none; border-radius: 22px; border: 4px solid ${INK}; background: #C26A1E; color: ${CREAM}; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-weight: 800; font-size: 13px; letter-spacing: 2px">ΚΑΤΗΓΟΡΙΑ</span><span style="font-weight: 900; font-size: 26px; line-height: 1.1">${E(d.cat || '')}</span></div>`;
+  const recent = (d) => (d.words && d.words.length ? `<div style="display: flex; flex-wrap: wrap; gap: 6px; flex: none">${d.words.slice(-6).reverse().map((w) => `<span style="padding: 3px 10px; border-radius: 14px; background: rgba(247,243,234,.16); font-weight: 800; font-size: 15px; text-decoration: line-through; opacity: .8">${E(w.w)}</span>`).join('')}</div>` : '');
+  function kompoloi(S, ui) {
+    const d = S.p || {}; const pm = KF.byId(S); const ic = 'kompoloi'; const me = S.me && S.me.id;
+    if (d.spectator && S.phase !== 'ko_how') return idle(S, ui, ic, 'Το Κομπολόι', 'Μπήκες στη μέση. Δες την οθόνη, παίζεις στο επόμενο!');
+    switch (S.phase) {
+      case 'ko_how': return idle(S, ui, ic, 'Το Κομπολόι', 'Η οθόνη εξηγεί πώς παίζεται. Ετοίμασε τα δάχτυλα!');
+      case 'ko_cat': return shell(S, 'kocat', ic, `${kcatBox(d)}${big(d.mine ? 'Ξεκινάς εσύ!' : `Ξεκινά ${nm(pm[d.holder])}`, 28)}${note(S, 'Σκέψου από τώρα μια λέξη…')}`, false);
+      case 'ko_play': {
+        if (!d.mine) return shell(S, 'kow', ic, `${kcatBox(d)}<div style="display: flex; align-items: center; gap: 12px; flex: none">${av(pm[d.holder], 56)}<span style="font-weight: 900; font-size: 24px">Το κρατάει ${nm(pm[d.holder])}</span></div>
+          ${note(S, 'Σκέψου λέξη! Μπορεί να έρθει σε σένα από στιγμή σε στιγμή.')}${recent(d)}`, false);
+        const others = (d.order || []).filter((id) => id !== me); const noBack = others.length > 1;
+        return shell(S, 'kop' + d.n, ic, `<div style="display: flex; align-items: center; gap: 10px; flex: none"><span class="ko-wob" style="display: inline-block">${KF.kompoloi(46, true)}</span>${big('Το έχεις εσύ!', 28)}</div>${kcatBox(d)}
+          <input id="kow" data-static maxlength="30" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Γράψε μια λέξη…" style="flex: none; display: block; width: 100%; height: 64px; box-sizing: border-box; padding: 0 18px; border: 4px solid ${INK}; border-radius: 18px; background: ${CREAM}; color: ${INK}; font-family: inherit; font-weight: 800; font-size: 24px; outline: none">
+          ${recent(d)}${err(ui)}
+          <span style="font-weight: 800; font-size: 16px; flex: none">…και πέτα το σε:</span>
+          <div style="display: grid; grid-template-columns: repeat(${others.length > 6 ? 3 : 2}, 1fr); gap: 8px; flex: none">${others.map((id) => { const p = pm[id]; const off = noBack && id === d.prev;
+            return `<button data-act="kthrow" data-v="${id}" ${off ? 'disabled' : ''} style="display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 10px; border-radius: 18px; border: 4px solid ${INK}; background: ${off ? 'rgba(247,243,234,.2)' : '#F5C04A'}; color: ${INK}; font-family: inherit; font-weight: 900; font-size: 18px; box-shadow: ${off ? 'none' : `0 5px 0 ${INK}`}; cursor: pointer; touch-action: manipulation; opacity: ${off ? 0.5 : 1}">${av(p, 40)}<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${off ? '↩ ' : ''}${nm(p)}</span></button>`; }).join('')}</div>`, false);
+      }
+      case 'ko_boom':
+        if (d.burnt) return M.result(S, { good: false, icon: ic, title: 'ΜΠΑΜ! Κάηκες!', sub: 'Σου έσκασε στα χέρια.', delta: 0 });
+        if (d.safe) return M.result(S, { good: true, icon: ic, title: 'Γλίτωσες!', sub: `Κάηκε ${nm(pm[d.boom && d.boom.id])}.`, delta: 150 });
+        return idle(S, ui, ic, 'ΜΠΑΜ!', `Κάηκε ${nm(pm[d.boom && d.boom.id])}.`);
+    }
+    return null;
+  }
+
   M.tableView3 = (S, ui) => {
     if (/^pt_/.test(S.phase)) return partaola(S, ui);
     if (/^ys_/.test(S.phase)) return psema(S, ui);
+    if (/^ko_/.test(S.phase)) return kompoloi(S, ui);
     return null;
   };
 })(window);

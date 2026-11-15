@@ -28,6 +28,8 @@
   KF.PK.day.tables.partaola = ["Πάρ’ τα όλα, μπρε! Σαν την Πρωτοχρονιά στης γιαγιάς σου.", "Η σβούρα δεν λέει ψέματα. Οι παίκτες λένε."];
   KF.PK.night.tables.partaola = ["Πάρ’ τα όλα. Σαν τον πρώην σου στο διαζύγιο.", "Μπλόφα και κουραμπιέδες. Η ιδανική Πρωτοχρονιά."];
   KF.PK.day.tables.psema = ["Το Ψέμα, μπρε! Εδώ ο παπάς μου έχανε πάντα.", "Ρίχνεις κλειστά και κοιτάς στα μάτια. Όπως στο χωριό."];
+  KF.PK.day.tables.kompoloi = ["Το κομπολόι μου, ρε! Προσέχετε, είναι από τον παππού.", "Πετάτε το σαν να καίει. Γιατί καίει."];
+  KF.PK.night.tables.kompoloi = ["Κομπολόι στο σκυλάδικο. Πιο ελληνικό δεν γίνεται.", "Όποιος το κρατάει όταν σκάσει, κερνάει. Πλάκα κάνω. Ή μήπως όχι;"];
   KF.PK.night.tables.psema = ["Το Ψέμα. Σαν το προφίλ σας στο Tinder.", "Ψέματα λέτε έτσι κι αλλιώς. Εδώ τουλάχιστον έχει και τράπουλα."];
   KF.PK.day.few = "Λίγοι είστε γι’ αυτό, μπρε. Φωνάξτε κι άλλους!"; KF.PK.night.few = "Για αυτό θέλει περισσότερο κόσμο. Πάρτε κανέναν τηλέφωνο.";
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -112,7 +114,7 @@
   };
 
   // ---------- μενού τραπεζιών ----------
-  const TCOL = { partaola: ['#B8322A', '#FFFFFF'], psema: ['#1E6B45', '#FFFFFF'], vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
+  const TCOL = { partaola: ['#B8322A', '#FFFFFF'], psema: ['#1E6B45', '#FFFFFF'], kompoloi: ['#C26A1E', '#FFFFFF'], vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
   H.tables = (S, ui) => {
     const nt = night(S); const n = S.players.length; const sel = Math.max(0, Math.min(KF.TABLES.length - 1, ui.tsel || 0));
     { const t = KF.TABLES[sel]; const P = KF.PK[nt ? 'night' : 'day']; const lk = S.mode + ':' + t.k + ':' + (n && n < t.min ? 'few' : '');

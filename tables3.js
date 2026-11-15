@@ -4,13 +4,13 @@
 'use strict';
 
 module.exports = function (X) {
-  const { setPhase, D, shuffle, live, byId, addPts } = X;
+  const { setPhase, D, shuffle, live, byId, addPts, cleanText } = X;
   const G = () => X.G;
   const MG = {}, MGP = {};
   const stat = (id, k, n) => { const p = byId(id); if (p) p.stats[k] = (p.stats[k] || 0) + (n === undefined ? 1 : n); };
   const here = (id) => { const p = byId(id); return !!p && live(p); };
   const starters = () => shuffle(G().players.filter((p) => p.kind && live(p)).map((p) => p.id));
-  const INFO = { partaola: { min: 3 }, psema: { min: 3 } };
+  const INFO = { partaola: { min: 3 }, psema: { min: 3 }, kompoloi: { min: 3 } };
   function finish(r, list) {
     const ps = r.ps.map(byId).filter(Boolean); const used = new Set(); const aw = [];
     for (const [key, k] of list) {
@@ -255,8 +255,77 @@ module.exports = function (X) {
     finish(r, [['ysfirst', 'ysWin'], ['ysdetective', 'ysCatch'], ['yspsefths', 'ysLie'], ['ystimios', 'ysHonest']]);
   }
 
-  const HOLD = ['pt_how', 'pt_table', 'ys_how'];
-  const DUR = { pt_how: 120, pt_spin: 12, pt_claim: 18, pt_doubt: 8, pt_reveal: 9, pt_table: 60, ys_how: 120, ys_turn: 30, ys_doubt: 7, ys_reveal: 7 };
+  // =====================================================================
+  // ΤΟ ΚΟΜΠΟΛΟΪ (καυτή πατάτα)
+  // Βγαίνει μια κατηγορία. Όποιος έχει το κομπολόι γράφει μια λέξη που ταιριάζει και το πετάει σε άλλον.
+  // Δεν πετάς πίσω σε αυτόν που σου το πέταξε. Ένα κρυφό φυτίλι καίγεται: όταν σκάσει, όποιος το κρατάει «κάηκε».
+  // Κάθε πέταμα +100. Όσοι δεν κάηκαν στον γύρο παίρνουν +150.
+  // =====================================================================
+  const KO = { throw: 100, safe: 150, rounds: 5, fuse: [22, 44] };
+  const KO_CATS = {
+    normal: ['Ελληνικό νησί', 'Φαγητό της γιαγιάς', 'Κάτι που έχει κάθε καφενείο', 'Ζώο της φάρμας', 'Ελληνική πόλη', 'Κάτι που παίρνεις στην παραλία', 'Ελληνικό τραγούδι (τίτλος)', 'Γλυκό', 'Χώρα της Ευρώπης', 'Κάτι στο ψυγείο', 'Επάγγελμα', 'Κάτι που κάνουμε το Πάσχα', 'Όνομα που ξεκινά από Μ', 'Ποδοσφαιρική ομάδα', 'Λαχανικό', 'Κάτι κόκκινο', 'Έπιπλο', 'Κάτι που κάνεις στον γάμο', 'Ελληνικό ποτό', 'Μέσο μεταφοράς', 'Κάτι που λέει η μάνα σου', 'Φρούτο', 'Κάτι που φοράς τον χειμώνα', 'Χριστουγεννιάτικο πράγμα', 'Παιχνίδι που παίζαμε μικροί'],
+    hot: ['Κάτι που λες μετά το τρίτο ποτό', 'Μέρος για ραντεβού', 'Δικαιολογία για να μην απαντήσεις σε μήνυμα', 'Κάτι στο κομοδίνο', 'Ποτό που μετανιώνεις', 'Κάτι που κάνεις μεθυσμένος', 'Λέξη για τον/την πρώην', 'Σέξι επάγγελμα', 'Κάτι που κρύβεις από τη μάνα σου', 'Ατάκα για φλερτ', 'Τραγούδι για σκυλάδικο', 'Κάτι που βρίσκεις σε μπαρ', 'Δικαιολογία για να μείνεις σπίτι του/της', 'Κάτι άβολο στο πρώτο ραντεβού', 'Μέρος για φιλί']
+  };
+  MG.kompoloi = {
+    start(r) {
+      r.ps = starters(); r.round = 0; r.rounds = Math.min(KO.rounds, Math.max(3, r.ps.length));
+      r.cats = shuffle(KO_CATS[G().mode === 'hot' ? 'hot' : 'normal'].slice()); r.next = null;
+      setPhase('ko_how', D('ko_how'));
+    }
+  };
+  const koIn = (r, me) => r.ps.includes(me.id);
+  function koRound(r) {
+    r.round++;
+    const live = r.ps.filter(here);
+    if (r.round > r.rounds || live.length < 2) return koEnd(r);
+    r.cat = r.cats[(r.round - 1) % r.cats.length];
+    r.holder = r.next && live.includes(r.next) ? r.next : live[Math.floor(Math.random() * live.length)];
+    r.prev = null; r.words = []; r.used = {}; r.boom = null;
+    setPhase('ko_cat', D('ko_cat'));
+  }
+  const koBase = (r) => ({ round: r.round, rounds: r.rounds, cat: r.cat, holder: r.holder, prev: r.prev, order: r.ps.filter(here), words: r.words.slice(-8), n: r.words.length });
+  MGP.ko_how = {
+    next(r) { koRound(r); },
+    host(r, p) { Object.assign(p, { rounds: r.rounds }); },
+    player(r, p, me) { p.spectator = !koIn(r, me); }
+  };
+  MGP.ko_cat = {
+    next(r) { const f = KO.fuse[0] + Math.random() * (KO.fuse[1] - KO.fuse[0]); setPhase('ko_play', Math.max(4, f * (X.SPEED || 1)), true); },
+    host(r, p) { Object.assign(p, koBase(r)); },
+    player(r, p, me) { Object.assign(p, koBase(r), { mine: me.id === r.holder, spectator: !koIn(r, me) }); }
+  };
+  MGP.ko_play = {
+    next(r) {
+      const h = r.holder; stat(h, 'koBoom');
+      const safe = r.ps.filter((id) => here(id) && id !== h); safe.forEach((id) => addPts(id, KO.safe));
+      r.boom = { id: h, words: r.words.slice(), safe }; r.next = h;
+      setPhase('ko_boom', D('ko_boom'));
+    },
+    host(r, p) { Object.assign(p, koBase(r), { hide: true }); },
+    player(r, p, me) { Object.assign(p, koBase(r), { mine: me.id === r.holder, hide: true, spectator: !koIn(r, me) }); },
+    act(r, me, t, b) {
+      if (t !== 'kthrow') return;
+      if (me.id !== r.holder) return { err: 'Δεν το έχεις εσύ πια!', code: 409 };
+      const w = cleanText(b && b.text, 30); if (!w || w.length < 2) return { err: 'Γράψε μια λέξη πρώτα.', code: 400 };
+      const key = w.toLocaleLowerCase('el').normalize('NFD').replace(/[̀-ͯ]/g, '');
+      if (r.used[key]) return { err: 'Αυτό το είπαν ήδη!', code: 400 };
+      const live = r.ps.filter(here);
+      if (!live.includes(b.to) || b.to === me.id) return { err: 'Διάλεξε σε ποιον το πετάς.', code: 400 };
+      if (b.to === r.prev && live.length > 2) return { err: 'Όχι πίσω σε αυτόν/ή που σου το πέταξε!', code: 400 };
+      r.used[key] = 1; r.words.push({ id: me.id, w }); addPts(me.id, KO.throw); stat(me.id, 'koThrow');
+      r.prev = me.id; r.holder = b.to; X.fx({ type: 'kothrow', from: me.id, to: b.to });
+      return {};
+    }
+  };
+  MGP.ko_boom = {
+    next(r) { koRound(r); },
+    host(r, p) { Object.assign(p, koBase(r), { boom: r.boom }); },
+    player(r, p, me) { Object.assign(p, koBase(r), { boom: r.boom, burnt: r.boom && r.boom.id === me.id, safe: !!(r.boom && r.boom.safe.includes(me.id)), spectator: !koIn(r, me) }); }
+  };
+  function koEnd(r) { finish(r, [['kokamikazi', 'koBoom'], ['kotaxys', 'koThrow']]); }
+
+  const HOLD = ['pt_how', 'pt_table', 'ys_how', 'ko_how'];
+  const DUR = { pt_how: 120, pt_spin: 12, pt_claim: 18, pt_doubt: 8, pt_reveal: 9, pt_table: 60, ys_how: 120, ys_turn: 30, ys_doubt: 7, ys_reveal: 7, ko_how: 120, ko_cat: 5, ko_play: 40, ko_boom: 9 };
   const TCAT = {};
   return { MG, MGP, DUR, TCAT, INFO, HOLD, SKIPPABLE: [], PT, FACE_KEYS };
 };

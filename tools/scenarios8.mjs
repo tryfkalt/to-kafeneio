@@ -143,6 +143,34 @@ async function main() {
     ok(tv.S.p.rank === 2, 'τώρα ζητάμε Δυάρια');
     R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
   }
+  {
+    console.log('\n— Το Κομπολόι —');
+    const R = await room(3272, ['Άννα', 'Βασίλης', 'Γιώτα']);
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    await A.post('/api/host', { action: 'table', table: 'kompoloi' });
+    await A.host('lobby'); await sleep(100); await A.host('start');
+    ok(await until(() => tv.S && tv.S.phase === 'ko_how', 4000), 'οδηγίες');
+    await A.host('skip');
+    ok(await until(() => tv.S.phase === 'ko_cat', 4000), 'κατηγορία');
+    ok(!!tv.S.p.cat && !!tv.S.p.holder, 'βγήκε κατηγορία και κάποιος το κρατάει');
+    ok(await until(() => tv.S.phase === 'ko_play', 8000), 'ξεκίνησε το φυτίλι');
+    const byId = (id) => P.find((p) => p.S.me.id === id);
+    let h = byId(tv.S.p.holder); const o = P.filter((p) => p !== h);
+    ok((await o[0].act({ type: 'kthrow', text: 'Νάξος', to: o[1].S.me.id })).status === 409, 'πετάει μόνο όποιος το κρατάει');
+    ok((await h.act({ type: 'kthrow', text: '', to: o[0].S.me.id })).status === 400, 'χρειάζεται λέξη');
+    ok((await h.act({ type: 'kthrow', text: 'Νάξος', to: h.S.me.id })).status === 400, 'όχι στον εαυτό του');
+    const s0 = h.S.me.score;
+    ok((await h.act({ type: 'kthrow', text: 'Νάξος', to: o[0].S.me.id })).status === 200, 'πέταξε');
+    ok(await until(() => tv.S.p.holder === o[0].S.me.id, 3000), 'το κρατάει ο επόμενος');
+    ok(await until(() => h.S.me.score === s0 + 100, 3000), '+100 για το πέταμα');
+    ok((await o[0].act({ type: 'kthrow', text: 'Πάρος', to: h.S.me.id })).status === 400, 'όχι πίσω σε αυτόν που του το έδωσε');
+    ok((await o[0].act({ type: 'kthrow', text: 'ΝΑΞΟΣ', to: o[1].S.me.id })).status === 400, 'η ίδια λέξη δεν ξαναμετράει (κεφαλαία/τόνοι)');
+    ok((await o[0].act({ type: 'kthrow', text: 'Πάρος', to: o[1].S.me.id })).status === 200, 'πέταξε σε τρίτο');
+    ok(await until(() => tv.S.phase === 'ko_boom', 30000), 'έσκασε κάποια στιγμή');
+    const b = tv.S.p.boom;
+    ok(b.id === o[1].S.me.id && b.safe.length === 2 && b.words.length === 2, 'κάηκε αυτός που το κρατούσε, οι άλλοι σώθηκαν');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν`);
   process.exit(fails ? 1 : 0);
 }

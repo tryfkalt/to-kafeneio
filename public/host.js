@@ -72,6 +72,8 @@
     const ph = S.phase;
     if (ph === 'pt_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.caught ? 'wrong' : 'stamp'), 2500); }
     else if (ph === 'pt_doubt' || ph === 'ys_doubt') play('sting');
+    else if (ph === 'ko_boom') { play('wrong'); play('thud', 0.1); }
+    else if (ph === 'ko_cat') play('sting');
     else if (ph === 'ys_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.doubter && S.p.res.lie ? 'wrong' : 'stamp'), 1300); }
   }
   function afterSwap() {
@@ -183,6 +185,7 @@
     else if (e.type === 'skipvote') play('tink');
     else if (e.type === 'ptspin') { play('whoosh'); play('rattle', 0.1); }
     else if (e.type === 'ptdoubt' || e.type === 'ysdoubt') play('buzzer');
+    else if (e.type === 'kothrow') play('whoosh');
     else if (e.type === 'ysplay') { play('whoosh'); play('thud', 0.15); }
     else if (e.type === 'aud') audFloat(e.e);
     else if (e.type === 'audjoin') play('tink');

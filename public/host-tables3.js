@@ -180,4 +180,49 @@
       <span style="font-weight: 700; font-size: 27px; line-height: 1.25">${v[2]}</span>
       ${r.winner ? `<span class="kf-pop" style="font-weight: 900; font-size: 36px; color: #B8322A">🎉 ${nm(pm[r.winner])} ξεφορτώθηκε όλα τα χαρτιά!</span>` : ''}</div>`)}
   ${seats(S, d, (id) => (id === r.taker ? '<span style="position: absolute; top: -18px; right: -6px; font-size: 34px">📥</span>' : ''))}`); };
+
+  // =====================================================================
+  // ΤΟ ΚΟΜΠΟΛΟΪ
+  // =====================================================================
+  const ring = (S, d, opt) => { const pm = P(S); const ids = d.order || []; const n = ids.length || 1; const sz = n > 10 ? 74 : n > 6 ? 90 : 104;
+    const cx = 640, cy = 600, rx = 500, ry = 300;
+    return ids.map((id, i) => { const p = pm[id]; if (!p) return ''; const a = (i / n) * Math.PI * 2 - Math.PI / 2; const x = cx + Math.cos(a) * rx; const y = cy + Math.sin(a) * ry;
+      const hold = opt.holder === id; const boom = opt.boom === id; const prev = opt.prev === id;
+      return `<div style="position: absolute; left: ${Math.round(x)}px; top: ${Math.round(y)}px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; ${boom ? 'filter: grayscale(.2)' : ''}">
+        <div style="position: relative">${av(p, hold || boom ? sz + 26 : sz)}${hold ? `<div class="ko-wob" style="position: absolute; right: -70px; top: -50px">${KF.kompoloi(116, true)}</div>` : ''}${boom ? '<span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%)"><span class="pt-in" style="display: block; font-size: 150px; line-height: 1">💥</span></span>' : ''}</div>
+        <span style="padding: 2px 14px; border-radius: 20px; background: ${hold ? '#F5C04A' : boom ? '#B8322A' : 'rgba(255,255,255,.92)'}; color: ${boom ? CREAM : INK}; font-weight: 900; font-size: ${sz > 90 ? 24 : 20}px; white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis">${prev ? '↩ ' : ''}${nm(p)}</span></div>`; }).join(''); };
+  const kcat = (d) => `<div style="position: absolute; left: 640px; top: 600px; transform: translate(-50%, -50%); width: 520px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <span class="kf-lbl" style="font-size: 24px; letter-spacing: 4px; color: ${CREAM}; opacity: .85">ΚΑΤΗΓΟΡΙΑ</span>
+      <span class="kf-sign" style="font-size: ${d.cat && d.cat.length > 28 ? 50 : 64}px; line-height: 1.05; color: ${CREAM}; text-shadow: 0 5px 0 ${INK}">${E(d.cat || '')}</span></div>`;
+  const words = (S, d, all) => { const pm = P(S); const list = all || d.words || [];
+    return `<div class="kf-card" style="position: relative; background: ${CREAM}; color: ${INK}; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px">
+      <span class="kf-lbl" style="font-size: 22px; letter-spacing: 3px">${all ? 'ΕΙΠΑΤΕ' : 'ΤΕΛΕΥΤΑΙΑ'} · ${d.n || list.length}</span>
+      ${list.length ? `<div style="display: flex; flex-wrap: wrap; gap: 8px">${list.slice(all ? -14 : -8).reverse().map((w, i) => `<span class="${i === 0 && !all ? 'pt-in' : ''}" style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 14px 3px 3px; border-radius: 26px; background: ${i === 0 && !all ? '#F5C04A' : '#EFE6D3'}; font-weight: 900; font-size: 24px">${av(pm[w.id], 38)}${E(w.w)}</span>`).join('')}</div>` : '<span style="font-weight: 700; font-size: 26px">Κανείς δεν έγραψε ακόμα…</span>'}</div>`; };
+  const kside = (S, body) => `<div style="position: absolute; left: 1290px; top: 140px; width: 560px; display: flex; flex-direction: column; gap: 18px">${body}</div>`;
+  const ktag = (d) => `ΓΥΡΟΣ ${d.round} ΑΠΟ ${d.rounds}`;
+  if (!document.getElementById('ko-css')) { const k = document.createElement('style'); k.id = 'ko-css';
+    k.textContent = '@keyframes koWob{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}.ko-wob{animation:koWob .35s ease-in-out infinite;transform-origin:50% 0}.kf-calm .ko-wob{animation:none}'; document.head.appendChild(k); }
+
+  H.ko_how = (S) => howCard(S, 'Το Κομπολόι', [
+    'Βγαίνει μια <b>κατηγορία</b>, π.χ. «Ελληνικό νησί». Κάποιος ξεκινά με το κομπολόι.',
+    'Όποιος το έχει <b>γράφει μια λέξη</b> που ταιριάζει και <b>το πετάει</b> σε άλλον. Λέξη που ειπώθηκε δεν ξαναμετράει.',
+    'Δεν το πετάς <b>πίσω</b> σε αυτόν/ή που σου το έδωσε. Κάθε πέταμα <b>+100</b>.',
+    'Ένα <b>κρυφό φυτίλι</b> καίγεται. Όταν σκάσει, όποιος το κρατάει <b>κάηκε</b>. Όλοι οι άλλοι <b>+150</b>.'
+  ]);
+  H.ko_cat = (S) => { const d = S.p; const pm = P(S);
+    return root(S, `${bg(S, false)}${head(S, 'ΤΟ ΚΟΜΠΟΛΟΪ', ktag(d))}${ring(S, d, { holder: d.holder })}${kcat(d)}
+  ${kside(S, `<div class="kf-card pt-in" style="position: relative; background: #C26A1E; color: ${CREAM}; padding: 22px 26px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-weight: 900; font-size: 40px; line-height: 1.1">Έτοιμοι;</span>
+      <span style="display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 28px">${av(pm[d.holder], 60)}Ξεκινά ${nm(pm[d.holder])}</span></div>`)}`); };
+  H.ko_play = (S) => { const d = S.p; const pm = P(S);
+    return root(S, `${bg(S, false)}${head(S, 'ΤΟ ΚΟΜΠΟΛΟΪ', ktag(d))}${ring(S, d, { holder: d.holder, prev: d.prev })}${kcat(d)}
+  ${kside(S, `<div class="kf-card" style="position: relative; background: #FFFFFF; color: ${INK}; padding: 20px 24px; display: flex; align-items: center; gap: 16px">
+      ${av(pm[d.holder], 80)}<span style="display: flex; flex-direction: column; gap: 4px"><span class="kf-lbl" style="font-size: 20px; letter-spacing: 2px; color: #B8322A">ΤΟ ΚΡΑΤΑΕΙ</span><span style="font-weight: 900; font-size: 40px; line-height: 1">${nm(pm[d.holder])}</span></span></div>
+    ${words(S, d)}
+    <span style="font-weight: 800; font-size: 26px; color: ${CREAM}; text-shadow: 0 3px 0 ${INK}">🧨 Το φυτίλι καίγεται. Πόσο ακόμα; Κανείς δεν ξέρει.</span>`)}`); };
+  H.ko_boom = (S) => { const d = S.p; const pm = P(S); const b = d.boom || {};
+    return root(S, `${bg(S, false)}${head(S, 'ΤΟ ΚΟΜΠΟΛΟΪ', ktag(d))}${ring(S, d, { boom: b.id })}
+  <div style="position: absolute; left: 640px; top: 600px; transform: translate(-50%, -50%); text-align: center; width: 560px"><span class="kf-sign pt-in" style="display: inline-block; font-size: 110px; line-height: 1; color: #F5C04A; text-shadow: 0 6px 0 ${INK}">ΜΠΑΜ!</span></div>
+  ${kside(S, `<div class="kf-card pt-in" style="position: relative; background: #B8322A; color: ${CREAM}; padding: 22px 26px; display: flex; align-items: center; gap: 16px">${av(pm[b.id], 90)}<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 900; font-size: 42px; line-height: 1">Κάηκε ${nm(pm[b.id])}!</span><span style="font-weight: 700; font-size: 24px">Όλοι οι άλλοι +150</span></span></div>
+    ${words(S, d, b.words || [])}`)}`); };
 })(window);

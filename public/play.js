@@ -340,6 +340,11 @@
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
     // ---- Πάρ' τα Όλα ----
+    if (a === 'kthrow') {
+      const inp = document.getElementById('kow'); const text = inp ? inp.value.trim() : '';
+      if (text.length < 2) { ui.error = 'Γράψε μια λέξη πρώτα.'; vib(80); if (inp) inp.focus(); return render(); }
+      vib([20, 20, 40]); beep('whoosh'); return send({ type: 'kthrow', text, to: v });
+    }
     if (a === 'ysel') {
       const cur = ui.ysel && ui.ysel.seq === S.seq ? ui.ysel.ids.slice() : []; const i = cur.indexOf(v);
       if (i >= 0) cur.splice(i, 1); else if (cur.length < ((S.p && S.p.max) || 4)) cur.push(v); else { vib(60); return; }

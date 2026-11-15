@@ -45,7 +45,7 @@ async function bot(i) {
     while ((k = buf.indexOf('\n\n')) >= 0) {
       const ch = buf.slice(0, k); buf = buf.slice(k + 2); const ev = (ch.match(/^event: (.*)$/m) || [])[1]; const data = (ch.match(/^data: (.*)$/m) || [])[1];
       if (ev !== 'state' || !data) continue;
-      const S = JSON.parse(data); const d = S.p || {}; const key = S.phase + S.seq; if (done.has(key)) continue;
+      const S = JSON.parse(data); const d = S.p || {}; const key = S.phase + S.seq + (S.phase === 'ko_play' ? ':' + d.n + ':' + d.holder : ''); if (done.has(key)) continue;
       const go = (b, ms) => { done.add(key); setTimeout(() => act(b), ms || 1200 + Math.random() * 5000); };
       if (S.phase === 'zv_roles' && d.role && !d.seen) go({ type: 'zseen' }, 1500 + Math.random() * 3000);
       else if (S.phase === 'zv_night' && d.alive && !d.mine && (d.targets || []).length) go({ type: 'zpick', target: (d.matePicks || [])[0] ? d.matePicks[0].target : pick(d.targets) });
@@ -71,6 +71,8 @@ async function bot(i) {
       else if (S.phase === 'pt_spin' && d.mine && !d.spectator) go({ type: 'pspin' }, 1500 + Math.random() * 2500);
       else if (S.phase === 'pt_claim' && d.mine && !d.claim && d.faces) go({ type: 'pclaim', v: Math.random() < 0.4 ? pick(d.faces) : d.face }, 2000 + Math.random() * 3000);
       else if (S.phase === 'pt_doubt' && !d.mine && !d.doubted && !d.spectator && Math.random() < 0.35) go({ type: 'pdoubt' }, 600 + Math.random() * 2500);
+      // --- Το Κομπολόι ---
+      else if (S.phase === 'ko_play' && d.mine) { const to = (d.order || []).filter((id) => id !== S.me.id && id !== d.prev); const w = 'λέξη' + Math.floor(Math.random() * 1e6); if (to.length) go({ type: 'kthrow', text: w, to: to[Math.floor(Math.random() * to.length)] }, 1200 + Math.random() * 2500); }
       // --- Το Ψέμα ---
       else if (S.phase === 'ys_turn' && d.mine && d.hand && d.hand.length) { const ok = d.hand.filter((c) => c.r === d.rank); const cs = (ok.length && Math.random() < 0.7 ? ok : d.hand.slice().sort(() => Math.random() - 0.5)).slice(0, 1 + Math.floor(Math.random() * Math.min(3, d.hand.length))); go({ type: 'yplay', cards: cs.map((c) => c.id) }, 2000 + Math.random() * 4000); }
       else if (S.phase === 'ys_doubt' && !d.mine && !d.doubter && !d.spectator && Math.random() < 0.3) go({ type: 'ydoubt' }, 800 + Math.random() * 3000);

@@ -259,7 +259,7 @@ Object.assign(MG, TB2.MG); Object.assign(MGP, TB2.MGP); Object.assign(DUR, TB2.D
 Object.assign(TBX.INFO, TB2.INFO); TBX.HOLD.push(...TB2.HOLD);
 // Γιορτινά και νέα τραπέζια: Πάρ' τα Όλα …
 const TB3 = require('./tables3.js')({
-  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText,
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, SPEED, pick,
   finalPhase: () => finalPhase(), broadcast: () => broadcast()
 });
 Object.assign(MG, TB3.MG); Object.assign(MGP, TB3.MGP); Object.assign(DUR, TB3.DUR); Object.assign(TCAT, TB3.TCAT);
