@@ -1,4 +1,4 @@
-// Ρομπότ-παίκτες για τα τραπέζια (Η Ζαβολιά, Οι Τραγιάσκες), για να δοκιμάζεις μόνος σου.
+// Ρομπότ-παίκτες για ΟΛΑ τα τραπέζια και τους γύρους της Βραδιάς, για να δοκιμάζεις μόνος σου.
 // Χρήση:  node tools/tablebots.mjs 6            → 6 ρομπότ στο http://localhost:3000
 //         node tools/tablebots.mjs 6 http://localhost:3000 ΑΒΕΖ   (διεύθυνση και κωδικός δωματίου, αν χρειάζεται)
 // Στις Τραγιάσκες σκέφτονται σωστά τις περισσότερες φορές (και πού και πού μαντεύουν ή κοιμούνται).
@@ -98,6 +98,36 @@ async function bot(i) {
       else if (S.phase === 'ys_turn' && d.mine && d.hand && d.hand.length) { const ok = d.hand.filter((c) => c.r === d.rank); const cs = (ok.length && Math.random() < 0.7 ? ok : d.hand.slice().sort(() => Math.random() - 0.5)).slice(0, 1 + Math.floor(Math.random() * Math.min(3, d.hand.length))); go({ type: 'yplay', cards: cs.map((c) => c.id) }, 2000 + Math.random() * 4000); }
       else if (S.phase === 'ys_doubt' && !d.mine && !d.doubter && !d.spectator && Math.random() < 0.3) go({ type: 'ydoubt' }, 800 + Math.random() * 3000);
       else if (S.phase === 'tr_sil' && d.hats && !d.mine && !d.acted) { const c = think(S); go(c === null ? { type: 'tpass' } : { type: 'tdecl', c }, 2500 + Math.random() * 6000); }
+      // --- Η Βραδιά: τα κλασικά παιχνίδια (από το tools/bots.js) ---
+      if (!done.has(key) && !S.paused) {
+        const p = d; const others = S.players.filter((x) => x.id !== S.me.id).map((x) => x.id); const rt = S.round && S.round.type;
+        const ANS = { xafies: ['30', '28', 'Ποτέ!', '35', 'Μετά το Μουντιάλ', '27'], paroimies: ['…παραγγέλνει φραπέ και φεύγει πριν αφρίσει.', '…παντρεύεται στα 22.', '…ξεχνάει το κινητό στο ταξί.'], final: ['Να ζήσουν και να κάνουν διαζύγιο φιλικά.', 'Ένα κιλό λουκουμάδες.', 'Τα ρέστα στο τραπέζι!'], koutso: ['Ήρθε με τη μάνα του.', 'Πλήρωσα και τα δύο.', 'Έκλαψε στο ορεκτικό.', 'Μαμά, μην ανοίξεις το δέμα.'] };
+        let a = null;
+        if (S.phase === 'answer' && !p.done && !p.ghostStep && ANS[rt]) a = { type: 'answer', text: pick(ANS[rt]) + ' ' + name.slice(0, 2) };
+        else if (S.phase === 'answer' && p.ghostStep) a = { type: 'ghost', text: pick(['Ό,τι πει η γιαγιά.', 'Με το συμπάθιο, ένα ούζο.']) };
+        else if (S.phase === 'xf_vote' && !p.mine) a = { type: 'vote', target: pick(others) };
+        else if (S.phase === 'pr_duel' && !p.isAuthor && !p.mine) a = { type: 'duel', side: Math.random() < 0.65 ? 'a' : 'b' };
+        else if (S.phase === 'dk_charge' && !p.mine) a = { type: 'charge', target: pick(others) };
+        else if (S.phase === 'dk_write' && p.role !== 'jury' && !p.done) a = { type: 'testimony', text: pick(['Ήταν σκοτάδι, δεν φαινόταν τίποτα.', 'Τον είδα με τα μάτια μου, κρατούσε και τσιπούρο.', 'Έχω φωτογραφίες. Πολλές.']) };
+        else if (S.phase === 'dk_vote' && !p.isAccused && !p.mine) { const ls = (p.lines || []).filter((l) => !l.own); if (ls.length) a = { type: 'linevote', key: pick(ls).key }; }
+        else if (S.phase === 'ks_guess' && !p.isAuthor && !p.mine) a = { type: 'guess', target: pick(others) };
+        else if (S.phase === 'qz_q' && p.mine === null) a = { type: 'qans', c: Math.floor(Math.random() * 4) };
+        else if (S.phase === 'ps_poll' && p.mine === null) a = { type: 'poll', v: Math.random() < 0.5 };
+        else if (S.phase === 'ps_q' && p.mine === null) a = { type: 'num', v: String(p.isG ? Math.floor(Math.random() * ((p.n || 5) + 1)) : Math.floor(Math.random() * 2500)) };
+        else if (S.phase === 'cr_q' && !p.done) a = { type: 'herd', text: pick(['Καρπούζι', 'καρπουζι', 'Πεπόνι', 'Σύκο']) };
+        else if (S.phase === 'lr_write' && !p.done) a = { type: 'lie', text: pick(['μπουζούκια', 'τηγανίτες', 'καμήλες', 'πιγκουίνους']) + ' ' + name.slice(0, 2) };
+        else if (S.phase === 'lr_pick' && !p.mine) { const o = (p.opts || []).filter((x) => !x.own); if (o.length) a = { type: 'pickopt', key: pick(o).key }; }
+        else if (S.phase === 'pc_q' && p.mine === null) a = { type: 'pans', c: Math.floor(Math.random() * (p.ch || [1]).length) };
+        if (a) go(a, 600 + Math.random() * 2500);
+        else if (S.phase === 'dr_draw') {
+          done.add(key); const seq = S.seq;
+          if (p.isArtist) (async () => { for (let q = 0; q < 14; q++) { await new Promise((r) => setTimeout(r, 250)); let x = 100 + Math.random() * 800, y = 100 + Math.random() * 550; const pts = []; for (let z = 0; z < 12; z++) { x += Math.random() * 60 - 30; y += Math.random() * 60 - 30; pts.push(Math.round(x), Math.round(y)); } await act({ type: 'stroke', op: 'add', id: 's' + seq + '_' + q, c: pick(['#1E130C', '#D8353B', '#2F6FD0']), w: pick([6, 14, 30]), p: pts }); } })();
+          else (async () => { for (let q = 0; q < 5; q++) { await new Promise((r) => setTimeout(r, 900 + Math.random() * 1500)); const r = await act({ type: 'dguess', text: pick(['γάτα', 'σπίτι', 'καράβι', 'ήλιος', 'χταπόδι']) }); if (r.right || r.error === 'already') break; } })();
+        } else if (S.phase === 'fn_throw' && p.left > 0) {
+          done.add(key); const opts = (p.entries || []).filter((e) => !e.mine);
+          if (opts.length) (async () => { for (let q = 0; q < 3; q++) { await new Promise((r) => setTimeout(r, 300 + Math.random() * 700)); await act({ type: 'plate', entry: pick(opts).key }); } })();
+        }
+      }
     }
   }
 }
