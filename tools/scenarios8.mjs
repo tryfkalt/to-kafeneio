@@ -1,3 +1,4 @@
+import { unlinkSync } from 'node:fs';
 // Σενάρια για τα νέα τραπέζια (Πάρ' τα Όλα …).
 // Χρήση: node tools/scenarios8.mjs   (ξεκινάει μόνο του τους servers, θύρες 3270–3279)
 import { spawn } from 'node:child_process';
@@ -13,6 +14,7 @@ const ok = (cond, msg) => { if (cond) { passes++; console.log('  ✓', msg); } e
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 function startServer(port, env) {
+  try { unlinkSync('/tmp/kf-s8-' + port + '.json'); } catch (e) {}
   return spawn(process.execPath, ['server.js'], { cwd: ROOT, env: Object.assign({}, process.env, { PORT: String(port), KF_OPEN: '0', KF_SPEED: '0.05', KF_HB_TIMEOUT: '20000', KF_MEMORY: '/tmp/kf-s8-' + port + '.json' }, env || {}), stdio: 'ignore' });
 }
 async function waitUp(base) { for (let i = 0; i < 50; i++) { try { const r = await fetch(base + '/healthz'); if (r.ok) return; } catch (e) {} await sleep(100); } throw new Error('server did not start'); }
@@ -194,6 +196,27 @@ async function main() {
     ok(await until(() => P[2].S.me.score === s2 + 200 && P[1].S.order.wait > 0, 3000), '+200 και ο πιασμένος περιμένει νέα');
     await A.post('/api/host', { action: 'settings', orders: false });
     ok(await until(() => P.every((p) => !p.S.order), 3000), 'κλείνει από το μενού');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Πρωτάθλημα της παρέας —');
+    const R = await room(3274, ['Άννα', 'Βασίλης', 'Γιώτα']);
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    ok(Array.isArray(tv.S.league) && tv.S.league.length === 0, 'άδειο στην αρχή');
+    const playToEnd = async () => { for (let i = 0; i < 80 && tv.S.phase !== 'final'; i++) { await A.host('skip'); await sleep(120); } return tv.S.phase === 'final'; };
+    await A.post('/api/host', { action: 'table', table: 'kompoloi' }); await A.host('lobby'); await sleep(100); await A.host('start');
+    ok(await playToEnd(), 'τελείωσε το πρώτο παιχνίδι');
+    ok(await until(() => tv.S.league.length === 3, 3000), 'μπήκαν και οι τρεις');
+    { const rk = Object.fromEntries((tv.S.p.standings || tv.S.players.map((x) => ({ id: x.id, rank: 0 }))).map((x) => [x.id, x.rank])); const want = tv.S.players.map((x) => [10, 6, 4][(tv.S.lastRanks || {})[x.id] - 1] || 0);
+      ok(tv.S.league.every((e) => e.games === 1 && [10, 6, 4, 2].includes(e.pts)), 'βαθμοί ανά θέση (10/6/4/2), ένα παιχνίδι ο καθένας'); }
+    const sum1 = tv.S.league.reduce((s, e) => s + e.pts, 0);
+    ok(tv.S.league[0].wins === 1 && tv.S.league[0].pts === 10, 'ο πρώτος έχει μία νίκη');
+    ok(P.every((p) => p.S.leagueMe && p.S.leagueMe.delta > 0), 'τα κινητά δείχνουν τη θέση τους');
+    await A.host('again'); await sleep(300); await A.host('start');
+    ok(await playToEnd(), 'τελείωσε και το δεύτερο');
+    ok(await until(() => tv.S.league.every((e) => e.games === 2) && tv.S.league.reduce((s, e) => s + e.pts, 0) > sum1, 3000), 'αθροίζει δύο παιχνίδια');
+    await A.post('/api/host', { action: 'leagueReset' });
+    ok(await until(() => tv.S.league.length === 0, 3000), 'νέα σεζόν: μηδενίζει');
     R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
   }
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν`);

@@ -161,6 +161,51 @@
 
 
   // ---------- μενού (Esc) ----------
+  // ---------- 🏆 Πρωτάθλημα της παρέας ----------
+  // Τίτλοι: ο πρώτος στη βαθμολογία, όποιος έχει τις περισσότερες νίκες, ο πιο συχνός θαμώνας, ο πιο βραβευμένος.
+  KF.leagueTitles = (L, nt) => {
+    const t = {}; const f = (e) => e.gender === 'f';
+    const give = (e, m, w) => { if (e && !t[e.k]) t[e.k] = f(e) ? w : m; };
+    const by = (k) => L.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0)).find((e) => !t[e.k]);
+    if (L[0]) give(L[0], nt ? 'Ο Βασιλιάς της Πίστας' : 'Ο Πρόεδρος του Καφενείου', nt ? 'Η Βασίλισσα της Πίστας' : 'Η Πρόεδρος του Καφενείου');
+    const w = by('wins'); if (w && w.wins > 0) give(w, 'Ο Θρύλος', 'Η Θρύλος');
+    const g = by('games'); if (g && g.games > 1) give(g, 'Ο Θαμώνας', 'Η Θαμώνισσα');
+    const a = by('aw'); if (a && a.aw > 0) give(a, 'Ο Βραβευμένος', 'Η Βραβευμένη');
+    const last = L[L.length - 1]; if (L.length >= 4 && last) give(last, 'Ο Φέρνει-Τύχη', 'Η Φέρνει-Τύχη');
+    return t;
+  };
+  H.league = (S, ui) => {
+    const nt = night(S); const L = S.league || []; const dl = S.leagueDelta || {}; const tt = KF.leagueTitles(L, nt);
+    const ink = nt ? T.ntxt : T.navy, mute = nt ? T.nmute : '#55627E', acc = nt ? T.npink : T.tom;
+    const card = nt ? `background: rgba(24,15,38,.97); border: 3px solid ${T.nvio}; box-shadow: ${glow(T.nvio, 0.5)}, 0 30px 80px rgba(0,0,0,.6)` : `background: ${T.paper}; box-shadow: 0 30px 80px rgba(5,40,38,.5)`;
+    const n = L.length; const rh = n > 12 ? 44 : n > 8 ? 56 : 70; const as = Math.round(rh * 0.82);
+    const medal = ['🥇', '🥈', '🥉'];
+    const th = (t, w, al) => `<span style="width: ${w}px; flex: none; text-align: ${al || 'center'}; font-weight: 900; font-size: 17px; letter-spacing: 2px; color: ${mute}">${t}</span>`;
+    const num = (v, w, c) => `<span class="kf-num" style="width: ${w}px; flex: none; text-align: center; font-size: ${Math.round(rh * 0.5)}px; color: ${c || ink}">${v}</span>`;
+    const rows = L.map((e, i) => `<div class="kf-rise" style="display: flex; align-items: center; gap: 14px; height: ${rh}px; padding: 0 16px; border-radius: ${rh / 2}px; background: ${i === 0 ? (nt ? 'rgba(255,79,176,.18)' : '#FFE7A3') : (nt ? 'rgba(255,255,255,.04)' : '#FFFFFF')}; animation-delay: ${(i * 0.05).toFixed(2)}s">
+        <span style="width: 54px; flex: none; text-align: center; font-weight: 900; font-size: ${Math.round(rh * 0.5)}px; color: ${ink}">${medal[i] || i + 1}</span>
+        ${window.KF_C.Avatar({ kind: e.kind || 'briki', color: e.color || '#E3A92B', size: as })}
+        <span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px"><span style="font-weight: 900; font-size: ${Math.round(rh * 0.42)}px; color: ${ink}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${E(e.name)}</span>
+          ${tt[e.k] ? `<span style="flex: none; padding: 3px 12px; border-radius: 14px; background: ${acc}; color: #FFFFFF; font-weight: 900; font-size: ${Math.max(14, Math.round(rh * 0.27))}px">${E(tt[e.k])}</span>` : ''}</span>
+        ${num(e.games, 90)}${num(e.wins, 90)}${num(e.pod, 90)}${num(KF.fmt ? KF.fmt(e.best || 0) : e.best, 130, mute)}
+        ${num(e.pts, 110, acc)}<span style="width: 70px; flex: none; text-align: left; font-weight: 900; font-size: ${Math.round(rh * 0.36)}px; color: #2E9C78">${dl[e.k] ? '+' + dl[e.k] : ''}</span></div>`).join('');
+    return `<div class="th-menu" style="position: absolute; inset: 0; z-index: 60; background: ${nt ? 'rgba(8,4,14,.8)' : 'rgba(6,40,40,.62)'}; display: flex; align-items: center; justify-content: center; font-family: 'Commissioner', sans-serif">
+  <div class="th-mcard" style="position: relative; width: 1500px; max-height: 1000px; box-sizing: border-box; border-radius: 40px; ${card}; padding: ${nt ? 34 : 54}px 50px 30px; display: flex; flex-direction: column; gap: 12px; color: ${ink}">
+    ${nt ? '' : `<div style="position: absolute; left: 0; right: 0; top: -1px; border-radius: 40px 40px 0 0; overflow: hidden; height: 44px">${KF.awning(1500, 80, 30, 10)}</div>`}
+    <div style="display: flex; align-items: flex-end; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: ${SERIF}; font-style: italic; font-weight: ${nt ? 800 : 900}; font-size: 70px; line-height: 1; color: ${nt ? '#FFE3F1' : T.navy}; ${nt ? `text-shadow: ${glow(T.npink)}` : ''}">🏆 Πρωτάθλημα</span>
+        <span style="font-weight: 700; font-size: 22px; color: ${mute}">Κάθε παιχνίδι μετράει: 1ος 10, 2ος 6, 3ος 4, όλοι οι άλλοι 2.</span></div>
+      <span style="display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; color: ${mute}"><kbd>L</kbd> ή <kbd>Esc</kbd> κλείνει</span>
+    </div>
+    ${n ? `<div style="display: flex; align-items: center; gap: 14px; padding: 0 16px">${th('', 54)}<span style="width: ${as}px; flex: none"></span><span style="flex: 1"></span>${th('ΠΑΙΧΝ.', 90)}${th('ΝΙΚΕΣ', 90)}${th('ΒΑΘΡΑ', 90)}${th('ΡΕΚΟΡ', 130)}${th('ΒΑΘΜΟΙ', 110)}<span style="width: 70px; flex: none"></span></div>
+    <div style="display: flex; flex-direction: column; gap: ${n > 12 ? 5 : 8}px">${rows}</div>`
+    : `<div style="padding: 60px 0; text-align: center; font-weight: 800; font-size: 34px; color: ${mute}">Δεν έχει τελειώσει κανένα παιχνίδι ακόμα. Το πρώτο που θα τελειώσει ανοίγει το πρωτάθλημα!</div>`}
+    <div style="display: flex; gap: 14px; align-items: center; margin-top: 8px">
+      <button type="button" data-act="league-close" class="th-mb" style="height: 66px; padding: 0 30px; border-radius: 22px; font: inherit; font-weight: 900; font-size: 26px; cursor: pointer; border: none; ${nt ? `background: ${T.npink}; color: #22001A` : `background: ${T.tom}; color: #FFFFFF; box-shadow: 0 6px 0 #A82E1B`}">Κλείσιμο</button>
+      ${n ? `<button type="button" data-act="league-reset" class="th-mb" style="height: 56px; padding: 0 22px; border-radius: 18px; font: inherit; font-weight: 800; font-size: 20px; cursor: pointer; border: 2px solid ${mute}; background: transparent; color: ${mute}">${ui.lgConfirm ? 'Σίγουρα; Πάτα ξανά' : 'Νέα σεζόν (μηδενισμός)'}</button>` : ''}
+    </div>
+  </div></div>`;
+  };
   H.menu = (S, ui) => {
     const nt = S.phase === 'title' ? ui.side === 'night' : night(S); const st = S.settings || {};
     const TM = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, st.time || {});
@@ -207,6 +252,7 @@
       ${big('menu-close', inGame ? 'Συνέχεια' : 'Κλείσιμο', true)}
       ${S.phase !== 'tables' && S.phase !== 'title' ? big('menu-tables', 'Άλλο τραπέζι') : ''}
       ${S.phase !== 'title' ? big('menu-title', 'Πίσω στην είσοδο') : ''}
+      ${!inGame || S.phase === 'final' ? big('league', '🏆 Πρωτάθλημα') : ''}
       ${inGame ? `<span style="font-weight: 600; font-size: 19px; color: ${mute}; max-width: 260px; line-height: 1.2">Άλλο τραπέζι ή είσοδος: το παιχνίδι τελειώνει, η παρέα μένει.</span>` : ''}
     </div>
   </div></div>`;

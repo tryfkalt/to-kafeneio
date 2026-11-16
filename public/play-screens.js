@@ -495,6 +495,7 @@
       <span style="flex: none; width: 84px; height: 84px; box-sizing: border-box; border-radius: 50%; border: ${isHot ? '3px solid #FFC2E4' : '4px solid #1E130C'}; background: ${first ? '#F5C04A' : (KF.ROUNDS[aw.i] || {}).color || '#E3A92B'}; display: flex; align-items: center; justify-content: center">${icon(awIcon, 62)}</span>
       <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="kf-lbl" style="font-size: 15px; letter-spacing: 2px; color: ${isHot ? '#FF9BD2' : '#A8412C'}">ΤΟ ΒΡΑΒΕΙΟ ΣΟΥ</span><span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 24px; line-height: 1.05">${E(awTitle)}</span><span style="font-weight: 600; font-size: 17px; color: ${isHot ? '#E9C9DA' : '#5B4636'}">${E(awWhy)}</span></span>
     </div>` : ''}
+    ${S.leagueMe ? `<div class="kf-pop" style="display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 16px; border-radius: 18px; background: rgba(247,243,234,.12); font-weight: 900; font-size: 17px; animation-delay: .9s">🏆 Πρωτάθλημα: ${S.leagueMe.rank}η θέση · ${S.leagueMe.pts} βαθμοί <span style="color: #9EE0B0">+${S.leagueMe.delta}</span></div>` : ''}
     <div style="flex: 1"></div>
     <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; color: ${isHot ? '#E9C9DA' : '#C9D6EA'}">${icon('tv', 30)}Περιμένουμε τον οικοδεσπότη…</p>
   </div>`, { hot: isHot });

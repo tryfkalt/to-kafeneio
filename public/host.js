@@ -48,12 +48,13 @@
       if (nu) nu.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
     if (key !== shownKey) { shownKey = key; afterSwap(); if (KF.pkPass) KF.pkPass(S); phaseSfx(S); }
-    KF.morph(overlay, (S.paused || ui.menu) ? `<div data-key="menu">${H.menu(S, ui)}</div>` : '');
+    KF.morph(overlay, (S.paused || ui.menu) ? `<div data-key="menu">${H.menu(S, ui)}</div>` : ui.league ? `<div data-key="league">${H.league(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
     const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
     bar.classList.toggle('pre', !inGame);
     KF.morph(bar, `
       <button data-act="menu-open">Μενού · Esc</button>
+      ${['tables', 'final', 'lobby'].includes(S.phase) && (S.league || []).length ? '<button data-act="league">🏆 Πρωτάθλημα · L</button>' : ''}
       ${inGame && S.phase !== 'final' ? '<button data-act="skip">Επόμενο · →</button>' : ''}
       <button data-act="music">${ui.music ? 'Μουσική: ανοιχτή' : 'Μουσική: κλειστή'} · M</button>
       <button data-act="mute">${ui.muted ? 'Ήχοι: κλειστοί' : 'Ήχοι: ανοιχτοί'}</button>
@@ -260,6 +261,9 @@
     if (a === 'menu-open') { openMenu(); return; }
     if (a === 'cqclear') { if (!ui.cqConfirm) { ui.cqConfirm = true; play('pop'); setTimeout(() => { ui.cqConfirm = false; render(); }, 4000); return render(); } ui.cqConfirm = false; play('smash'); return KF.post('/api/host', { action: 'customClear' }); }
     if (a === 'stog') { play('pop'); return KF.post('/api/host', { action: 'settings', [extra]: !(S.settings || {})[extra] }); }
+    if (a === 'league') { ui.menu = false; if (S.paused) KF.post('/api/host', { action: 'pause' }); ui.league = true; play('whoosh'); return render(); }
+    if (a === 'league-close') { ui.league = false; play('pop'); return render(); }
+    if (a === 'league-reset') { if (!ui.lgConfirm) { ui.lgConfirm = true; play('pop'); setTimeout(() => { ui.lgConfirm = false; render(); }, 4000); return render(); } ui.lgConfirm = false; play('smash'); return KF.post('/api/host', { action: 'leagueReset' }); }
     if (a === 'ordtog') { play('pop'); return KF.post('/api/host', { action: 'settings', orders: !S.orders }); }
     if (a === 'xmas') { play('chime'); return KF.post('/api/host', { action: 'settings', xmas: !S.xmas }); }
     if (a === 'seats') { play('pop'); return KF.post('/api/host', { action: 'settings', maxPlayers: Number(extra) }); }
@@ -301,6 +305,8 @@
     if (!S) return;
     if (ev.key === 'm' || ev.key === 'M' || ev.key === 'μ' || ev.key === 'Μ') { act('music'); return; }
     if (ev.key === 'Escape' && ui.timeOpen) { ev.preventDefault(); ui.timeOpen = false; return render(); }
+    if (ui.league) { if (['Escape', 'l', 'L', 'λ', 'Λ', 'Enter'].includes(ev.key)) { ev.preventDefault(); ui.league = false; play('pop'); render(); } return; }
+    if (!ui.menu && !S.paused && ['l', 'L', 'λ', 'Λ'].includes(ev.key) && ['title', 'tables', 'lobby', 'final', 'setup'].includes(S.phase)) { ev.preventDefault(); ui.league = true; play('whoosh'); return render(); }
     if (ui.menu || S.paused) {
       if (ev.key === 'Escape' || (ev.key === ' ' && S.paused)) { ev.preventDefault(); closeMenu(); }
       return;

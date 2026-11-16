@@ -148,6 +148,7 @@ function freshGame(keepPlayers) {
     used: old ? old.used : (MULTI ? {} : MEM.used), // στο σπίτι: θυμάται και τις προηγούμενες βραδιές
     custom: old ? old.custom : (MULTI ? [] : (MEM.custom = Array.isArray(MEM.custom) ? MEM.custom : [])), // οι ερωτήσεις της παρέας
     customUsed: old ? old.customUsed : {},
+    league: old ? old.league : (MULTI ? {} : (MEM.league = MEM.league && typeof MEM.league === 'object' ? MEM.league : {})), // το πρωτάθλημα της παρέας
     audience: old ? old.audience : [], // κοινό: βλέπουν και στέλνουν αντιδράσεις, δεν παίζουν
     crown: keepPlayers && old ? old.crown : null,
     roundStartScores: {},
@@ -559,6 +560,30 @@ function scoresPhase() {
   G.lastRanks = ranks();
   setPhase('scores', D('scores'));
 }
+// ---------- Πρωτάθλημα της παρέας ----------
+// Κάθε τελειωμένο παιχνίδι μετράει: 1ος 10, 2ος 6, 3ος 4, οι υπόλοιποι 2 για τη συμμετοχή.
+// Οι παίκτες αναγνωρίζονται από το όνομα (χωρίς τόνους/κεφαλαία). Στο σπίτι μένει στη μνήμη για πάντα.
+const LEAGUE_PTS = [10, 6, 4];
+const leagueKey = (n) => String(n || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+function recordLeague() {
+  const L = G.league; if (!L) return; const ps = G.players.filter((p) => p.kind && p.name);
+  if (ps.length < 2) return;
+  G.leagueDelta = {};
+  ps.forEach((p) => {
+    const k = leagueKey(p.name); if (!k) return; const rk = G.lastRanks[p.id] || ps.length;
+    const e = (L[k] = L[k] || { name: p.name, games: 0, wins: 0, pod: 0, pts: 0, best: 0, aw: 0 });
+    const lp = LEAGUE_PTS[rk - 1] || 2;
+    e.name = p.name; e.kind = p.kind; e.color = p.color; e.gender = p.gender; e.games++; e.pts += lp;
+    if (rk === 1) e.wins++; if (rk <= 3) e.pod++; e.best = Math.max(e.best || 0, p.score); e.last = now();
+    e.aw += (G.awards || []).filter((a) => a.id === p.id).length;
+    G.leagueDelta[k] = lp;
+  });
+  saveMemory();
+}
+function leagueTable() {
+  return Object.entries(G.league || {}).map(([k, e]) => Object.assign({ k }, e)).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.games - b.games).slice(0, 20);
+}
+
 function finalPhase() {
   G.lastRanks = ranks();
   const ps = G.players.filter((p) => p.kind);
@@ -574,6 +599,7 @@ function finalPhase() {
   const extra = [['poet', 'duelVotes'], ['brain', 'quizRight'], ['liar', 'fooled'], ['artist', 'drawGot'], ['sheep', 'sheep']];
   for (const [key, st] of extra) { if (aw.length >= 3) break; const b = best((p) => p.stats[st] || 0); if (b) aw.push({ key, id: b.id, n: b.stats[st] }); }
   G.awards = aw.slice(0, 3);
+  recordLeague();
   setPhase('final', 0);
 }
 
@@ -670,6 +696,7 @@ function hostView() {
   v.joinBase = joinBase();
   v.settings = G.settings;
   v.multi = MULTI;
+  v.league = leagueTable(); v.leagueDelta = G.phase === 'final' ? G.leagueDelta || {} : {};
   v.memory = MULTI ? null : Object.values(G.used).reduce((a, x) => a + (Array.isArray(x) ? x.length : 0), 0);
   v.toast = G.toast && G.toast.until > now() ? Object.assign({ ms: G.toast.until - now() }, G.toast) : null;
   const r = G.r; const ph = G.phase; const p = {};
@@ -771,6 +798,7 @@ function playerView(me) {
   const v = common();
   v.me = Object.assign(pub(me), { rank: G.lastRanks[me.id] || 0, state: chairState(me), takenColors: G.players.filter((x) => x.kind && x.id !== me.id).map((x) => x.color), crown: !!me.kind && crownId() === me.id });
   v.count = G.players.filter((p) => p.kind).length;
+  if (G.phase === 'final' && G.leagueDelta) { const k = leagueKey(me.name); const t = leagueTable(); const i = t.findIndex((e) => e.k === k); if (i >= 0 && G.leagueDelta[k]) v.leagueMe = { rank: i + 1, pts: t[i].pts, delta: G.leagueDelta[k] }; }
   { const o = ordFor(me); if (o) v.order = o.text ? { text: o.text } : { wait: Math.ceil((o.until - now()) / 1000) }; if (v.order && G.ocool && G.ocool[me.id] > now()) v.order.cool = Math.ceil((G.ocool[me.id] - now()) / 1000); }
   const r = G.r; const ph = G.phase; const p = {};
   const delta = me.score - (G.roundStartScores[me.id] || 0);
@@ -961,6 +989,7 @@ function hostAction(b) {
   } else if (a === 'again') { freshGame(true); setPhase('lobby', 0); }
   else if (a === 'newgame') { freshGame(false); G.phase = 'tables'; broadcast(); }
   else if (a === 'kick') { if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'only in lobby' }]; G.players = G.players.filter((p) => p.id !== b.id); broadcast(); }
+  else if (a === 'leagueReset') { Object.keys(G.league || {}).forEach((k) => delete G.league[k]); saveMemory(); broadcast(); }
   else if (a === 'customClear') { G.custom.length = 0; G.customUsed = {}; saveMemory(); broadcast(); }
   else if (a === 'forget') { for (const k of Object.keys(G.used)) delete G.used[k]; saveMemory(); broadcast(); }
   return [200, { ok: true }];
