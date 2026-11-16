@@ -443,7 +443,7 @@
     <div class="${good ? 'kf-drop' : 'kf-shake'}">${icon(o.icon || (good ? 'plate' : 'shards'), 120)}</div>
     <h1 class="kf-sign" style="margin: 4px 0 0; font-size: ${o.title.length > 12 ? 44 : 56}px; -webkit-text-stroke: 3px #1E130C; text-shadow: 3px 4px 0 ${good ? '#2E7A5A' : '#A8412C'}, 6px 8px 0 #1E130C">${E(o.title)}</h1>
     ${o.sub ? `<span style="font-weight: 800; font-size: 22px; line-height: 1.25">${E(o.sub)}</span>` : ''}
-    <span class="kf-num ${good ? 'kf-pop' : ''}" style="font-size: 96px; color: ${o.delta ? '#F5C04A' : '#C9D6EA'}; text-shadow: 0 6px 0 #1E130C; animation-delay: .3s">${(o.delta || 0) < 0 ? '−' : '+'}${KF.fmt(Math.abs(o.delta || 0))}</span>
+    ${o.delta === null ? '' : `<span class="kf-num ${good ? 'kf-pop' : ''}" style="font-size: 96px; color: ${o.delta ? '#F5C04A' : '#C9D6EA'}; text-shadow: 0 6px 0 #1E130C; animation-delay: .3s">${(o.delta || 0) < 0 ? '−' : '+'}${KF.fmt(Math.abs(o.delta || 0))}</span>`}
     ${o.note ? `<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #E4EAF3">${E(o.note)}</p>` : ''}
     ${o.who ? `<div style="width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: rgba(247,243,234,.08); border: 2px solid rgba(247,243,234,.2); text-align: left">${av(o.who, 48)}<span style="font-size: 17px; line-height: 1.3">${o.whoText}</span></div>` : ''}
     <div style="flex: 1"></div>

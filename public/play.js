@@ -365,6 +365,19 @@
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
     // ---- Πάρ' τα Όλα ----
+    if (a === 'mgo') {
+      const inp = document.getElementById('mmg'); const text = inp ? inp.value.trim() : ''; if (!text) { if (inp) inp.focus(); return; }
+      vib(15); const r = await send({ type: 'mguess', text });
+      if (r.ok && r.right) { vib([40, 30, 80]); beep('stamp'); } else { beep('tink'); const el = document.getElementById('mmg'); if (el) { el.value = ''; el.focus(); } }
+      return;
+    }
+    if (a === 'fgo') { const ta = document.getElementById('fmw'); const text = ta ? ta.value.trim() : ''; if (text.length < 4) { ui.error = 'Γράψε τη φήμη όπως τη θυμάσαι.'; return render(); } vib(20); beep('whoosh'); return send({ type: 'fwrite', text }); }
+    if (a === 'dadd') {
+      const max = Math.max(0, (S.p && S.p.me) || 0); const cur = ui.dmv && ui.dmv.seq === S.seq ? ui.dmv.v : 0;
+      const nv = v === 'max' ? max : v === 'zero' ? 0 : Math.min(max, Math.max(0, cur + Number(v)));
+      ui.dmv = { seq: S.seq, v: nv }; vib(8); beep('tink'); return render();
+    }
+    if (a === 'dgo') { const val = ui.dmv && ui.dmv.seq === S.seq ? ui.dmv.v : 0; vib([20, 30, 40]); beep(val ? 'chime' : 'pop'); return send({ type: 'dbid', v: val }); }
     if (a === 'pwvote') { vib(25); beep('pop'); return send({ type: 'pwvote', target: v }); }
     if (a === 'kthrow') {
       const inp = document.getElementById('kow'); const text = inp ? inp.value.trim() : '';

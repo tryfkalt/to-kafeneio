@@ -45,7 +45,7 @@ async function bot(i) {
     while ((k = buf.indexOf('\n\n')) >= 0) {
       const ch = buf.slice(0, k); buf = buf.slice(k + 2); const ev = (ch.match(/^event: (.*)$/m) || [])[1]; const data = (ch.match(/^data: (.*)$/m) || [])[1];
       if (ev !== 'state' || !data) continue;
-      const S = JSON.parse(data); const d = S.p || {}; const key = S.phase + S.seq + (S.phase === 'ko_play' ? ':' + d.n + ':' + d.holder : ''); if (done.has(key)) continue;
+      const S = JSON.parse(data); const d = S.p || {}; const key = S.phase + S.seq + (S.phase === 'ko_play' ? ':' + d.n + ':' + d.holder : S.phase === 'mm_act' ? ':' + (d.tries || []).length : ''); if (done.has(key)) continue;
       const go = (b, ms) => { done.add(key); setTimeout(() => act(b), ms || 1200 + Math.random() * 5000); };
       if (S.phase === 'zv_roles' && d.role && !d.seen) go({ type: 'zseen' }, 1500 + Math.random() * 3000);
       else if (S.phase === 'zv_night' && d.alive && !d.mine && (d.targets || []).length) go({ type: 'zpick', target: (d.matePicks || [])[0] ? d.matePicks[0].target : pick(d.targets) });
@@ -72,6 +72,9 @@ async function bot(i) {
       else if (S.phase === 'pt_claim' && d.mine && !d.claim && d.faces) go({ type: 'pclaim', v: Math.random() < 0.4 ? pick(d.faces) : d.face }, 2000 + Math.random() * 3000);
       else if (S.phase === 'pt_doubt' && !d.mine && !d.doubted && !d.spectator && Math.random() < 0.35) go({ type: 'pdoubt' }, 600 + Math.random() * 2500);
       else if (S.phase === 'pw_q' && !d.mine && (d.cands || []).length) go({ type: 'pwvote', target: d.cands[Math.floor(Math.random() * Math.min(3, d.cands.length))] });
+      else if (S.phase === 'mm_act' && !d.mine && !d.got) { const n = (d.tries || []).length; go({ type: 'mguess', text: n > 1 && Math.random() < 0.5 ? '__right__' : 'λάθος' + Math.floor(Math.random() * 1e4) }, 2000 + Math.random() * 4000); }
+      else if (S.phase === 'fm_write' && !d.done && !d.spectator) go({ type: 'fwrite', text: 'Λένε ότι ο κυρ-Σταύρος πήρε κρυφά μηχανάκι ' + Math.floor(Math.random() * 100) });
+      else if (S.phase === 'dm_bid' && d.bid === undefined && !d.spectator) go({ type: 'dbid', v: Math.random() < 0.25 ? 0 : Math.min(d.me || 0, Math.round(Math.random() * 400 / 10) * 10 + (d.inside && ['gold', 'big', 'double'].includes(d.inside) ? 300 : 0)) });
       // --- Το Κομπολόι ---
       else if (S.phase === 'ko_play' && d.mine) { const to = (d.order || []).filter((id) => id !== S.me.id && id !== d.prev); const w = 'λέξη' + Math.floor(Math.random() * 1e6); if (to.length) go({ type: 'kthrow', text: w, to: to[Math.floor(Math.random() * to.length)] }, 1200 + Math.random() * 2500); }
       // --- Το Ψέμα ---

@@ -28,6 +28,10 @@
   KF.PK.day.tables.partaola = ["Πάρ’ τα όλα, μπρε! Σαν την Πρωτοχρονιά στης γιαγιάς σου.", "Η σβούρα δεν λέει ψέματα. Οι παίκτες λένε."];
   KF.PK.night.tables.partaola = ["Πάρ’ τα όλα. Σαν τον πρώην σου στο διαζύγιο.", "Μπλόφα και κουραμπιέδες. Η ιδανική Πρωτοχρονιά."];
   KF.PK.day.tables.psema = ["Το Ψέμα, μπρε! Εδώ ο παπάς μου έχανε πάντα.", "Ρίχνεις κλειστά και κοιτάς στα μάτια. Όπως στο χωριό."];
+  KF.PK.day.tables.fimi = ["Η Φήμη! Εδώ μέσα τα νέα πάνε πιο γρήγορα κι από το ίντερνετ.", "Ό,τι ακούσεις εδώ, μην το πεις. Εκτός από τον επόμενο."];
+  KF.PK.night.tables.fimi = ["Φήμες στο σκυλάδικο. Αύριο θα τις ξέρει όλη η Θεσσαλονίκη.", "Ποιος με ποιον; Θα το μάθουμε σε πέντε λεπτά."];
+  KF.PK.day.tables.dimo = ["Δημοπρασία! Προσοχή, κάποιος ξέρει τι έχει το κουτί.", "Πουλάω, πουλάω… Μην τα δώσετε όλα στο πρώτο κουτί."];
+  KF.PK.night.tables.dimo = ["Δημοπρασία στο σκυλάδικο. Σαν τα γαρύφαλλα, μόνο που εδώ ίσως πάρεις και κάτι πίσω.", "Δραχμές στο τραπέζι! Ποιος θα είναι ο μεγαλέμπορος απόψε;"];
   KF.PK.day.tables.kompoloi = ["Το κομπολόι μου, ρε! Προσέχετε, είναι από τον παππού.", "Πετάτε το σαν να καίει. Γιατί καίει."];
   KF.PK.night.tables.kompoloi = ["Κομπολόι στο σκυλάδικο. Πιο ελληνικό δεν γίνεται.", "Όποιος το κρατάει όταν σκάσει, κερνάει. Πλάκα κάνω. Ή μήπως όχι;"];
   KF.PK.night.tables.psema = ["Το Ψέμα. Σαν το προφίλ σας στο Tinder.", "Ψέματα λέτε έτσι κι αλλιώς. Εδώ τουλάχιστον έχει και τράπουλα."];
@@ -114,7 +118,7 @@
   };
 
   // ---------- μενού τραπεζιών ----------
-  const TCOL = { partaola: ['#B8322A', '#FFFFFF'], psema: ['#1E6B45', '#FFFFFF'], kompoloi: ['#C26A1E', '#FFFFFF'], vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
+  const TCOL = { partaola: ['#B8322A', '#FFFFFF'], psema: ['#1E6B45', '#FFFFFF'], kompoloi: ['#C26A1E', '#FFFFFF'], fimi: ['#7A4FB8', '#FFFFFF'], dimo: ['#9C7A1E', '#FFFFFF'], vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
   H.tables = (S, ui) => {
     const nt = night(S); const n = S.players.length; const sel = Math.max(0, Math.min(KF.TABLES.length - 1, ui.tsel || 0));
     { const t = KF.TABLES[sel]; const P = KF.PK[nt ? 'night' : 'day']; const lk = S.mode + ':' + t.k + ':' + (n && n < t.min ? 'few' : '');

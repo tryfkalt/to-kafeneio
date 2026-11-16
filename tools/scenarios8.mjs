@@ -219,6 +219,70 @@ async function main() {
     ok(await until(() => tv.S.league.length === 0, 3000), 'νέα σεζόν: μηδενίζει');
     R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
   }
+  {
+    console.log('\n— Παντομίμα (Βραδιά) —');
+    const R = await room(3275, ['Άννα', 'Βασίλης', 'Γιώτα'], null, { KF_FIXED_PLAN: 'mimos' });
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    await A.post('/api/host', { action: 'table', table: 'vradia' }); await A.host('lobby'); await sleep(100); await A.host('start');
+    for (let i = 0; i < 10 && tv.S.phase !== 'mm_act'; i++) { await A.host('skip'); await sleep(150); }
+    ok(tv.S.phase === 'mm_act', 'ξεκίνησε η παντομίμα');
+    const actor = P.find((p) => p.S.p.mine); const gs = P.filter((p) => p !== actor);
+    ok(!!actor && !!actor.S.p.word && !tv.S.p.word && gs.every((p) => !p.S.p.word), 'τη λέξη τη βλέπει μόνο ο ηθοποιός');
+    const word = actor.S.p.word;
+    ok((await actor.act({ type: 'mguess', text: word })).status === 409, 'ο ηθοποιός δεν μαντεύει');
+    const w1 = await gs[0].act({ type: 'mguess', text: 'σκουμπρί τηγανητό' }); ok(w1.status === 200 && w1.right === false, 'λάθος μαντεψιά');
+    ok(await until(() => (tv.S.p.guesses || []).length === 1, 2000), 'η λάθος φαίνεται στην TV');
+    const a0 = actor.S.me.score; const r1 = await gs[0].act({ type: 'mguess', text: word.toLocaleUpperCase('el') });
+    ok(r1.right === true && r1.pts >= 200 && r1.pts <= 500, 'σωστή μαντεψιά (κεφαλαία): 200–500 πόντοι');
+    ok(await until(() => actor.S.me.score === a0 + 150, 2000), 'ο ηθοποιός +150');
+    await gs[1].act({ type: 'mguess', text: word });
+    ok(await until(() => tv.S.phase === 'mm_a', 3000), 'μόλις το βρουν όλοι, αποκάλυψη');
+    ok(tv.S.p.word === word && tv.S.p.found.length === 2 && tv.S.p.found[0].pts >= tv.S.p.found[1].pts, 'ο πρώτος παίρνει τουλάχιστον όσο ο δεύτερος');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Η Φήμη —');
+    const R = await room(3276, ['Άννα', 'Βασίλης', 'Γιώτα']);
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    await A.post('/api/host', { action: 'table', table: 'fimi' }); await A.host('lobby'); await sleep(100); await A.host('start');
+    ok(await until(() => tv.S.phase === 'fm_how', 3000), 'οδηγίες'); await A.host('skip');
+    ok(await until(() => tv.S.phase === 'fm_peek', 3000), 'ο Παντελής ψιθυρίζει');
+    const seen0 = P.map((p) => p.S.p.text); ok(seen0.every(Boolean) && new Set(seen0).size === 3 && !tv.S.p.text, 'ο καθένας βλέπει άλλη φήμη, η TV καμία');
+    ok(await until(() => tv.S.phase === 'fm_write', 5000), 'ώρα να γράψουν');
+    ok(!P[0].S.p.text, 'στο γράψιμο η φήμη έχει εξαφανιστεί');
+    await P[0].act({ type: 'fwrite', text: seen0[0] });
+    await P[1].act({ type: 'fwrite', text: 'Κάτι εντελώς άσχετο με ψάρια και καμήλες' });
+    ok((await P[0].act({ type: 'fwrite', text: 'ξανά' })).status === 409, 'μία φορά ανά βήμα');
+    const s0 = P[0].S.me.score; await P[2].act({ type: 'fwrite', text: seen0[2] });
+    ok(await until(() => tv.S.phase === 'fm_peek' && tv.S.p.step === 2, 4000), 'δεύτερο βήμα');
+    ok(await until(() => P[0].S.me.score === s0 + 300, 2000), 'πιστή μεταφορά: +300');
+    const seen1 = P.map((p) => p.S.p.text);
+    ok(seen1.includes(seen0[0]) && seen1.includes('Κάτι εντελώς άσχετο με ψάρια και καμήλες') && seen1[0] !== seen0[0], 'τη δική σου εκδοχή τη βλέπει ο επόμενος');
+    for (let i = 0; i < 30 && tv.S.phase !== 'fm_show'; i++) { await A.host('skip'); await sleep(150); }
+    ok(tv.S.phase === 'fm_show' && tv.S.p.chain.length === 4, 'αποκάλυψη: η αρχική + 3 εκδοχές');
+    for (let i = 0; i < 6 && tv.S.phase !== 'final'; i++) { await A.host('skip'); await sleep(200); }
+    ok(tv.S.phase === 'final', 'τέλος');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Η Δημοπρασία —');
+    const R = await room(3277, ['Άννα', 'Βασίλης', 'Γιώτα']);
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    await A.post('/api/host', { action: 'table', table: 'dimo' }); await A.host('lobby'); await sleep(100); await A.host('start');
+    ok(await until(() => tv.S.phase === 'dm_how', 3000), 'οδηγίες'); await A.host('skip');
+    ok(await until(() => tv.S.phase === 'dm_bid', 3000), 'πρώτο κουτί');
+    ok(P.filter((p) => p.S.p.inside).length === 1 && !JSON.stringify(tv.S.p).includes('inside'), 'ένας μόνο ξέρει τι έχει, η TV όχι');
+    ok((await P[0].act({ type: 'dbid', v: 5000 })).status === 400, 'όχι πάνω από όσα έχεις');
+    await P[0].act({ type: 'dbid', v: 300 }); await P[1].act({ type: 'dbid', v: 120 }); await P[2].act({ type: 'dbid', v: 0 });
+    ok(await until(() => tv.S.phase === 'dm_open', 3000), 'μόλις ποντάρουν όλοι, ανοίγει');
+    const r = tv.S.p.res; ok(r.win === P[0].S.me.id && r.paid === 300, 'κερδίζει η μεγαλύτερη προσφορά και πληρώνει');
+    const c = tv.S.p.cash; const sum = Object.values(c).reduce((a, b) => a + b, 0);
+    const want = { gold: 900, big: 600, mid: 350, small: 150, empty: 0, bill: -300, steal: 0, share: 400 }[r.k];
+    ok(r.k === 'double' ? c[r.win] === (1000 - 300) * 2 : sum === 3000 - 300 + want, 'το κουτί εφαρμόστηκε σωστά (' + r.k + ')');
+    for (let i = 0; i < 40 && tv.S.phase !== 'final'; i++) { await A.host('skip'); await sleep(120); }
+    ok(tv.S.phase === 'final', 'τέλος');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν`);
   process.exit(fails ? 1 : 0);
 }

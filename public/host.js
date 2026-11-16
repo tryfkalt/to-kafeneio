@@ -73,6 +73,11 @@
     const ph = S.phase;
     if (ph === 'pt_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.caught ? 'wrong' : 'stamp'), 2500); }
     else if (ph === 'pt_doubt' || ph === 'ys_doubt') play('sting');
+    else if (ph === 'mm_a') { play('drum'); setTimeout(() => play(S.p && (S.p.found || []).length ? 'applause' : 'wrong'), 900); }
+    else if (ph === 'fm_peek') play('sting');
+    else if (ph === 'fm_show') play('chime');
+    else if (ph === 'dm_bid') play('rattle');
+    else if (ph === 'dm_open') { play('drum'); setTimeout(() => play(S.p && S.p.res && ['bill', 'empty'].includes(S.p.res.k) ? 'wrong' : 'cheer'), 1100); }
     else if (ph === 'pw_a') { play('drum'); setTimeout(() => play('cheer'), 900); }
     else if (ph === 'ko_boom') { play('wrong'); play('thud', 0.1); }
     else if (ph === 'ko_cat') play('sting');
@@ -200,6 +205,8 @@
     else if (e.type === 'ptspin') { play('whoosh'); play('rattle', 0.1); }
     else if (e.type === 'ptdoubt' || e.type === 'ysdoubt') play('buzzer');
     else if (e.type === 'kothrow') play('whoosh');
+    else if (e.type === 'mmgot') { play('right'); play('clap', 0.2); }
+    else if (e.type === 'mmguess') play('tink');
     else if (e.type === 'ysplay') { play('whoosh'); play('thud', 0.15); }
     else if (e.type === 'aud') audFloat(e.e);
     else if (e.type === 'order') orderToast(e);

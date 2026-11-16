@@ -80,7 +80,7 @@ const joinBase = () => PUBLIC_URL || ('http://' + lanIP() + ':' + PORT_NOW);
 
 const KINDS = ['briki', 'komboloi', 'ouzo', 'tavli', 'gata', 'giagia', 'psaras', 'koulouri', 'chtapodi', 'bouzouki', 'frappe', 'kaiki'];
 const COLORS = ['#2F6FD0', '#C93D7E', '#E8B02F', '#57C29A', '#E0603D', '#8C6FE0', '#93A63A', '#49B9E6', '#A0673F', '#F08AA8', '#D8353B', '#1E8E8C', '#B9D23A', '#C3A2F0', '#8C96A6', '#8E2C48'];
-const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw', 'poios'];
+const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw', 'poios', 'mimos'];
 
 // Διάρκειες φάσεων (δευτερόλεπτα)
 const DUR = {
@@ -265,6 +265,12 @@ const TB3 = require('./tables3.js')({
 });
 Object.assign(MG, TB3.MG); Object.assign(MGP, TB3.MGP); Object.assign(DUR, TB3.DUR); Object.assign(TCAT, TB3.TCAT);
 Object.assign(TBX.INFO, TB3.INFO); TBX.HOLD.push(...TB3.HOLD);
+const TB4 = require('./tables4.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, SPEED, pick, takeContent: (t, l) => takeContent(t, l), bank: (t) => bank(t), scoresPhase: () => scoresPhase(),
+  matchWord: MGX.matchWord, finalPhase: () => finalPhase(), broadcast: () => broadcast()
+});
+Object.assign(MG, TB4.MG); Object.assign(MGP, TB4.MGP); Object.assign(DUR, TB4.DUR); Object.assign(TCAT, TB4.TCAT);
+Object.assign(TBX.INFO, TB4.INFO); TBX.HOLD.push(...TB4.HOLD);
 const TABLES = Object.keys(TBX.INFO);
 const tableNow = () => (TABLES.includes(G.settings.table) ? G.settings.table : 'vradia');
 const minNow = () => TBX.INFO[tableNow()].min;

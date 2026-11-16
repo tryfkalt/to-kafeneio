@@ -89,7 +89,7 @@
         const r = d.res || {}; const me = S.me && S.me.id;
         if (r.taker === me) return M.result(S, { good: false, icon: ic, title: 'Πήρες τη στοίβα!', sub: `Έχεις τώρα ${(d.hand || []).length} χαρτιά.`, delta: 0 });
         if (r.winner === me) return M.result(S, { good: true, icon: ic, title: 'Ξεφορτώθηκες!', sub: 'Δεν έχεις άλλα χαρτιά.', delta: 1500 });
-        if (r.doubter === me) return M.result(S, { good: true, icon: ic, title: 'Τον/την έπιασες!', sub: `Η στοίβα πήγε στον/στην ${nm(pm[r.by])}.`, delta: 200 });
+        if (r.doubter === me) return M.result(S, { good: true, icon: ic, title: 'Τον/την έπιασες!', sub: `Η στοίβα πήγε στον/στην ${(pm[r.by] || {}).name || ''}.`, delta: 200 });
         return idle(S, ui, ic, r.lie ? (r.doubter ? 'Ήταν ψέμα!' : 'Ψέμα που πέρασε') : 'Ήταν αλήθεια', `Σου μένουν ${(d.hand || []).length} χαρτιά.`);
       }
     }
@@ -122,7 +122,7 @@
       }
       case 'ko_boom':
         if (d.burnt) return M.result(S, { good: false, icon: ic, title: 'ΜΠΑΜ! Κάηκες!', sub: 'Σου έσκασε στα χέρια.', delta: 0 });
-        if (d.safe) return M.result(S, { good: true, icon: ic, title: 'Γλίτωσες!', sub: `Κάηκε ${nm(pm[d.boom && d.boom.id])}.`, delta: 150 });
+        if (d.safe) return M.result(S, { good: true, icon: ic, title: 'Γλίτωσες!', sub: `Κάηκε ${(pm[d.boom && d.boom.id] || {}).name || ''}.`, delta: 150 });
         return idle(S, ui, ic, 'ΜΠΑΜ!', `Κάηκε ${nm(pm[d.boom && d.boom.id])}.`);
     }
     return null;
@@ -145,9 +145,9 @@
     }
     if (S.phase === 'pw_a') {
       const r = d.res || {}; const top = r.top || []; const names = top.map((id) => nm(pm[id])).join(' & ');
-      if (top.includes(me)) return M.result(S, { good: true, icon: ic, title: 'Εσένα διάλεξαν!', sub: E(d.q || ''), delta: d.pts || 0 });
-      if (d.pts) return M.result(S, { good: true, icon: ic, title: 'Ξέρεις την παρέα!', sub: `Βγήκε: ${names}`, delta: d.pts });
-      return M.result(S, { good: false, icon: ic, title: top.length ? `Βγήκε: ${names}` : 'Κανείς δεν ψήφισε', sub: d.mine ? `Εσύ ψήφισες ${nm(pm[d.mine])}.` : 'Δεν ψήφισες.', delta: 0 });
+      if (top.includes(me)) return M.result(S, { good: true, icon: ic, title: 'Εσένα διάλεξαν!', sub: d.q || '', delta: d.pts || 0 });
+      if (d.pts) return M.result(S, { good: true, icon: ic, title: 'Ξέρεις την παρέα!', sub: `Βγήκε: ${top.map((id) => (pm[id] || {}).name || '').join(' & ')}`, delta: d.pts });
+      return M.result(S, { good: false, icon: ic, title: top.length ? `Βγήκε: ${top.map((id) => (pm[id] || {}).name || '').join(' & ')}` : 'Κανείς δεν ψήφισε', sub: d.mine ? `Εσύ ψήφισες ${(pm[d.mine] || {}).name || ''}.` : 'Δεν ψήφισες.', delta: 0 });
     }
     return null;
   }
@@ -157,6 +157,6 @@
     if (/^ys_/.test(S.phase)) return psema(S, ui);
     if (/^ko_/.test(S.phase)) return kompoloi(S, ui);
     if (/^pw_/.test(S.phase)) return poios(S, ui);
-    return null;
+    return M.tableView4 ? M.tableView4(S, ui) : null;
   };
 })(window);
