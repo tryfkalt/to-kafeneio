@@ -3,6 +3,7 @@
   'use strict';
   const KF = g.KF, E = KF.E, H = KF.H;
   const { av, bg, timer, root, P } = KF.HX;
+  const C = g.KF_C;
   const { head, nextBtn, howCard } = KF.TX;
   const INK = '#1E130C', CREAM = '#F7F3EA';
 
@@ -225,4 +226,53 @@
   <div style="position: absolute; left: 640px; top: 600px; transform: translate(-50%, -50%); text-align: center; width: 560px"><span class="kf-sign pt-in" style="display: inline-block; font-size: 110px; line-height: 1; color: #F5C04A; text-shadow: 0 6px 0 ${INK}">ΜΠΑΜ!</span></div>
   ${kside(S, `<div class="kf-card pt-in" style="position: relative; background: #B8322A; color: ${CREAM}; padding: 22px 26px; display: flex; align-items: center; gap: 16px">${av(pm[b.id], 90)}<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 900; font-size: 42px; line-height: 1">Κάηκε ${nm(pm[b.id])}!</span><span style="font-weight: 700; font-size: 24px">Όλοι οι άλλοι +150</span></span></div>
     ${words(S, d, b.words || [])}`)}`); };
+
+  // =====================================================================
+  // ΠΟΙΟΣ ΘΑ…; (Βραδιά)
+  // =====================================================================
+  const HX = KF.HX; const BLUE = '#3D63C9';
+  const baseIntro = H.intro;
+  H.intro = (S, ui) => {
+    if (!S.round || S.round.type !== 'poios') return baseIntro(S, ui);
+    const ex = S.mode === 'hot' ? '«Ποιος θα στείλει μήνυμα στον/στην πρώην απόψε;»' : '«Ποιος θα ξεχάσει τα κλειδιά του στον δικό του γάμο;»';
+    return root(S, `${bg(S, true)}
+  <div class="kf-pop" style="position: absolute; left: 150px; top: 250px; width: 560px; height: 560px; border-radius: 50%; border: 10px solid ${INK}; box-sizing: border-box; background: repeating-conic-gradient(${BLUE} 0deg 10deg, #B9CBF4 10deg 20deg); box-shadow: 0 16px 0 ${INK}; display: flex; align-items: center; justify-content: center">
+    <div style="width: 380px; height: 380px; border-radius: 50%; border: 10px solid ${INK}; box-sizing: border-box; background: ${CREAM}; display: flex; align-items: center; justify-content: center"><div class="kf-wiggle">${C.Icon({ kind: 'poios', size: 290 })}</div></div></div>
+  <div style="position: absolute; left: 800px; top: 220px; width: 960px; display: flex; flex-direction: column; gap: 24px">
+    <span class="kf-lbl kf-drop" style="align-self: flex-start; font-size: 34px; height: 60px; padding: 0 22px; display: inline-flex; align-items: center; border-radius: 30px; border: 5px solid ${INK}; background: ${BLUE}; color: ${CREAM}; box-shadow: 0 6px 0 ${INK}">ΓΥΡΟΣ ${S.round.n} ΑΠΟ ${S.round.of}</span>
+    <h1 class="kf-sign kf-stamp" style="margin: 0; font-size: 150px; animation-delay: .3s">Ποιος θα…;</h1>
+    <p class="kf-rise" style="margin: 0; font-weight: 800; font-size: 46px; line-height: 1.15; color: ${S.mode === 'hot' ? '#FFF1F6' : INK}; ${S.mode === 'hot' ? `text-shadow: 0 3px 0 ${INK}` : ''}; animation-delay: .6s">Ψηφίστε ποιος από την παρέα ταιριάζει. Αν ψηφίσεις όπως οι περισσότεροι, +200.</p>
+    <div class="kf-card kf-marble kf-rise" style="padding: 20px 28px; display: flex; flex-direction: column; gap: 8px; color: ${INK}; animation-delay: .85s"><span class="kf-lbl" style="font-size: 26px; color: ${BLUE}">ΠΑΡΑΔΕΙΓΜΑ</span><span style="font-weight: 800; font-size: 40px; line-height: 1.2">${ex}</span></div>
+  </div>`);
+  };
+  const pwHead = (S, d) => `<div style="position: absolute; left: 110px; top: 54px; display: flex; gap: 16px; align-items: center">${HX.roundChip(S)}${d.count > 1 ? HX.chip(S, `ΕΡΩΤΗΣΗ ${d.idx} / ${d.count}`, HX.hot(S) ? '#2A0A1C' : CREAM, HX.hot(S) ? '#FFF1F6' : INK) : ''}</div>`;
+  H.pw_q = (S) => { const d = S.p; const pm = P(S); const done = d.done || []; const ids = d.cands || []; const n = ids.length; const sz = n > 12 ? 96 : n > 8 ? 120 : 160;
+    return root(S, `${bg(S, false)}${pwHead(S, d)}
+  <div class="kf-card kf-marble" style="position: absolute; left: 110px; top: 160px; width: 1240px; min-height: 330px; box-sizing: border-box; padding: 34px 44px; display: flex; flex-direction: column; justify-content: center; gap: 14px; color: ${INK}">
+    <span class="kf-lbl" style="font-size: 30px; color: ${BLUE}">ΨΗΦΙΣΤΕ ΣΤΟ ΚΙΝΗΤΟ</span>
+    <span style="font-weight: 900; font-variation-settings: 'FLAR' 30; font-size: ${HX.fitSize(d.q, 92, 84, 72, 60)}px; line-height: 1.06">${E(d.q)}</span></div>
+  <div style="position: absolute; left: 1430px; top: 160px">${timer(S, 360)}</div>
+  <div style="position: absolute; left: 110px; right: 110px; top: 600px; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 34px">
+    ${ids.map((id) => { const p = pm[id]; if (!p) return ''; const ok = done.includes(id);
+      return `<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: ${ok ? 1 : 0.55}">${av(p, sz)}${ok ? `<span class="kf-pop" style="position: absolute; right: -6px; top: -6px; width: 46px; height: 46px; border-radius: 50%; background: #2E9C78; border: 4px solid ${INK}; color: ${CREAM}; font-weight: 900; font-size: 26px; display: flex; align-items: center; justify-content: center">✓</span>` : ''}
+        <span style="padding: 2px 14px; border-radius: 18px; background: ${CREAM}; color: ${INK}; font-weight: 900; font-size: ${sz > 100 ? 26 : 21}px; max-width: ${sz + 60}px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${nm(p)}</span></div>`; }).join('')}
+  </div>`); };
+  H.pw_a = (S) => { const d = S.p; const pm = P(S); const r = d.res || {}; const rows = (r.rows || []).slice(0, 6); const max = rows.length ? rows[0].n : 1; const top = r.top || [];
+    const tp = top.map((id) => pm[id]).filter(Boolean);
+    const title = !tp.length ? 'Κανείς δεν ψήφισε!' : tp.length === 1 ? `${nm(tp[0])}!` : tp.length === 2 ? `${nm(tp[0])} και ${nm(tp[1])}!` : 'Ισοπαλία!';
+    return root(S, `${bg(S, false)}${pwHead(S, d)}
+  <div style="position: absolute; left: 110px; right: 110px; top: 140px"><span style="font-weight: 900; font-variation-settings: 'FLAR' 60; font-size: ${HX.fitSize(d.q, 60, 56, 50, 44)}px; line-height: 1.08; color: ${HX.hot(S) ? '#FFF1F6' : CREAM}; text-shadow: 0 4px 0 ${INK}">${E(d.q)}</span></div>
+  <div style="position: absolute; left: 110px; top: 300px; width: 640px; display: flex; flex-direction: column; align-items: center; gap: 16px">
+    <div class="kf-pop" style="position: relative; display: flex; gap: -20px">${tp.slice(0, 3).map((p, i) => `<div style="margin-left: ${i ? -40 : 0}px">${av(p, tp.length > 1 ? 210 : 290)}</div>`).join('')}<span style="position: absolute; left: 50%; top: -60px; transform: translateX(-50%); font-size: 90px">👑</span></div>
+    <span class="kf-sign kf-stamp" style="font-size: ${title.length > 18 ? 70 : 96}px; line-height: 1; color: #F5C04A; text-shadow: 0 6px 0 ${INK}; text-align: center; animation-delay: .5s">${title}</span>
+    ${tp.length ? `<span style="font-weight: 800; font-size: 28px; color: ${CREAM}; text-shadow: 0 3px 0 ${INK}">Όσοι το μάντεψαν: +${d.herd || 200}</span>` : ''}
+  </div>
+  <div style="position: absolute; left: 820px; right: 110px; top: 300px; display: flex; flex-direction: column; gap: 14px">
+    ${rows.map((x, i) => { const p = pm[x.id]; if (!p) return ''; const w = Math.round(100 * x.n / Math.max(1, max)); const win = top.includes(x.id);
+      return `<div class="kf-rise" style="display: flex; align-items: center; gap: 14px; animation-delay: ${(0.3 + i * 0.15).toFixed(2)}s">${av(p, 70)}
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 900; font-size: 26px; color: ${CREAM}; text-shadow: 0 2px 0 ${INK}">${nm(p)}</span>
+          <div style="height: 34px; border-radius: 17px; background: rgba(0,0,0,.25); overflow: hidden"><div style="width: ${w}%; height: 100%; border-radius: 17px; background: ${win ? '#F5C04A' : CREAM}"></div></div>
+          <div style="display: flex; gap: 4px; flex-wrap: wrap">${x.by.slice(0, 12).map((v) => av(pm[v], 30)).join('')}</div></div>
+        <span class="kf-num" style="font-size: 50px; color: ${CREAM}; text-shadow: 0 3px 0 ${INK}; width: 60px; text-align: right">${x.n}</span></div>`; }).join('')}
+  </div>`); };
 })(window);

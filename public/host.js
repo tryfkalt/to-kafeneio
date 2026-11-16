@@ -72,6 +72,7 @@
     const ph = S.phase;
     if (ph === 'pt_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.caught ? 'wrong' : 'stamp'), 2500); }
     else if (ph === 'pt_doubt' || ph === 'ys_doubt') play('sting');
+    else if (ph === 'pw_a') { play('drum'); setTimeout(() => play('cheer'), 900); }
     else if (ph === 'ko_boom') { play('wrong'); play('thud', 0.1); }
     else if (ph === 'ko_cat') play('sting');
     else if (ph === 'ys_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.doubter && S.p.res.lie ? 'wrong' : 'stamp'), 1300); }

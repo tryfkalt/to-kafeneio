@@ -71,6 +71,7 @@ async function bot(i) {
       else if (S.phase === 'pt_spin' && d.mine && !d.spectator) go({ type: 'pspin' }, 1500 + Math.random() * 2500);
       else if (S.phase === 'pt_claim' && d.mine && !d.claim && d.faces) go({ type: 'pclaim', v: Math.random() < 0.4 ? pick(d.faces) : d.face }, 2000 + Math.random() * 3000);
       else if (S.phase === 'pt_doubt' && !d.mine && !d.doubted && !d.spectator && Math.random() < 0.35) go({ type: 'pdoubt' }, 600 + Math.random() * 2500);
+      else if (S.phase === 'pw_q' && !d.mine && (d.cands || []).length) go({ type: 'pwvote', target: d.cands[Math.floor(Math.random() * Math.min(3, d.cands.length))] });
       // --- Το Κομπολόι ---
       else if (S.phase === 'ko_play' && d.mine) { const to = (d.order || []).filter((id) => id !== S.me.id && id !== d.prev); const w = 'λέξη' + Math.floor(Math.random() * 1e6); if (to.length) go({ type: 'kthrow', text: w, to: to[Math.floor(Math.random() * to.length)] }, 1200 + Math.random() * 2500); }
       // --- Το Ψέμα ---

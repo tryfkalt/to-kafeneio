@@ -365,6 +365,7 @@
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
     // ---- Πάρ' τα Όλα ----
+    if (a === 'pwvote') { vib(25); beep('pop'); return send({ type: 'pwvote', target: v }); }
     if (a === 'kthrow') {
       const inp = document.getElementById('kow'); const text = inp ? inp.value.trim() : '';
       if (text.length < 2) { ui.error = 'Γράψε μια λέξη πρώτα.'; vib(80); if (inp) inp.focus(); return render(); }

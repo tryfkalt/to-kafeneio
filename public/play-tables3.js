@@ -128,10 +128,35 @@
     return null;
   }
 
+
+  // =====================================================================
+  // ΠΟΙΟΣ ΘΑ…; (Βραδιά)
+  // =====================================================================
+  function poios(S, ui) {
+    const d = S.p || {}; const pm = KF.byId(S); const ic = 'poios'; const me = S.me && S.me.id;
+    const qbox = `<div style="flex: none; border-radius: 22px; border: 4px solid ${INK}; background: #3D63C9; color: ${CREAM}; padding: 14px 16px; font-weight: 900; font-size: 24px; line-height: 1.2">${E(d.q || '')}</div>`;
+    if (S.phase === 'pw_q') {
+      if (!S.me || !S.me.kind) return null;
+      if (d.mine) return idle(S, ui, ic, `Ψήφισες: ${nm(pm[d.mine])}`, 'Ας δούμε αν σκέφτεστε το ίδιο…');
+      const ids = d.cands || [];
+      return shell(S, 'pwq' + d.idx, ic, `${qbox}<span style="font-weight: 800; font-size: 16px; flex: none">Πάτα έναν (ναι, μπορείς και τον εαυτό σου):</span>
+        <div style="display: grid; grid-template-columns: repeat(${ids.length > 6 ? 3 : 2}, 1fr); gap: 8px; flex: none">${ids.map((id) => { const p = pm[id]; if (!p) return '';
+          return `<button data-act="pwvote" data-v="${id}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 18px; border: 4px solid ${INK}; background: ${id === me ? '#FFE7A3' : CREAM}; color: ${INK}; font-family: inherit; font-weight: 900; font-size: 17px; box-shadow: 0 5px 0 ${INK}; cursor: pointer; touch-action: manipulation">${av(p, 56)}<span style="max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${id === me ? 'Εγώ!' : nm(p)}</span></button>`; }).join('')}</div>${err(ui)}`);
+    }
+    if (S.phase === 'pw_a') {
+      const r = d.res || {}; const top = r.top || []; const names = top.map((id) => nm(pm[id])).join(' & ');
+      if (top.includes(me)) return M.result(S, { good: true, icon: ic, title: 'Εσένα διάλεξαν!', sub: E(d.q || ''), delta: d.pts || 0 });
+      if (d.pts) return M.result(S, { good: true, icon: ic, title: 'Ξέρεις την παρέα!', sub: `Βγήκε: ${names}`, delta: d.pts });
+      return M.result(S, { good: false, icon: ic, title: top.length ? `Βγήκε: ${names}` : 'Κανείς δεν ψήφισε', sub: d.mine ? `Εσύ ψήφισες ${nm(pm[d.mine])}.` : 'Δεν ψήφισες.', delta: 0 });
+    }
+    return null;
+  }
+
   M.tableView3 = (S, ui) => {
     if (/^pt_/.test(S.phase)) return partaola(S, ui);
     if (/^ys_/.test(S.phase)) return psema(S, ui);
     if (/^ko_/.test(S.phase)) return kompoloi(S, ui);
+    if (/^pw_/.test(S.phase)) return poios(S, ui);
     return null;
   };
 })(window);

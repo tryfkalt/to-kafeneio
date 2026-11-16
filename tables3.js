@@ -324,8 +324,52 @@ module.exports = function (X) {
   };
   function koEnd(r) { finish(r, [['kokamikazi', 'koBoom'], ['kotaxys', 'koThrow']]); }
 
+  // =====================================================================
+  // ΠΟΙΟΣ ΘΑ…; (γύρος της Βραδιάς)
+  // «Ποιος θα ξεχάσει τα κλειδιά του στον γάμο του;» Όλοι ψηφίζουν έναν από την παρέα (και τον εαυτό τους).
+  // Όσοι ψήφισαν αυτόν που βγήκε πρώτος: +200 («ξέρεις την παρέα»). Ο «εκλεκτός»: +100 για την τιμή.
+  // =====================================================================
+  const PW = { herd: 200, chosen: 100 };
+  MG.poios = {
+    start(r) {
+      const n = G().players.filter((p) => p.kind && live(p)).length > 8 ? 2 : 3;
+      r.items = []; for (let i = 0; i < n; i++) r.items.push(X.takeContent('poios', X.bank('poios')));
+      r.ii = 0; pwStart(r);
+    }
+  };
+  function pwStart(r) { r.votes = {}; r.res = null; setPhase('pw_q', D('pw_q')); }
+  const seated = () => G().players.filter((p) => p.kind && live(p)).map((p) => p.id);
+  MGP.pw_q = {
+    next(r) {
+      const tally = {}; Object.values(r.votes).forEach((id) => { tally[id] = (tally[id] || 0) + 1; });
+      const rows = Object.entries(tally).map(([id, n]) => ({ id, n, by: Object.keys(r.votes).filter((v) => r.votes[v] === id) })).sort((a, b) => b.n - a.n);
+      const max = rows.length ? rows[0].n : 0; const top = rows.filter((x) => x.n === max && max > 0).map((x) => x.id);
+      const pts = {};
+      Object.entries(r.votes).forEach(([v, id]) => { if (top.includes(id) && top.length < 3) { pts[v] = (pts[v] || 0) + PW.herd; addPts(v, PW.herd); stat(v, 'pwHerd'); } });
+      top.forEach((id) => { pts[id] = (pts[id] || 0) + PW.chosen; addPts(id, PW.chosen); stat(id, 'pwTop'); });
+      r.res = { rows, top, pts, total: Object.keys(r.votes).length };
+      setPhase('pw_a', D('pw_a'));
+    },
+    need: (r, act) => ({ need: act, have: Object.keys(r.votes) }),
+    chair: (r, p, s) => s(r.votes[p.id] !== undefined),
+    host(r, p) { Object.assign(p, { q: r.items[r.ii], done: Object.keys(r.votes), idx: r.ii + 1, count: r.items.length, cands: seated() }); },
+    player(r, p, me) { Object.assign(p, { q: r.items[r.ii], mine: r.votes[me.id] || null, idx: r.ii + 1, count: r.items.length, cands: seated() }); },
+    act(r, me, t, b) {
+      if (t !== 'pwvote') return;
+      if (!me.kind) return { err: '', code: 409 };
+      if (r.votes[me.id] !== undefined) return { err: 'already', code: 409 };
+      if (!seated().includes(b.target)) return { err: 'Διάλεξε κάποιον από την παρέα.', code: 400 };
+      r.votes[me.id] = b.target; X.fx({ type: 'done', id: me.id }); return {};
+    }
+  };
+  MGP.pw_a = {
+    next(r) { r.ii++; if (r.ii < r.items.length) return pwStart(r); X.scoresPhase(); },
+    host(r, p) { Object.assign(p, { q: r.items[r.ii], res: r.res, idx: r.ii + 1, count: r.items.length, herd: PW.herd }); },
+    player(r, p, me) { Object.assign(p, { q: r.items[r.ii], res: r.res, mine: r.votes[me.id] || null, pts: r.res.pts[me.id] || 0, idx: r.ii + 1, count: r.items.length }); }
+  };
+
   const HOLD = ['pt_how', 'pt_table', 'ys_how', 'ko_how'];
-  const DUR = { pt_how: 120, pt_spin: 12, pt_claim: 18, pt_doubt: 8, pt_reveal: 9, pt_table: 60, ys_how: 120, ys_turn: 30, ys_doubt: 7, ys_reveal: 7, ko_how: 120, ko_cat: 5, ko_play: 40, ko_boom: 9 };
-  const TCAT = {};
+  const DUR = { pt_how: 120, pt_spin: 12, pt_claim: 18, pt_doubt: 8, pt_reveal: 9, pt_table: 60, ys_how: 120, ys_turn: 30, ys_doubt: 7, ys_reveal: 7, ko_how: 120, ko_cat: 5, ko_play: 40, ko_boom: 9, pw_q: 25, pw_a: 9 };
+  const TCAT = { pw_q: 'vote', pw_a: 'reveal', ys_reveal: 'reveal', pt_reveal: 'reveal', ko_boom: 'reveal' };
   return { MG, MGP, DUR, TCAT, INFO, HOLD, SKIPPABLE: [], PT, FACE_KEYS };
 };

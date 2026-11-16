@@ -80,7 +80,7 @@ const joinBase = () => PUBLIC_URL || ('http://' + lanIP() + ':' + PORT_NOW);
 
 const KINDS = ['briki', 'komboloi', 'ouzo', 'tavli', 'gata', 'giagia', 'psaras', 'koulouri', 'chtapodi', 'bouzouki', 'frappe', 'kaiki'];
 const COLORS = ['#2F6FD0', '#C93D7E', '#E8B02F', '#57C29A', '#E0603D', '#8C6FE0', '#93A63A', '#49B9E6', '#A0673F', '#F08AA8', '#D8353B', '#1E8E8C', '#B9D23A', '#C3A2F0', '#8C96A6', '#8E2C48'];
-const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw'];
+const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw', 'poios'];
 
 // Διάρκειες φάσεων (δευτερόλεπτα)
 const DUR = {
@@ -259,7 +259,7 @@ Object.assign(MG, TB2.MG); Object.assign(MGP, TB2.MGP); Object.assign(DUR, TB2.D
 Object.assign(TBX.INFO, TB2.INFO); TBX.HOLD.push(...TB2.HOLD);
 // Γιορτινά και νέα τραπέζια: Πάρ' τα Όλα …
 const TB3 = require('./tables3.js')({
-  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, SPEED, pick,
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, SPEED, pick, takeContent: (t, l) => takeContent(t, l), bank: (t) => bank(t), scoresPhase: () => scoresPhase(),
   finalPhase: () => finalPhase(), broadcast: () => broadcast()
 });
 Object.assign(MG, TB3.MG); Object.assign(MGP, TB3.MGP); Object.assign(DUR, TB3.DUR); Object.assign(TCAT, TB3.TCAT);
