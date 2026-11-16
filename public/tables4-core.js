@@ -11,7 +11,8 @@
   Object.assign(KF.ROUNDS, {
     fimi: { name: 'Η Φήμη', color: '#7A4FB8', on: W, icon: 'fimi' },
     dimo: { name: 'Η Δημοπρασία', color: '#9C7A1E', on: W, icon: 'dimo' },
-    mimos: { name: 'Παντομίμα', color: '#D2563A', on: W, icon: 'mimos' }
+    mimos: { name: 'Παντομίμα', color: '#D2563A', on: W, icon: 'mimos' },
+    metag: { name: 'Μεταγλώττιση', color: '#2C5E8C', on: W, icon: 'metag' }
   });
   Object.assign(KF.AW, {
     papagalos: { m: 'Ο Παπαγάλος', f: 'Η Παπαγάλα', i: 'fimi', why: () => 'Μετέφερε τις φήμες σχεδόν λέξη προς λέξη' },
@@ -22,6 +23,18 @@
     syllektis: { m: 'Ο Συλλέκτης', f: 'Η Συλλέκτρια', i: 'dimo', why: (a) => `Πήρε ${a.n} ${a.n === 1 ? 'κουτί' : 'κουτιά'}` },
     mimos: { m: 'Ο Μίμος', f: 'Η Μίμος', i: 'mimos', why: (a) => `Τον/την κατάλαβαν ${a.n} φορές` }
   });
+
+  // Μεταγλώττιση: τι γίνεται σε κάθε βουβό σκετσάκι (για το κινητό)
+  KF.MTS = {
+    kafes: 'Ο Παντελής σερβίρει καφέ. Ο πελάτης κοιτάει μέσα στο φλιτζάνι και τινάζεται.',
+    diskos: 'Ο Παντελής κουβαλάει τον δίσκο, σκοντάφτει και τα σπάει όλα.',
+    psithyros: 'Ο πελάτης ψιθυρίζει κάτι στον Παντελή. Εκείνος λιποθυμάει.',
+    tavli: 'Ο πελάτης χάνει στο τάβλι και πετάει τα ζάρια στον αέρα.',
+    tilefono: 'Ο Παντελής μιλάει στο τηλέφωνο, θυμώνει όλο και πιο πολύ και το πετάει.',
+    gata: 'Μια γάτα κλέβει το λουκούμι και ο Παντελής την κυνηγάει.',
+    logariasmos: 'Ο Παντελής φέρνει τον λογαριασμό. Ο πελάτης γυρίζει τις τσέπες του: άδειες.',
+    xoros: 'Ο πελάτης ανεβαίνει στο τραπέζι και χορεύει. Ο Παντελής κλείνει τα μάτια.'
+  };
 
   // Τα κουτιά της Δημοπρασίας: [τίτλος, εξήγηση, χρώμα, emoji]
   KF.DMB = {
@@ -51,6 +64,7 @@
     const ring = (bgc, inner) => `<div style="width: ${s}px; height: ${s}px; flex: none"><svg viewBox="0 0 120 120" width="100%" height="100%"><circle cx="60" cy="60" r="52" fill="${bgc}" stroke="${K}" stroke-width="5"/>${inner}</svg></div>`;
     if (p.kind === 'fimi') return ring('#E5D9F6', `<path d="M30 40 h50 a10 10 0 0 1 10 10 v16 a10 10 0 0 1 -10 10 h-26 l-14 12 v-12 h-10 a10 10 0 0 1 -10 -10 v-16 a10 10 0 0 1 10 -10z" fill="${W}" stroke="${K}" stroke-width="4"/><circle cx="44" cy="58" r="4" fill="${K}"/><circle cx="58" cy="58" r="4" fill="${K}"/><circle cx="72" cy="58" r="4" fill="${K}"/><path d="M84 30 q10 -6 16 4 M88 22 q14 -8 22 6" fill="none" stroke="#7A4FB8" stroke-width="4" stroke-linecap="round"/>`);
     if (p.kind === 'dimo') return ring('#F6E7BE', `<g transform="translate(60 64) rotate(-30)"><rect x="-8" y="-6" width="16" height="44" rx="4" fill="#8A5A2B" stroke="${K}" stroke-width="4"/><rect x="-26" y="-26" width="52" height="24" rx="6" fill="#B07A3C" stroke="${K}" stroke-width="4"/></g><rect x="22" y="86" width="44" height="10" rx="3" fill="#8A5A2B" stroke="${K}" stroke-width="4"/>`);
+    if (p.kind === 'metag') return ring('#D3E1F0', `<rect x="24" y="34" width="72" height="46" rx="6" fill="#1E130C"/><rect x="30" y="40" width="60" height="34" rx="3" fill="#2C5E8C"/><path d="M52 48 l14 9 l-14 9z" fill="${W}"/><rect x="30" y="86" width="60" height="8" rx="4" fill="#F5C04A" stroke="${K}" stroke-width="3"/>`);
     if (p.kind === 'mimos') return ring('#FAD6CB', `<path d="M36 34 h48 v26 a24 24 0 0 1 -48 0z" fill="${W}" stroke="${K}" stroke-width="4"/><path d="M46 50 q4 -4 8 0 M66 50 q4 -4 8 0" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round"/><path d="M50 66 q10 8 20 0" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round"/><path d="M60 84 v10 M52 90 h16" stroke="${K}" stroke-width="4" stroke-linecap="round"/><path d="M84 40 l10 -6 M86 52 l12 0" stroke="#D2563A" stroke-width="4" stroke-linecap="round"/>`);
     return base(props);
   };

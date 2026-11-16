@@ -75,6 +75,8 @@
     else if (ph === 'pt_doubt' || ph === 'ys_doubt') play('sting');
     else if (ph === 'mm_a') { play('drum'); setTimeout(() => play(S.p && (S.p.found || []).length ? 'applause' : 'wrong'), 900); }
     else if (ph === 'fm_peek') play('sting');
+    else if (ph === 'mt_show') play('chime');
+    else if (ph === 'mt_res') { play('drum'); setTimeout(() => play('applause'), 900); }
     else if (ph === 'fm_show') play('chime');
     else if (ph === 'dm_bid') play('rattle');
     else if (ph === 'dm_open') { play('drum'); setTimeout(() => play(S.p && S.p.res && ['bill', 'empty'].includes(S.p.res.k) ? 'wrong' : 'cheer'), 1100); }

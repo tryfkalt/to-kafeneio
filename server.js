@@ -80,7 +80,7 @@ const joinBase = () => PUBLIC_URL || ('http://' + lanIP() + ':' + PORT_NOW);
 
 const KINDS = ['briki', 'komboloi', 'ouzo', 'tavli', 'gata', 'giagia', 'psaras', 'koulouri', 'chtapodi', 'bouzouki', 'frappe', 'kaiki'];
 const COLORS = ['#2F6FD0', '#C93D7E', '#E8B02F', '#57C29A', '#E0603D', '#8C6FE0', '#93A63A', '#49B9E6', '#A0673F', '#F08AA8', '#D8353B', '#1E8E8C', '#B9D23A', '#C3A2F0', '#8C96A6', '#8E2C48'];
-const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw', 'poios', 'mimos'];
+const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw', 'poios', 'mimos', 'metag'];
 
 // Διάρκειες φάσεων (δευτερόλεπτα)
 const DUR = {

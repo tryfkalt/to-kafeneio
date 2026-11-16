@@ -95,10 +95,39 @@
     return null;
   }
 
+
+  // =====================================================================
+  // ΜΕΤΑΓΛΩΤΤΙΣΗ
+  // =====================================================================
+  function metag(S, ui) {
+    const d = S.p || {}; const pm = KF.byId(S); const ic = 'metag';
+    if (!S.me || !S.me.kind) return null;
+    const who = d.who === 'p' ? 'ο Παντελής' : (pm[d.star] ? (pm[d.star].id === S.me.id ? 'εσύ (είσαι στο σκετσάκι!)' : pm[d.star].name) : 'ο πελάτης');
+    switch (S.phase) {
+      case 'mt_write':
+        if (d.done) return idle(S, ui, ic, 'Η ατάκα σου μπήκε!', `«${d.mine}»`);
+        return shell(S, 'mtw' + d.idx, ic, `<div style="flex: none; border-radius: 20px; border: 4px solid ${INK}; background: #2C5E8C; color: ${CREAM}; padding: 12px 16px"><span style="display: block; font-weight: 800; font-size: 13px; letter-spacing: 2px">ΤΟ ΣΚΕΤΣΑΚΙ (ΔΕΣ ΤΗΝ ΟΘΟΝΗ)</span><span style="font-weight: 800; font-size: 18px; line-height: 1.3">${E(KF.MTS[d.scene] || '')}</span></div>
+          ${big(`Τι λέει ${E(who)};`, 24)}
+          <textarea id="mtw" data-static maxlength="${d.max || 70}" rows="2" placeholder="Η ατάκα…" style="flex: none; display: block; width: 100%; height: 100px; box-sizing: border-box; resize: none; padding: 12px 16px; border-radius: 18px; ${field} outline: none; font-family: inherit; font-weight: 800; font-size: 21px; line-height: 1.3"></textarea>
+          ${err(ui)}${bigBtn('mtgo', 'Στη μεταγλώττιση! 🎬')}`);
+      case 'mt_show': return idle(S, ui, ic, 'Κοίτα την οθόνη!', `${d.n || 0} εκδοχές, μία μία. Σε λίγο ψηφίζεις την καλύτερη.`);
+      case 'mt_vote': {
+        if (d.mine !== null && d.mine !== undefined) return idle(S, ui, ic, 'Ψήφισες!', 'Περιμένουμε τους υπόλοιπους…');
+        return shell(S, 'mtv' + d.idx, ic, `${big('Ποια ήταν η καλύτερη;', 24)}
+          <div style="display: flex; flex-direction: column; gap: 8px; flex: none">${(d.opts || []).map((o) => `<button data-act="mtvote" data-v="${o.i}" ${o.own ? 'disabled' : ''} style="text-align: left; padding: 12px 14px; border-radius: 16px; border: 3px solid ${INK}; background: ${o.own ? 'rgba(247,243,234,.2)' : CREAM}; color: ${INK}; font-family: inherit; font-weight: 800; font-size: 17px; line-height: 1.25; box-shadow: ${o.own ? 'none' : `0 4px 0 ${INK}`}; cursor: pointer; touch-action: manipulation; opacity: ${o.own ? 0.55 : 1}"><b>${o.i + 1}.</b> «${E(o.text)}»${o.own ? ' <b>(δική σου)</b>' : ''}</button>`).join('')}</div>${err(ui)}`);
+      }
+      case 'mt_res':
+        if (d.mine) return M.result(S, { good: d.n > 0, icon: ic, title: d.n ? `${d.n} ${d.n === 1 ? 'ψήφος' : 'ψήφοι'}!` : 'Καμία ψήφος…', sub: `«${d.mine}»`, delta: d.pts || 0 });
+        return idle(S, ui, ic, 'Η καλύτερη μεταγλώττιση', d.top ? `«${d.top.text}»` : '');
+    }
+    return null;
+  }
+
   M.tableView4 = (S, ui) => {
     if (/^mm_/.test(S.phase)) return mimos(S, ui);
     if (/^fm_/.test(S.phase)) return fimi(S, ui);
     if (/^dm_/.test(S.phase)) return dimo(S, ui);
+    if (/^mt_/.test(S.phase)) return metag(S, ui);
     return null;
   };
 })(window);

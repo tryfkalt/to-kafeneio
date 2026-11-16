@@ -75,6 +75,8 @@ async function bot(i) {
       else if (S.phase === 'mm_act' && !d.mine && !d.got) { const n = (d.tries || []).length; go({ type: 'mguess', text: n > 1 && Math.random() < 0.5 ? '__right__' : 'λάθος' + Math.floor(Math.random() * 1e4) }, 2000 + Math.random() * 4000); }
       else if (S.phase === 'fm_write' && !d.done && !d.spectator) go({ type: 'fwrite', text: 'Λένε ότι ο κυρ-Σταύρος πήρε κρυφά μηχανάκι ' + Math.floor(Math.random() * 100) });
       else if (S.phase === 'dm_bid' && d.bid === undefined && !d.spectator) go({ type: 'dbid', v: Math.random() < 0.25 ? 0 : Math.min(d.me || 0, Math.round(Math.random() * 400 / 10) * 10 + (d.inside && ['gold', 'big', 'double'].includes(d.inside) ? 300 : 0)) });
+      else if (S.phase === 'mt_write' && !d.done) go({ type: 'mtline', text: ['Πάλι εσύ ρε;', 'Αυτό δεν το παρήγγειλα!', 'Βάλ’ το στον λογαριασμό του Λάκη.', 'Μάνα μου, τι έπαθα!'][Math.floor(Math.random() * 4)] + ' ' + Math.floor(Math.random() * 99) });
+      else if (S.phase === 'mt_vote' && (d.mine === null || d.mine === undefined)) { const o = (d.opts || []).filter((x) => !x.own); if (o.length) go({ type: 'mtvote', i: o[Math.floor(Math.random() * o.length)].i }); }
       // --- Το Κομπολόι ---
       else if (S.phase === 'ko_play' && d.mine) { const to = (d.order || []).filter((id) => id !== S.me.id && id !== d.prev); const w = 'λέξη' + Math.floor(Math.random() * 1e6); if (to.length) go({ type: 'kthrow', text: w, to: to[Math.floor(Math.random() * to.length)] }, 1200 + Math.random() * 2500); }
       // --- Το Ψέμα ---

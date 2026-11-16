@@ -209,8 +209,75 @@ module.exports = function (X) {
     finish(r, [['megalemporos', 'dmRich'], ['korodo', 'dmLoss'], ['insider', 'dmInside'], ['syllektis', 'dmWon']]);
   }
 
+  // =====================================================================
+  // ΜΕΤΑΓΛΩΤΤΙΣΗ (Βραδιά)
+  // Στην TV παίζει ένα βουβό σκετσάκι με τον Παντελή κι έναν από την παρέα. Όλοι γράφουν την ατάκα που λείπει.
+  // Μετά το σκετσάκι ξαναπαίζει με κάθε ατάκα για υπότιτλο, και ψηφίζουμε την καλύτερη (+200 ανά ψήφο).
+  // =====================================================================
+  const MT = { vote: 200, max: 70 };
+  // σκηνή → ποιος μιλάει: 'p' ο Παντελής, 'c' ο πελάτης
+  const SCENES = { kafes: 'c', diskos: 'p', psithyros: 'p', tavli: 'c', tilefono: 'p', gata: 'p', logariasmos: 'c', xoros: 'c' };
+  MG.metag = {
+    start(r) {
+      const n = seated().length > 8 ? 1 : 2;
+      const keys = shuffle(Object.keys(SCENES)); const ids = shuffle(seated());
+      r.items = keys.slice(0, n).map((k, i) => ({ k, who: SCENES[k], star: ids[i % ids.length] }));
+      r.ii = 0; mtStart(r);
+    }
+  };
+  function mtStart(r) { r.lines = {}; r.votes = {}; r.order = []; r.res = null; setPhase('mt_write', D('mt_write')); }
+  const mtItem = (r) => r.items[r.ii];
+  MGP.mt_write = {
+    next(r) {
+      r.order = shuffle(Object.keys(r.lines));
+      if (r.order.length < 2) { r.res = { rows: r.order.map((id) => ({ id, text: r.lines[id], n: 0, by: [] })) }; return setPhase('mt_res', D('mt_res')); }
+      setPhase('mt_show', Math.max(8, r.order.length * 6), true);
+    },
+    need: (r, act) => ({ need: act, have: Object.keys(r.lines) }),
+    chair: (r, p, s) => s(r.lines[p.id] !== undefined),
+    host(r, p) { const it = mtItem(r); Object.assign(p, { scene: it.k, who: it.who, star: it.star, done: Object.keys(r.lines), idx: r.ii + 1, count: r.items.length }); },
+    player(r, p, me) { const it = mtItem(r); Object.assign(p, { scene: it.k, who: it.who, star: it.star, done: r.lines[me.id] !== undefined, mine: r.lines[me.id] || '', max: MT.max, idx: r.ii + 1, count: r.items.length }); },
+    act(r, me, t, b) {
+      if (t !== 'mtline') return;
+      if (!me.kind) return { err: '', code: 409 };
+      if (r.lines[me.id] !== undefined) return { err: 'already', code: 409 };
+      const text = cleanText(b.text, MT.max); if (!text || text.length < 2) return { err: 'Γράψε την ατάκα.', code: 400 };
+      r.lines[me.id] = text; X.fx({ type: 'done', id: me.id }); return {};
+    }
+  };
+  MGP.mt_show = {
+    next(r) { setPhase('mt_vote', D('mt_vote')); },
+    host(r, p) { const it = mtItem(r); Object.assign(p, { scene: it.k, who: it.who, star: it.star, lines: r.order.map((id) => r.lines[id]), step: 6, idx: r.ii + 1, count: r.items.length }); },
+    player(r, p, me) { Object.assign(p, { n: r.order.length, idx: r.ii + 1, count: r.items.length }); }
+  };
+  MGP.mt_vote = {
+    next(r) {
+      const rows = r.order.map((id) => ({ id, text: r.lines[id], by: Object.keys(r.votes).filter((v) => r.votes[v] === id) }));
+      rows.forEach((x) => { x.n = x.by.length; if (x.n) { addPts(x.id, x.n * MT.vote); stat(x.id, 'mtVotes', x.n); } });
+      rows.sort((a, b) => b.n - a.n); r.res = { rows };
+      setPhase('mt_res', D('mt_res'));
+    },
+    need: (r, act) => ({ need: act.filter((p) => r.order.length > 1 || !r.lines[p.id]), have: Object.keys(r.votes) }),
+    chair: (r, p, s) => s(r.votes[p.id] !== undefined),
+    host(r, p) { const it = mtItem(r); Object.assign(p, { scene: it.k, who: it.who, star: it.star, lines: r.order.map((id) => r.lines[id]), done: Object.keys(r.votes), idx: r.ii + 1, count: r.items.length }); },
+    player(r, p, me) { Object.assign(p, { opts: r.order.map((id, i) => ({ i, text: r.lines[id], own: id === me.id })), mine: r.votes[me.id] !== undefined ? r.order.indexOf(r.votes[me.id]) : null, idx: r.ii + 1, count: r.items.length }); },
+    act(r, me, t, b) {
+      if (t !== 'mtvote') return;
+      if (!me.kind) return { err: '', code: 409 };
+      if (r.votes[me.id] !== undefined) return { err: 'already', code: 409 };
+      const id = r.order[Number(b.i)]; if (!id) return { err: 'Διάλεξε μία ατάκα.', code: 400 };
+      if (id === me.id) return { err: 'Όχι τη δική σου!', code: 400 };
+      r.votes[me.id] = id; X.fx({ type: 'vote', id: me.id }); return {};
+    }
+  };
+  MGP.mt_res = {
+    next(r) { r.ii++; if (r.ii < r.items.length) return mtStart(r); X.scoresPhase(); },
+    host(r, p) { const it = mtItem(r); Object.assign(p, { scene: it.k, who: it.who, star: it.star, res: r.res, per: MT.vote, idx: r.ii + 1, count: r.items.length }); },
+    player(r, p, me) { const row = (r.res.rows || []).find((x) => x.id === me.id); Object.assign(p, { mine: row ? row.text : null, n: row ? row.n : 0, pts: row ? row.n * MT.vote : 0, top: (r.res.rows || [])[0] || null }); }
+  };
+
   const HOLD = ['fm_how', 'fm_show', 'dm_how'];
-  const DUR = { mm_act: 60, mm_a: 7, fm_how: 120, fm_peek: 7, fm_write: 40, fm_show: 90, dm_how: 120, dm_bid: 25, dm_open: 8 };
-  const TCAT = { mm_act: 'write', mm_a: 'reveal', fm_write: 'write', dm_bid: 'vote', dm_open: 'reveal' };
+  const DUR = { mm_act: 60, mm_a: 7, fm_how: 120, fm_peek: 7, fm_write: 40, fm_show: 90, dm_how: 120, dm_bid: 25, dm_open: 8, mt_write: 50, mt_vote: 25, mt_res: 10 };
+  const TCAT = { mm_act: 'write', mm_a: 'reveal', fm_write: 'write', dm_bid: 'vote', dm_open: 'reveal', mt_write: 'write', mt_vote: 'vote', mt_res: 'reveal' };
   return { MG, MGP, DUR, TCAT, INFO, HOLD, SKIPPABLE: [], BOXES, sim };
 };

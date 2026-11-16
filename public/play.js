@@ -365,6 +365,8 @@
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
     // ---- Πάρ' τα Όλα ----
+    if (a === 'mtgo') { const ta = document.getElementById('mtw'); const text = ta ? ta.value.trim() : ''; if (text.length < 2) { ui.error = 'Γράψε την ατάκα.'; return render(); } vib(20); beep('whoosh'); return send({ type: 'mtline', text }); }
+    if (a === 'mtvote') { vib(25); beep('pop'); return send({ type: 'mtvote', i: Number(v) }); }
     if (a === 'mgo') {
       const inp = document.getElementById('mmg'); const text = inp ? inp.value.trim() : ''; if (!text) { if (inp) inp.focus(); return; }
       vib(15); const r = await send({ type: 'mguess', text });

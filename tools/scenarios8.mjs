@@ -283,6 +283,30 @@ async function main() {
     ok(tv.S.phase === 'final', 'τέλος');
     R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
   }
+  {
+    console.log('\n— Μεταγλώττιση (Βραδιά) —');
+    const R = await room(3278, ['Άννα', 'Βασίλης', 'Γιώτα'], null, { KF_FIXED_PLAN: 'metag' });
+    const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300);
+    await A.post('/api/host', { action: 'table', table: 'vradia' }); await A.host('lobby'); await sleep(100); await A.host('start');
+    for (let i = 0; i < 10 && tv.S.phase !== 'mt_write'; i++) { await A.host('skip'); await sleep(150); }
+    ok(tv.S.phase === 'mt_write' && !!tv.S.p.scene && !!tv.S.p.star, 'σκετσάκι με πρωταγωνιστή από την παρέα');
+    ok((await P[0].act({ type: 'mtline', text: '' })).status === 400, 'χρειάζεται ατάκα');
+    const lines = ['Πάλι εσύ ρε;', 'Αυτό δεν το παρήγγειλα!', 'Βάλ’ το στον Λάκη.'];
+    for (let i = 0; i < 3; i++) await P[i].act({ type: 'mtline', text: lines[i] });
+    ok(await until(() => tv.S.phase === 'mt_show', 3000), 'μόλις γράψουν όλοι, ξαναπαίζει με υπότιτλους');
+    ok(tv.S.p.lines.length === 3 && lines.every((l) => tv.S.p.lines.includes(l)), 'όλες οι ατάκες για υπότιτλους');
+    await A.host('skip');
+    ok(await until(() => tv.S.phase === 'mt_vote', 3000), 'ψηφοφορία');
+    const own = P[0].S.p.opts.find((o) => o.own);
+    ok((await P[0].act({ type: 'mtvote', i: own.i })).status === 400, 'όχι τη δική σου');
+    const i1 = P[1].S.p.opts.find((o) => o.text === lines[0]).i;
+    await P[1].act({ type: 'mtvote', i: i1 }); await P[2].act({ type: 'mtvote', i: P[2].S.p.opts.find((o) => o.text === lines[0]).i });
+    await P[0].act({ type: 'mtvote', i: P[0].S.p.opts.find((o) => o.text === lines[1]).i });
+    ok(await until(() => tv.S.phase === 'mt_res', 3000), 'αποτελέσματα');
+    ok(tv.S.p.res.rows[0].text === lines[0] && tv.S.p.res.rows[0].n === 2, 'κερδίζει αυτή με τις περισσότερες ψήφους');
+    ok(await until(() => P[0].S.p.pts === 400, 2000), '+200 ανά ψήφο');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν`);
   process.exit(fails ? 1 : 0);
 }
