@@ -79,7 +79,9 @@
   const oldTitle = H.title;
   H.title = (S, ui) => {
     if (ui.titleStage === 'pick') return pickTitle(S, ui);
-    const h = oldTitle(S, ui);
+    let h = oldTitle(S, ui);
+    if (S.xmas) h = `<div style="position: relative; width: 1920px; height: 1080px; overflow: hidden">${h}<div style="position: absolute; inset: 0; pointer-events: none; z-index: 5"><div style="position: absolute; left: 0; top: 0">${KF.garland(1920, 30)}</div>${KF.snow()}<div class="kf-drop" style="position: absolute; left: 404px; top: 150px">${snowcap(1112)}</div><span style="position: absolute; left: 70px; bottom: 140px; font-size: 220px; line-height: 1">🎄</span></div>${xmasBtn(S)}</div>`;
+    else h = `<div style="position: relative; width: 1920px; height: 1080px; overflow: hidden">${h}${xmasBtn(S)}</div>`;
     return ui.leaving ? h.replace('<div class="h01"', '<div class="h01 th-leave"') : h;
   };
   // Η αρχική ταμπέλα «ΤΟ ΚΑΦΕΝΕΙΟ» της εισαγωγής, ακίνητη, για τη μισή της μέρας.
@@ -94,6 +96,14 @@
     SIGN = `<!--noskin--><div class="h01 th-still" style="position: absolute; inset: 0; width: auto; height: auto; background: none; overflow: visible">${svg}${sg}</div><!--/noskin-->`;
     return SIGN;
   }
+  // ο διακόπτης «🎄 Γιορτινό» της εισόδου (και πλήκτρο Χ): χιόνι, στολίδια και τα χριστουγεννιάτικα παιχνίδια
+  const xmasBtn = (S, pos) => `<button type="button" data-act="xmas" class="th-xbtn${S.xmas ? ' on' : ''}" style="position: absolute; ${pos || 'left: 40px; top: 130px'}; z-index: 20; display: flex; align-items: center; gap: 14px; height: 74px; padding: 0 30px; border-radius: 40px; font: inherit; font-family: 'Commissioner', sans-serif; font-weight: 900; font-size: 30px; cursor: pointer; ${S.xmas ? 'border: 5px solid #1E130C; background: linear-gradient(90deg, #C8302A, #2E7A5A); color: #FFFFFF; box-shadow: 0 7px 0 #1E130C, 0 0 40px rgba(255,220,120,.6)' : 'border: 4px solid rgba(255,255,255,.55); background: rgba(14,10,24,.72); color: #FFFFFF'}">
+    <span style="font-size: 40px">🎄</span><span>${S.xmas ? 'Γιορτινό: ΝΑΙ' : 'Γιορτινό: ΟΧΙ'}</span><kbd style="font-size: 20px">Χ</kbd></button>`;
+  // χιόνι πάνω στην ταμπέλα
+  const snowcap = (w) => { let d = `M0 30 Q0 0 30 4`; for (let x = 30; x < w - 30; x += 60) d += ` Q${x + 30} ${x % 120 ? 18 : -6} ${x + 60} 6`; d += ` Q${w} 0 ${w} 30 Q${w / 2} 20 0 30 Z`;
+    return `<svg viewBox="0 -10 ${w} 50" width="${w}" height="50" style="display: block; overflow: visible; filter: drop-shadow(0 4px 0 rgba(0,0,0,.18))"><path d="${d}" fill="#FFFFFF" stroke="#1E130C" stroke-width="4" stroke-linejoin="round"/></svg>`; };
+  KF.snowcap = snowcap;
+  const tree = (s) => `<span style="font-size: ${s}px; line-height: 1; filter: drop-shadow(0 8px 0 rgba(0,0,0,.25))">🎄</span>`;
   const pickTitle = (S, ui) => {
     if (!ui.side) ui.side = night(S) ? 'night' : 'day';
     const d = ui.side === 'day';
@@ -101,22 +111,22 @@
     return `<div data-key="title" class="th-intro${ui.fromIntro ? ' th-enter' : ui.pickSeen ? ' th-done' : ''}" style="position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; font-family: 'Commissioner', sans-serif; background: #0B0712">
   <button type="button" data-act="side" data-v="day" aria-pressed="${d}" class="th-half th-day ${d ? 'on' : 'off'}" style="color: ${T.navy}">
     <div style="position: absolute; left: 0; top: 0">${KF.awning(1920, 96, 110, 24)}</div>
-    ${S.xmas ? `<div style="position: absolute; left: 0; top: 0">${KF.garland(1920, 106)}</div>${KF.snow()}` : ''}
-    <div class="th-osign" style="position: absolute; left: 50%; top: 156px; width: 1100px; height: 450px; margin-left: -550px">${origSign()}</div>
-    <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); background: ${T.cream}; border-radius: 30px; padding: 10px 26px; font-weight: 800; font-size: 26px; letter-spacing: 3px; white-space: nowrap">ΜΕΡΑ · ΚΑΝΟΝΙΚΟ</span>
+    ${S.xmas ? `<div style="position: absolute; left: 0; top: 0">${KF.garland(1920, 106)}</div>${KF.snow()}<div class="th-late" style="position: absolute; left: 50%; top: 640px; margin-left: -700px">${tree(230)}</div>` : ''}
+    <div class="th-osign" style="position: absolute; left: 50%; top: 156px; width: 1100px; height: 450px; margin-left: -550px">${origSign()}${S.xmas ? `<div style="position: absolute; left: -6px; top: -6px; z-index: 3">${snowcap(1112)}</div>` : ''}</div>
+    <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); background: ${T.cream}; border-radius: 30px; padding: 10px 26px; font-weight: 800; font-size: 26px; letter-spacing: 3px; white-space: nowrap">${S.xmas ? '🎄 ΜΕΡΑ · ΓΙΟΡΤΙΝΟ' : 'ΜΕΡΑ · ΚΑΝΟΝΙΚΟ'}</span>
     <div class="th-late" style="position: absolute; left: 50%; top: 760px; margin-left: -470px">${tableScene()}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 610px; margin-left: 290px">${pkD}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 650px; margin-left: -70px">${bubble({ mode: 'normal' }, KF.PK.day.intro[0], 300, 27)}</div>
   </button>
   <button type="button" data-act="side" data-v="night" aria-pressed="${!d}" class="th-half th-night ${d ? 'off' : 'on'}" style="color: ${T.ntxt}; border-left: 8px solid #0B0712">
     <div style="position: absolute; left: 0; top: 0">${KF.lights(1920, 26, 18, 40)}</div>
-    ${S.xmas ? `<div style="position: absolute; left: 0; top: 0">${KF.garland(1920, 44, true)}</div>${KF.snow(true)}` : ''}
+    ${S.xmas ? `<div style="position: absolute; left: 0; top: 0">${KF.garland(1920, 44, true)}</div>${KF.snow(true)}<div style="position: absolute; left: 50%; top: 640px; margin-left: 560px; filter: drop-shadow(0 0 18px #3FD8F0)">${tree(200)}</div>` : ''}
     <div class="th-sign" style="position: absolute; left: 50%; top: 200px; width: 740px; height: 300px">
       <div style="position: absolute; inset: 0; border-radius: 40px; border: 5px solid ${T.ncyan}; box-shadow: ${glow(T.ncyan, 0.8)}, inset 0 0 26px rgba(63,216,240,.35); background: rgba(21,13,32,.6)"></div>
       <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
         <div style="display: flex; align-items: center; gap: 10px">${bouzouki(T.namb).replace('width="150" height="150"', 'width="120" height="120"')}<span class="th-flick" style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: 84px; line-height: 1.1; white-space: nowrap; color: #FFE3F1; text-shadow: ${glow(T.npink)}">${KF.CLUB}</span></div>
         <span style="font-weight: 800; font-size: 24px; letter-spacing: 8px; color: #DFFBFF; text-shadow: ${glow(T.ncyan, 0.5)}">ΑΝΟΙΧΤΑ ΩΣ ΤΟ ΠΡΩΙ</span></div></div>
-    <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); border: 3px solid ${T.npink}; border-radius: 30px; padding: 8px 24px; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FFD3EA; box-shadow: ${glow(T.npink, 0.45)}; white-space: nowrap">ΝΥΧΤΑ · ΚΑΥΤΟ 18+</span>
+    <span class="th-tag" style="position: absolute; left: 50%; top: 560px; transform: translateX(-50%); border: 3px solid ${T.npink}; border-radius: 30px; padding: 8px 24px; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FFD3EA; box-shadow: ${glow(T.npink, 0.45)}; white-space: nowrap">${S.xmas ? '🎄 ΝΥΧΤΑ · ΡΕΒΕΓΙΟΝ 18+' : 'ΝΥΧΤΑ · ΚΑΥΤΟ 18+'}</span>
     <div style="position: absolute; left: 50%; top: 750px; margin-left: -520px">${barScene()}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 600px; margin-left: 280px">${pkN}</div>
     <div class="th-who" style="position: absolute; left: 50%; top: 640px; margin-left: -90px">${bubble({ mode: 'hot' }, KF.PK.night.intro[0], 300, 26)}</div>
@@ -124,6 +134,7 @@
   <div class="th-keys th-autohide" style="position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 96px; display: flex; align-items: center; gap: 22px; padding: 16px 30px; border-radius: 26px; background: rgba(14,10,24,.86); color: #FFF3DC; font-weight: 800; font-size: 28px; white-space: nowrap; box-shadow: 0 14px 30px rgba(0,0,0,.4)">
     <span>Πού πάμε απόψε;</span><kbd>←</kbd><span>Καφενείο</span><span style="color: #8A7FA0">·</span><span>${KF.CLUB}</span><kbd>→</kbd><span style="color: #8A7FA0">·</span><kbd>Enter</kbd><span>μπαίνουμε</span><span style="color: #8A7FA0">·</span><kbd>Esc</kbd><span>μενού</span>
     <button type="button" data-act="enter" class="th-go" style="margin-left: 8px">Μπαίνουμε</button></div>
+  ${xmasBtn(S, 'left: 40px; bottom: 36px')}
 </div>`;
   };
 
@@ -133,6 +144,7 @@
   KF.PACKS = [{ k: 'main', name: 'Το Καφενείο' }, { k: 'xmas', name: '🎄 Το Χριστουγεννιάτικο Τραπέζι' }];
   KF.tablesIn = (ui) => KF.TABLES.filter((t) => (t.pack || 'main') === (ui.pack || 'main'));
   H.tables = (S, ui) => {
+    if (ui.xmasSeen !== !!S.xmas) { ui.xmasSeen = !!S.xmas; ui.pack = S.xmas ? 'xmas' : 'main'; ui.tsel = 0; }
     const nt = night(S); const n = S.players.length; const TL = KF.tablesIn(ui); const sel = Math.max(0, Math.min(TL.length - 1, ui.tsel || 0));
     { const t = TL[sel]; const P = KF.PK[nt ? 'night' : 'day']; const lk = S.mode + ':' + t.k + ':' + (n && n < t.min ? 'few' : '');
       if (ui.menuLineFor !== lk) { ui.menuLineFor = lk; ui.menuLine = n && n < t.min ? P.few : pick((P.tables && P.tables[t.k]) || P.menu); } }
@@ -170,7 +182,7 @@
   ${title}
   <div style="position: absolute; left: 80px; top: 222px; display: flex; gap: 12px; align-items: center">${KF.PACKS.map((pk) => { const on = (ui.pack || 'main') === pk.k;
       return `<button type="button" data-act="pack" data-v="${pk.k}" class="th-mb" style="height: 52px; padding: 0 22px; border-radius: 26px; font: inherit; font-weight: 900; font-size: 22px; cursor: pointer; ${nt ? `border: 3px solid ${on ? T.npink : 'rgba(255,255,255,.25)'}; background: ${on ? 'rgba(255,79,176,.2)' : 'transparent'}; color: ${on ? '#FFE3F1' : T.nmute}; ${on ? `box-shadow: ${glow(T.npink, 0.5)}` : ''}` : `border: none; background: ${on ? T.cream : 'rgba(255,255,255,.18)'}; color: ${on ? T.navy : T.cream}; ${on ? 'box-shadow: 0 5px 0 rgba(10,50,48,.35)' : ''}`}">${E(pk.name)}</button>`; }).join('')}
-    <span class="th-autohide" style="font-weight: 700; font-size: 20px; color: ${nt ? T.nmute : T.cream}; margin-left: 6px"><kbd>Tab</kbd> αλλάζεις</span>
+    <span class="th-autohide" style="font-weight: 700; font-size: 20px; color: ${nt ? T.nmute : T.cream}; margin-left: 6px"><kbd>Tab</kbd> αλλάζεις · <kbd>Χ</kbd> ${S.xmas ? 'σβήνεις το γιορτινό' : 'γιορτινό'}</span>
     <span style="font-weight: 700; font-size: 22px; color: ${nt ? T.nmute : T.cream}; margin-left: 18px">${n ? `Στο τραπέζι κάθονται ${n}.` : ''}</span></div>
   <div class="${nt ? 'th-grid-n' : 'th-grid-d'}" style="position: absolute; left: 80px; top: 300px; width: 1500px; display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: ${gap}px">${cards}</div>
   <div style="position: absolute; left: 1630px; top: 560px">${C.Panteli({ mode: S.mode, size: 230 })}</div>

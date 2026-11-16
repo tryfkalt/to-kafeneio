@@ -338,6 +338,7 @@
       if (ev.key === 'Escape' || (ev.key === ' ' && S.paused)) { ev.preventDefault(); closeMenu(); }
       return;
     }
+    if (['x', 'X', 'χ', 'Χ'].includes(ev.key) && ['title', 'tables', 'lobby', 'setup'].includes(S.phase)) { ev.preventDefault(); return act('xmas'); }
     if (S.phase === 'title' && ui.titleStage !== 'pick') {
       if (['Enter', ' ', 'Escape', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) { ev.preventDefault(); play('boing'); goPick(); }
       return;
