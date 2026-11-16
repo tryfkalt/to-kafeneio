@@ -224,7 +224,9 @@ function takeCustom(type) {
   const q = pick(fresh); G.customUsed[q.id] = 1;
   return q.text;
 }
-const bank = (t) => CONTENT[t][G.mode] && CONTENT[t][G.mode].length ? CONTENT[t][G.mode] : CONTENT[t].normal;
+const bank0 = (t) => CONTENT[t][G.mode] && CONTENT[t][G.mode].length ? CONTENT[t][G.mode] : CONTENT[t].normal;
+// στις γιορτές, το Κουτσομπολιό παίρνει και ερωτήσεις «οικογενειακού group»
+const bank = (t) => (t === 'koutso' && xmasNow() ? bank0(t).concat(bank0('xmasKoutso')) : bank0(t));
 
 // Φωτογραφίες της παρέας για τη «Θολή Εικόνα»: φάκελος photos/ δίπλα στο server.js, το όνομα του αρχείου είναι η απάντηση.
 const PHOTOS = process.env.KF_PHOTOS || path.join(__dirname, 'photos');
@@ -271,6 +273,12 @@ const TB4 = require('./tables4.js')({
 });
 Object.assign(MG, TB4.MG); Object.assign(MGP, TB4.MGP); Object.assign(DUR, TB4.DUR); Object.assign(TCAT, TB4.TCAT);
 Object.assign(TBX.INFO, TB4.INFO); TBX.HOLD.push(...TB4.HOLD);
+const TB5 = require('./tables5.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, takeContent: (t, l) => takeContent(t, l), bank: (t) => bank(t),
+  gx, content: CONTENT, finalPhase: () => finalPhase(), xmasNow: () => xmasNow()
+});
+Object.assign(MG, TB5.MG); Object.assign(MGP, TB5.MGP); Object.assign(DUR, TB5.DUR); Object.assign(TCAT, TB5.TCAT);
+Object.assign(TBX.INFO, TB5.INFO); TBX.HOLD.push(...TB5.HOLD);
 const TABLES = Object.keys(TBX.INFO);
 const tableNow = () => (TABLES.includes(G.settings.table) ? G.settings.table : 'vradia');
 const minNow = () => TBX.INFO[tableNow()].min;
@@ -404,7 +412,7 @@ function advance() {
       return scoresPhase();
     case 'fn_throw': return feastReveal();
     case 'fn_reveal': return scoresPhase();
-    case 'scores': return nextRound();
+    case 'scores': return TB5.giftTime() ? TB5.startGifts(nextRound) : nextRound();
     default: return;
   }
 }
@@ -773,7 +781,7 @@ function ordFor(me) {
   if (!ordersOn() || !me.kind || NOT_GAME.includes(G.phase)) return null;
   G.orders = G.orders || {}; let o = G.orders[me.id];
   if (!o || (!o.text && o.until <= now())) {
-    const bank = CONTENT.orders[G.mode === 'hot' ? 'hot' : 'normal'];
+    const bank = CONTENT.orders[G.mode === 'hot' ? 'hot' : 'normal'].concat(xmasNow() ? CONTENT.xmasOrders[G.mode === 'hot' ? 'hot' : 'normal'] : []);
     const seen = (G.ordSeen = G.ordSeen || {}); const used = new Set(Object.values(G.orders).map((x) => x.text).filter(Boolean));
     let opts = bank.filter((t) => !used.has(t) && !(seen[me.id] || []).includes(t)); if (!opts.length) opts = bank.filter((t) => !used.has(t)); if (!opts.length) opts = bank;
     o = G.orders[me.id] = { text: pick(opts), at: now() }; (seen[me.id] = seen[me.id] || []).push(o.text);

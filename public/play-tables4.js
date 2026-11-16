@@ -128,6 +128,6 @@
     if (/^fm_/.test(S.phase)) return fimi(S, ui);
     if (/^dm_/.test(S.phase)) return dimo(S, ui);
     if (/^mt_/.test(S.phase)) return metag(S, ui);
-    return null;
+    return M.tableView5 ? M.tableView5(S, ui) : null;
   };
 })(window);

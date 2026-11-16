@@ -116,6 +116,7 @@
     const ta = document.getElementById('answer');
     if (ta && !ta.value && ui.draft) ta.value = ui.draft;
     drawHook();
+    if (KF.afterRender) KF.afterRender(S, ui);
     // «Πάμε παρακάτω»: σε συζητήσεις/ψηφοφορίες, μόλις συμφωνήσουν τα 2/3, ο χρόνος κόβεται
     const sk = document.getElementById('skip');
     if (sk) {
@@ -229,7 +230,7 @@
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('lostpointercapture', end);
   }
   function drawHook() {
-    if (!S || S.phase !== 'dr_draw' || !S.p || !S.p.isArtist) return;
+    if (!S || !S.p || !((S.phase === 'dr_draw' && S.p.isArtist) || (S.phase === 'gf_draw' && !S.p.done && !S.p.spectator))) return;
     if (DRW.seq !== S.seq) { DRW.seq = S.seq; DRW.strokes = (S.p.strokes || []).map((s) => ({ id: s.id, c: s.c, w: s.w, p: s.p.slice() })); DRW.cur = null; DRW.pend = null; }
     const c = canvasEl(); if (!c) return;
     if (!c._bound) { bindCanvas(c); redraw(); }
@@ -365,6 +366,29 @@
     if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
     // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
     // ---- Πάρ' τα Όλα ----
+    // ---- Το Χριστουγεννιάτικο Τραπέζι ----
+    if (a === 'gppick') { vib([20, 30, 20]); beep('pop'); return send({ type: 'gppick', i: Number(v) }); }
+    if (a === 'kxpick') { vib(20); beep('pop'); return send({ type: 'kxpick', i: Number(v) }); }
+    if (a === 'mobet') { vib(20); beep('chime'); return send({ type: 'mobet', v }); }
+    if (a === 'moready') { vib(15); return send({ type: 'moready' }); }
+    if (a === 'mopick') { vib([40, 30, 40]); beep(v === 'take' ? 'thud' : 'chime'); return send({ type: 'mopick', v }); }
+    if (a === 'tbok') { vib(30); beep('right'); return send({ type: 'tbok', cid: Number(v) }); }
+    if (a === 'tbskip') { vib(10); beep('whoosh'); return send({ type: 'tbskip', cid: Number(v) }); }
+    if (a === 'tbwho') { vib(10); return send({ type: 'tbwho', id: v }); }
+    if (a === 'tbbuzz') { vib([80, 40, 80]); beep('buzzer'); return send({ type: 'tbbuzz', cid: Number(v) }); }
+    if (a === 'gfdone') { vib(20); beep('chime'); return send({ type: 'gfdone' }); }
+    if (a === 'gfcards') { const x = document.getElementById('gfa'), y = document.getElementById('gfb'); const A1 = x ? x.value.trim() : '', B1 = y ? y.value.trim() : ''; if (A1.length < 3 || B1.length < 3) { ui.error = 'Γράψε και τις δύο κάρτες.'; return render(); } vib(20); beep('whoosh'); return send({ type: 'gfcard', a: A1, b: B1 }); }
+    if (a === 'gfsel') { const [k, id] = [v.slice(0, 1), v.slice(2)]; ui.gf = ui.gf && ui.gf.seq === S.seq ? ui.gf : { seq: S.seq }; ui.gf[k === 't' ? 'to' : k] = id; ui.error = ''; vib(8); beep('tink'); return render(); }
+    if (a === 'gfbuild') { const s = ui.gf && ui.gf.seq === S.seq ? ui.gf : {}; if (!s.d || !s.c || !s.to) return; vib([20, 30, 40]); beep('whoosh'); const r = await send({ type: 'gfbuild', d: s.d, c: s.c, to: s.to }); if (!r.ok) { if (/ζωγραφιά/.test(r.error || '')) s.d = null; if (/κάρτα/.test(r.error || '')) s.c = null; render(); } return; }
+    if (a === 'gfvote') { vib(25); beep('pop'); return send({ type: 'gfvote', v: Number(v) }); }
+    if (a === 'gfwant') { vib([40, 30, 80]); beep(v === '1' ? 'right' : 'wrong'); return send({ type: 'gfwant', v: v === '1' }); }
+    if (a === 'xpcell') {
+      if (ui.xplock && ui.xplock > Date.now()) return;
+      const z = ui.xpz; if (!z) return;
+      if (Number(v) === z.odd) { vib(15); beep('tink'); KF.xpNew(ui, S); render(); KF.post('/api/act', { token, type: 'xpok' }).catch(() => {}); return; }
+      vib(120); beep('wrong'); ui.xplock = Date.now() + 900; render(); setTimeout(render, 950); return;
+    }
+    if (a === 'xpthrow') { vib([20, 20, 60]); beep('whoosh'); KF.post('/api/act', { token, type: 'xpthrow', to: v }).catch(() => {}); return; }
     if (a === 'mtgo') { const ta = document.getElementById('mtw'); const text = ta ? ta.value.trim() : ''; if (text.length < 2) { ui.error = 'Γράψε την ατάκα.'; return render(); } vib(20); beep('whoosh'); return send({ type: 'mtline', text }); }
     if (a === 'mtvote') { vib(25); beep('pop'); return send({ type: 'mtvote', i: Number(v) }); }
     if (a === 'mgo') {

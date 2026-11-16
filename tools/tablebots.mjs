@@ -45,7 +45,7 @@ async function bot(i) {
     while ((k = buf.indexOf('\n\n')) >= 0) {
       const ch = buf.slice(0, k); buf = buf.slice(k + 2); const ev = (ch.match(/^event: (.*)$/m) || [])[1]; const data = (ch.match(/^data: (.*)$/m) || [])[1];
       if (ev !== 'state' || !data) continue;
-      const S = JSON.parse(data); const d = S.p || {}; const key = S.phase + S.seq + (S.phase === 'ko_play' ? ':' + d.n + ':' + d.holder : S.phase === 'mm_act' ? ':' + (d.tries || []).length : ''); if (done.has(key)) continue;
+      const S = JSON.parse(data); const d = S.p || {}; const key = S.phase + S.seq + (S.phase === 'ko_play' ? ':' + d.n + ':' + d.holder : S.phase === 'mm_act' ? ':' + (d.tries || []).length : S.phase === 'xp_play' ? ':' + (d.myProg || 0) + ':' + (d.myBalls || 0) : S.phase === 'tb_turn' ? ':' + d.cid + ':' + (d.pend ? 1 : 0) : S.phase === 'mo_talk' ? ':' + (d.bet || '') + (d.ready ? 1 : 0) : ''); if (done.has(key)) continue;
       const go = (b, ms) => { done.add(key); setTimeout(() => act(b), ms || 1200 + Math.random() * 5000); };
       if (S.phase === 'zv_roles' && d.role && !d.seen) go({ type: 'zseen' }, 1500 + Math.random() * 3000);
       else if (S.phase === 'zv_night' && d.alive && !d.mine && (d.targets || []).length) go({ type: 'zpick', target: (d.matePicks || [])[0] ? d.matePicks[0].target : pick(d.targets) });
@@ -77,6 +77,21 @@ async function bot(i) {
       else if (S.phase === 'dm_bid' && d.bid === undefined && !d.spectator) go({ type: 'dbid', v: Math.random() < 0.25 ? 0 : Math.min(d.me || 0, Math.round(Math.random() * 400 / 10) * 10 + (d.inside && ['gold', 'big', 'double'].includes(d.inside) ? 300 : 0)) });
       else if (S.phase === 'mt_write' && !d.done) go({ type: 'mtline', text: ['Πάλι εσύ ρε;', 'Αυτό δεν το παρήγγειλα!', 'Βάλ’ το στον λογαριασμό του Λάκη.', 'Μάνα μου, τι έπαθα!'][Math.floor(Math.random() * 4)] + ' ' + Math.floor(Math.random() * 99) });
       else if (S.phase === 'mt_vote' && (d.mine === null || d.mine === undefined)) { const o = (d.opts || []).filter((x) => !x.own); if (o.length) go({ type: 'mtvote', i: o[Math.floor(Math.random() * o.length)].i }); }
+      // --- Το Χριστουγεννιάτικο Τραπέζι ---
+      else if (S.phase === 'gp_pick' && (d.mine === null || d.mine === undefined)) go({ type: 'gppick', i: Math.floor(Math.random() * 3) });
+      else if (S.phase === 'kx_q' && (d.my === null || d.my === undefined) && d.opts) go({ type: 'kxpick', i: Math.floor(Math.random() * d.opts.length) });
+      else if (S.phase === 'mo_talk' && !d.mine && !d.bet) go({ type: 'mobet', v: ['deal', 'one', 'war'][Math.floor(Math.random() * 3)] });
+      else if (S.phase === 'mo_talk' && d.mine && !d.ready) go({ type: 'moready' }, 3000 + Math.random() * 4000);
+      else if (S.phase === 'mo_pick' && d.mine && !d.choice) go({ type: 'mopick', v: Math.random() < 0.5 ? 'share' : 'take' });
+      else if (S.phase === 'tb_turn' && d.mine && d.card) { if (d.pend && d.cands && d.cands.length && Math.random() < 0.7) go({ type: 'tbwho', id: d.cands[Math.floor(Math.random() * d.cands.length)] }, 600); else go({ type: Math.random() < 0.75 ? 'tbok' : 'tbskip', cid: d.cid }, 2500 + Math.random() * 4000); }
+      else if (S.phase === 'tb_turn' && d.cop && d.card && Math.random() < 0.15) go({ type: 'tbbuzz', cid: d.cid }, 1500 + Math.random() * 3000);
+      else if (S.phase === 'gf_draw' && !d.done && !d.spectator) { const pts = []; let x = 200 + Math.random() * 600, y = 200 + Math.random() * 350; for (let i = 0; i < 30; i++) { x += (Math.random() - 0.5) * 80; y += (Math.random() - 0.5) * 80; pts.push(Math.round(Math.max(0, Math.min(1000, x))), Math.round(Math.max(0, Math.min(750, y)))); }
+        act({ type: 'stroke', op: 'add', id: 's' + Math.floor(Math.random() * 1e6), c: ['#D8353B', '#2F6FD0', '#1E130C', '#2E9C78'][Math.floor(Math.random() * 4)], w: 14, p: pts }); go({ type: 'gfdone' }, 2500 + Math.random() * 3000); }
+      else if (S.phase === 'gf_card' && !d.done && !d.spectator) go({ type: 'gfcard', a: 'Χρόνια πολλά, ελπίζω να το μισήσεις ' + Math.floor(Math.random() * 99), b: 'Για κάποιον όχι και τόσο ξεχωριστό ' + Math.floor(Math.random() * 99) });
+      else if (S.phase === 'gf_build' && !d.done && !d.spectator && d.dr) { const dd = d.dr.filter((x) => !x.taken); const cc = d.cards.filter((x) => !x.taken); if (dd.length && cc.length && d.cands.length) go({ type: 'gfbuild', d: dd[Math.floor(Math.random() * dd.length)].id, c: cc[Math.floor(Math.random() * cc.length)].id, to: d.cands[Math.floor(Math.random() * d.cands.length)] }); }
+      else if (S.phase === 'gf_battle' && d.can && (d.vote === null || d.vote === undefined)) go({ type: 'gfvote', v: Math.random() < 0.5 ? 0 : 1 });
+      else if (S.phase === 'gf_win' && d.rec && (d.want === null || d.want === undefined)) go({ type: 'gfwant', v: Math.random() < 0.6 });
+      else if (S.phase === 'xp_play' && !d.spectator) { if ((d.myBalls || 0) > 0 && Math.random() < 0.5) { const o = (d.order || []).filter((id) => id !== S.me.id); go({ type: 'xpthrow', to: o[Math.floor(Math.random() * o.length)] }, 700 + Math.random() * 1500); } else go({ type: 'xpok' }, 900 + Math.random() * 1800); }
       // --- Το Κομπολόι ---
       else if (S.phase === 'ko_play' && d.mine) { const to = (d.order || []).filter((id) => id !== S.me.id && id !== d.prev); const w = 'λέξη' + Math.floor(Math.random() * 1e6); if (to.length) go({ type: 'kthrow', text: w, to: to[Math.floor(Math.random() * to.length)] }, 1200 + Math.random() * 2500); }
       // --- Το Ψέμα ---

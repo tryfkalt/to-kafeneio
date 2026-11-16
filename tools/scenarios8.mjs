@@ -307,6 +307,124 @@ async function main() {
     ok(await until(() => P[0].S.p.pts === 400, 2000), '+200 ανά ψήφο');
     R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
   }
+  const startT = async (R, k, how) => { const { A, tv, P } = R; P.forEach((p) => p.connect()); await sleep(300); await A.post('/api/host', { action: 'table', table: k }); await A.host('lobby'); await sleep(100); await A.host('start'); ok(await until(() => tv.S && tv.S.phase === how, 4000), k + ': οδηγίες'); await A.host('skip'); };
+  const byMe = (P, id) => P.find((p) => p.S.me.id === id);
+  {
+    console.log('\n— Τον ξέρεις; —');
+    const R = await room(3281, ['Άννα', 'Βασίλης', 'Γιώτα', 'Δημήτρης']); const { A, tv, P } = R;
+    await startT(R, 'kseris', 'kx_how');
+    ok(await until(() => tv.S.phase === 'kx_q', 3000), 'πρώτη ερώτηση');
+    const sub = byMe(P, tv.S.p.sub); const gs = P.filter((p) => p !== sub);
+    ok(!/\{X\}|\{|\}/.test(tv.S.p.text) && tv.S.p.text.includes(sub.S.me.name), 'η ερώτηση έχει το όνομα του πρωταγωνιστή');
+    ok(sub.S.p.mine && !gs[0].S.p.mine, 'ο πρωταγωνιστής το ξέρει');
+    ok((await gs[0].act({ type: 'kxpick', i: 9 })).status === 400, 'μόνο υπαρκτή απάντηση');
+    await sub.act({ type: 'kxpick', i: 1 }); await gs[0].act({ type: 'kxpick', i: 1 }); await gs[1].act({ type: 'kxpick', i: 1 });
+    const s0 = sub.S.me.score; await gs[2].act({ type: 'kxpick', i: 0 });
+    ok(await until(() => tv.S.phase === 'kx_a', 3000), 'μόλις απαντήσουν όλοι, αποκάλυψη');
+    ok(tv.S.p.res.right.length === 2 && tv.S.p.res.lone === gs[2].S.me.id, 'δύο σωστοί, ένας «μόνος έξω»');
+    ok(await until(() => sub.S.me.score === s0 + 300 && gs[0].S.p.pts === 200, 2000), 'πρωταγωνιστής +300 (τον βρήκαν οι μισοί), σωστός +200');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Η Μοιρασιά —');
+    const R = await room(3282, ['Άννα', 'Βασίλης', 'Γιώτα']); const { A, tv, P } = R;
+    await startT(R, 'moirasia', 'mo_how');
+    ok(await until(() => tv.S.phase === 'mo_talk', 3000), 'πρώτο ταψί');
+    const pair = tv.S.p.pair; const [x, y] = pair.map((id) => byMe(P, id)); const bettor = P.find((p) => !pair.includes(p.S.me.id));
+    ok(pair.length === 2 && x && y && bettor, 'δύο παίζουν, ένας ποντάρει');
+    ok((await x.act({ type: 'mobet', v: 'deal' })).status === 409, 'όποιος παίζει δεν ποντάρει');
+    await bettor.act({ type: 'mobet', v: 'one' }); await x.act({ type: 'moready' }); await y.act({ type: 'moready' });
+    ok(await until(() => tv.S.phase === 'mo_pick', 3000), '«Τα είπαμε» και οι δύο: πάμε στην απόφαση');
+    const pot = tv.S.p.pot; const sx = x.S.me.score, sb = bettor.S.me.score;
+    await x.act({ type: 'mopick', v: 'take' }); await y.act({ type: 'mopick', v: 'share' });
+    ok(await until(() => tv.S.phase === 'mo_reveal', 3000), 'αποκάλυψη');
+    ok(tv.S.p.res.out === 'one' && tv.S.p.res.gain[x.S.me.id] === pot, 'προδοσία: ο ένας τα παίρνει όλα');
+    ok(await until(() => x.S.me.score === sx + pot && bettor.S.me.score === sb + 200, 2000), 'πόντοι σε προδότη και σε όποιον το μάντεψε');
+    await A.host('skip');
+    ok(await until(() => tv.S.phase === 'mo_talk' && tv.S.p.pair.includes('__p'), 3000), 'με μονό αριθμό, ο τελευταίος παίζει με τον Παντελή');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Ταμπού —');
+    const R = await room(3283, ['Άννα', 'Βασίλης', 'Γιώτα', 'Δημήτρης']); const { A, tv, P } = R;
+    await startT(R, 'tampou', 'tb_how');
+    ok(await until(() => tv.S.phase === 'tb_ready', 3000), 'ετοιμάσου');
+    await A.host('skip'); ok(await until(() => tv.S.phase === 'tb_turn', 3000), 'σειρά');
+    const desc = byMe(P, tv.S.p.desc); const cop = byMe(P, tv.S.p.police[0]); const g = P.find((p) => p !== desc && p !== cop);
+    ok(!!desc.S.p.card && !!cop.S.p.card && !g.S.p.card && !JSON.stringify(tv.S.p).includes(desc.S.p.card.w), 'την κάρτα τη βλέπουν μόνο ο περιγραφέας και ο χωροφύλακας');
+    const w1 = desc.S.p.card.w; const s0 = desc.S.me.score;
+    await desc.act({ type: 'tbok', cid: desc.S.p.cid });
+    ok(await until(() => tv.S.p.found.length === 1 && desc.S.p.card.w !== w1 && desc.S.p.pend, 2000), 'σωστό: νέα κάρτα, ρωτάει ποιος το βρήκε');
+    const sg = g.S.me.score; await desc.act({ type: 'tbwho', id: g.S.me.id });
+    ok(await until(() => g.S.me.score === sg + 100 && desc.S.me.score === s0 + 150, 2000), '+150 περιγραφέας, +100 όποιος το βρήκε');
+    const cid = cop.S.p.cid; const sc = cop.S.me.score;
+    await cop.act({ type: 'tbbuzz', cid });
+    ok((await cop.act({ type: 'tbbuzz', cid })).status === 409, 'δεύτερη σειρήνα για την ίδια κάρτα δεν μετράει');
+    ok(await until(() => tv.S.p.buzzed.length === 1 && cop.S.me.score === sc + 50, 2000), 'ταμπού: +50 ο χωροφύλακας');
+    ok((await g.act({ type: 'tbbuzz', cid: cop.S.p.cid })).status === 409, 'σειρήνα μόνο ο χωροφύλακας');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Το Δώρο του Αιώνα —');
+    const R = await room(3284, ['Άννα', 'Βασίλης', 'Γιώτα']); const { A, tv, P } = R;
+    await startT(R, 'doro', 'gf_how');
+    ok(await until(() => tv.S.phase === 'gf_draw', 3000), 'ζωγραφική');
+    ok((await P[0].act({ type: 'gfdone' })).status === 400, 'χρειάζεται ζωγραφιά');
+    for (const p of P.slice(0, 2)) { await p.act({ type: 'stroke', op: 'add', id: 's1', c: '#D8353B', w: 14, p: [100, 100, 300, 300, 500, 200] }); await p.act({ type: 'gfdone' }); }
+    await A.host('skip'); ok(await until(() => tv.S.phase === 'gf_card', 3000), 'κάρτες (ο τρίτος δεν ζωγράφισε: μπαίνει δώρο του Παντελή)');
+    for (const p of P) await p.act({ type: 'gfcard', a: 'Κάρτα Α του ' + p.S.me.name, b: 'Κάρτα Β του ' + p.S.me.name });
+    ok(await until(() => tv.S.phase === 'gf_build', 3000), 'συναρμολόγηση');
+    const me = P[0]; const o = me.S.p;
+    ok(o.dr.length >= 1 && o.cards.length === 3 && o.cards.every((c) => !c.text.includes(me.S.me.name)), 'ποτέ δικές σου κάρτες');
+    ok(!o.dr.some((x) => x.id === 'd' + me.S.me.id), 'ποτέ δική σου ζωγραφιά');
+    ok((await me.act({ type: 'gfbuild', d: o.dr[0].id, c: o.cards[0].id, to: me.S.me.id })).status === 400, 'όχι δώρο στον εαυτό σου');
+    await me.act({ type: 'gfbuild', d: o.dr[0].id, c: o.cards[0].id, to: P[1].S.me.id });
+    const o2 = P[1].S.p; const same = o2.dr.find((x) => x.id === o.dr[0].id);
+    if (same) ok((await P[1].act({ type: 'gfbuild', d: same.id, c: o2.cards.find((c) => !c.taken).id, to: P[0].S.me.id })).status === 409, 'μια ζωγραφιά πάει σε ένα μόνο δώρο');
+    await A.host('skip');
+    ok(await until(() => tv.S.phase === 'gf_battle', 3000), 'μάχη (όσοι άργησαν παίρνουν αυτόματο δώρο)');
+    ok(!!tv.S.p.a && !!tv.S.p.b && tv.S.p.a.card && tv.S.p.a.to, 'δύο δώρα με κάρτα και παραλήπτη');
+    for (let i = 0; i < 10 && tv.S.phase !== 'gf_win'; i++) { await A.host('skip'); await sleep(150); }
+    ok(tv.S.phase === 'gf_win' && !!tv.S.p.cr, 'το Δώρο της Χρονιάς, με αποκάλυψη ποιος έκανε τι');
+    const rec = byMe(P, tv.S.p.g.to); const by = byMe(P, tv.S.p.cr.by); const sb = by ? by.S.me.score : 0;
+    await rec.act({ type: 'gfwant', v: true });
+    ok(await until(() => tv.S.p.want === true || tv.S.phase === 'final', 2000), '«Το θέλω!»');
+    if (by && by !== rec) ok(await until(() => by.S.me.score >= sb + 200, 2000), '+200 σε όποιον το έφτιαξε');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Χιονοπόλεμος —');
+    const R = await room(3285, ['Άννα', 'Βασίλης', 'Γιώτα']); const { A, tv, P } = R;
+    await startT(R, 'xioni', 'xp_how');
+    ok(await until(() => tv.S.phase === 'xp_go', 3000), 'αντίστροφη μέτρηση'); await A.host('skip');
+    ok(await until(() => tv.S.phase === 'xp_play', 3000), 'παίζουμε');
+    const s0 = P[0].S.me.score; await P[0].act({ type: 'xpok' });
+    ok((await P[0].act({ type: 'xpok' })).status === 429, 'όχι σπαμ (αναμονή ανάμεσα σε λύσεις)');
+    ok(await until(() => P[0].S.p.myProg === 1 && P[0].S.p.myBalls === 2 && P[0].S.me.score === s0 + 50, 2000), 'λύση: +50 και χιονόμπαλα');
+    await P[0].act({ type: 'xpthrow', to: P[1].S.me.id }); await P[0].act({ type: 'xpthrow', to: P[1].S.me.id });
+    ok((await P[0].act({ type: 'xpthrow', to: P[1].S.me.id })).status === 409, 'χωρίς χιονόμπαλες δεν πετάς');
+    ok(await until(() => P[1].S.p.myHits === 2 && tv.S.p.hits[P[1].S.me.id] === 2, 2000), 'ο στόχος βλέπει ότι τον χτύπησαν');
+    for (let i = 0; i < 8 && tv.S.phase !== 'final'; i++) { await A.host('skip'); await sleep(150); }
+    ok(tv.S.phase === 'final', 'δύο γύροι και τέλος');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
+  {
+    console.log('\n— Τα δώρα του Παντελή (γιορτές, Βραδιά) —');
+    const R = await room(3286, ['Άννα', 'Βασίλης', 'Γιώτα'], null, { KF_FIXED_PLAN: 'quiz,posa,crowd', KF_XMAS: '1' }); const { A, tv, P } = R;
+    P.forEach((p) => p.connect()); await sleep(300);
+    await A.post('/api/host', { action: 'table', table: 'vradia' }); await A.host('lobby'); await sleep(100); await A.host('start');
+    let seen1 = false; for (let i = 0; i < 120 && tv.S.phase !== 'gp_pick'; i++) { if (tv.S.phase === 'scores' && tv.S.round && tv.S.round.n === 1) seen1 = true; await A.host('skip'); await sleep(100); }
+    ok(tv.S.phase === 'gp_pick' && tv.S.round.n === 2, 'μετά τον 2ο γύρο: τα δώρα του Παντελή (όχι μετά τον 1ο)');
+    ok(P.filter((p) => p.S.p.peek).length === 1, 'ένας μόνο (ο τελευταίος) κρυφοκοιτάει');
+    const sc = P.map((p) => p.S.me.score); for (const p of P) await p.act({ type: 'gppick', i: 0 });
+    ok(await until(() => tv.S.phase === 'gp_open', 3000), 'μόλις διαλέξουν όλοι, ανοίγουν');
+    const k = tv.S.p.ks[0]; const dsum = Object.values(tv.S.p.delta).reduce((a, b) => a + b, 0);
+    const want = { gold: 900, mid: 450, coal: -450, steal: 0, share: 600 }[k];
+    ok(dsum === want, 'ίδιο δώρο, ίδια τύχη (' + k + ')');
+    await A.host('skip');
+    ok(await until(() => tv.S.phase === 'intro' && tv.S.round.n === 3, 3000), 'συνεχίζει στον επόμενο γύρο');
+    R.tv.drop(); P.forEach((p) => p.drop()); R.srv.kill();
+  }
   console.log(`\n${passes} πέρασαν, ${fails} απέτυχαν`);
   process.exit(fails ? 1 : 0);
 }

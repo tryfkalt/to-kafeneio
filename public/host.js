@@ -76,6 +76,18 @@
     else if (ph === 'mm_a') { play('drum'); setTimeout(() => play(S.p && (S.p.found || []).length ? 'applause' : 'wrong'), 900); }
     else if (ph === 'fm_peek') play('sting');
     else if (ph === 'mt_show') play('chime');
+    else if (ph === 'kx_a') { play('drum'); setTimeout(() => play('stamp'), 700); }
+    else if (ph === 'mo_talk') play('sting');
+    else if (ph === 'mo_pick') play('rattle');
+    else if (ph === 'mo_reveal') { play('drum'); setTimeout(() => play('stamp'), 800); setTimeout(() => play('stamp'), 1900); setTimeout(() => play(S.p && S.p.res && S.p.res.out === 'deal' ? 'cheer' : 'wrong'), 3000); }
+    else if (ph === 'tb_ready') play('sting');
+    else if (ph === 'gf_battle') play('sting');
+    else if (ph === 'gf_hit') play('stamp');
+    else if (ph === 'gf_win') { play('drum'); setTimeout(() => play('applause'), 1600); }
+    else if (ph === 'xp_go') play('sting');
+    else if (ph === 'gp_pick') play('chime');
+    else if (ph === 'gp_open') { play('drum'); setTimeout(() => play('cheer'), 900); }
+    else if (ph === 'xp_end') play('applause');
     else if (ph === 'mt_res') { play('drum'); setTimeout(() => play('applause'), 900); }
     else if (ph === 'fm_show') play('chime');
     else if (ph === 'dm_bid') play('rattle');
@@ -207,6 +219,11 @@
     else if (e.type === 'ptspin') { play('whoosh'); play('rattle', 0.1); }
     else if (e.type === 'ptdoubt' || e.type === 'ysdoubt') play('buzzer');
     else if (e.type === 'kothrow') play('whoosh');
+    else if (e.type === 'xpthrow') { play('whoosh'); if (KF.xpThrow) KF.xpThrow(e); setTimeout(() => play('thud', 0.2), 600); }
+    else if (e.type === 'tbok') play('right');
+    else if (e.type === 'tbbuzz') play('buzzer');
+    else if (e.type === 'gfwant') { play('cheer'); play('applause', 0.3); }
+    else if (e.type === 'gfback') play('wrong');
     else if (e.type === 'mmgot') { play('right'); play('clap', 0.2); }
     else if (e.type === 'mmguess') play('tink');
     else if (e.type === 'ysplay') { play('whoosh'); play('thud', 0.15); }
@@ -270,6 +287,7 @@
     if (a === 'menu-open') { openMenu(); return; }
     if (a === 'cqclear') { if (!ui.cqConfirm) { ui.cqConfirm = true; play('pop'); setTimeout(() => { ui.cqConfirm = false; render(); }, 4000); return render(); } ui.cqConfirm = false; play('smash'); return KF.post('/api/host', { action: 'customClear' }); }
     if (a === 'stog') { play('pop'); return KF.post('/api/host', { action: 'settings', [extra]: !(S.settings || {})[extra] }); }
+    if (a === 'pack') { ui.pack = extra; ui.tsel = 0; play('whoosh'); return render(); }
     if (a === 'league') { ui.menu = false; if (S.paused) KF.post('/api/host', { action: 'pause' }); ui.league = true; play('whoosh'); return render(); }
     if (a === 'league-close') { ui.league = false; play('pop'); return render(); }
     if (a === 'league-reset') { if (!ui.lgConfirm) { ui.lgConfirm = true; play('pop'); setTimeout(() => { ui.lgConfirm = false; render(); }, 4000); return render(); } ui.lgConfirm = false; play('smash'); return KF.post('/api/host', { action: 'leagueReset' }); }
@@ -306,7 +324,7 @@
   document.addEventListener('mouseover', (ev) => {
     if (!S || S.phase !== 'tables') return;
     const c = ev.target.closest && ev.target.closest('[data-act="table"]'); if (!c) return;
-    const i = KF.TABLES.findIndex((t) => t.k === c.getAttribute('data-v'));
+    const i = KF.tablesIn(ui).findIndex((t) => t.k === c.getAttribute('data-v'));
     if (i >= 0 && i !== (ui.tsel || 0)) { ui.tsel = i; render(); }
   });
   document.addEventListener('keydown', (ev) => {
@@ -325,16 +343,17 @@
       return;
     }
     if (ev.key === 'Escape') { ev.preventDefault(); return openMenu(); }
-    if (S.phase === 'tables' && /^[1-9]$/.test(ev.key) && KF.TABLES[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.TABLES[Number(ev.key) - 1].k); }
+    if (S.phase === 'tables' && ev.key === 'Tab') { ev.preventDefault(); ui.pack = (ui.pack || 'main') === 'main' ? 'xmas' : 'main'; ui.tsel = 0; play('whoosh'); return render(); }
+    if (S.phase === 'tables' && /^[1-9]$/.test(ev.key) && KF.tablesIn(ui)[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.tablesIn(ui)[Number(ev.key) - 1].k); }
     if (S.phase === 'title') {
       if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); return act('side', ev.key === 'ArrowLeft' ? 'day' : 'night'); }
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); return act('enter'); }
     }
     if (S.phase === 'tables') {
-      const nT = KF.TABLES.length; const cur = ui.tsel || 0;
+      const TL = KF.tablesIn(ui); const nT = TL.length; const cur = ui.tsel || 0;
       const mc = KF.menuCols || 3; const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -mc, ArrowDown: mc }[ev.key];
       if (mv !== undefined) { ev.preventDefault(); const nx = cur + mv; if (nx >= 0 && nx < nT) { ui.tsel = nx; play('pop'); render(); } return; }
-      if (ev.key === 'Enter') { ev.preventDefault(); return act('table', KF.TABLES[cur].k); }
+      if (ev.key === 'Enter') { ev.preventDefault(); return act('table', TL[Math.min(cur, nT - 1)].k); }
     }
     if (ev.key === ' ' && !['title', 'tables', 'setup', 'lobby', 'final'].includes(S.phase)) { ev.preventDefault(); openMenu(); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); act('skip'); }
