@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const HATS = require(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'hats.js'));
 
 const N = Number(process.argv[2]) || 5;
-const BASE = process.argv[3] || 'http://localhost:3000';
+const BASE = process.argv[3] || 'http://localhost:' + (process.env.PORT || 3000);
 let CODE = process.argv[4] || '';
 const NAMES = ['Μήτσος', 'Κούλα', 'Λάκης', 'Τασούλα', 'Μπάμπης', 'Σούλα', 'Τάκης', 'Βούλα', 'Στέλιος', 'Ρένα', 'Φώτης', 'Λίτσα', 'Σάκης', 'Νίτσα', 'Μάκης'];
 const KINDS = ['briki', 'komboloi', 'ouzo', 'tavli', 'gata', 'giagia', 'psaras', 'koulouri', 'chtapodi', 'bouzouki', 'frappe', 'kaiki'];
