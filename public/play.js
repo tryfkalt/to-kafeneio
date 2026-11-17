@@ -11,11 +11,11 @@
   let S = null, conn = null, connected = false, lostAt = 0, lastSeq = -1, lastKey = '';
 
   // ---- κλίμακα ----
-  let skipH = 0;
+  let skipH = 0, crownH = 0, ordH = 0;
   function fit() {
     const s = Math.min(window.innerWidth / 390, 1.35);
     app.style.zoom = s;
-    document.documentElement.style.setProperty('--ph', Math.ceil((window.innerHeight - skipH) / s) + 'px');
+    document.documentElement.style.setProperty('--ph', Math.ceil((window.innerHeight - skipH - crownH - ordH) / s) + 'px');
   }
   window.addEventListener('resize', fit); fit();
 
@@ -44,15 +44,16 @@
 
   // ---- ποια οθόνη ----
   function view() {
-    if (!token) return M.join(ui);
+    if (!token) return ui.aud ? M.audience(ui) : M.join(ui);
     if (!S) return M.reconnect(null, '');
     if (!connected && lostAt && Date.now() - lostAt > 1500) return M.reconnect(S.me, S.code);
     if (!S.me.kind) return M.avatar(S, ui);
     if (S.paused) return M.paused(S);
     const p = S.p || {}; const pm = KF.byId(S); const ph = S.phase; const me = S.me;
+    const tb = M.tableView ? M.tableView(S, ui) : null; if (tb) return tb;
     const gv = M.gameView(S, ui); if (gv) return gv;
     switch (ph) {
-      case 'title': case 'setup': case 'lobby': return M.lobby(S);
+      case 'title': case 'tables': case 'setup': case 'lobby': return ui.cq ? M.customQ(S, ui) : M.lobby(S);
       case 'intro': return S.round.type === 'final'
         ? M.idle(S, ui, { icon: 'plate', title: 'Το Γλέντι!', sub: 'Τελικός γύρος: όλα μετράνε τριπλά. Κοίτα το twist στην οθόνη!' })
         : M.idle(S, ui, { icon: KF.ROUNDS[S.round.type].icon, title: KF.ROUNDS[S.round.type].name, sub: 'Ο Παντελής εξηγεί τον γύρο στην τηλεόραση.' });
@@ -102,6 +103,7 @@
 
   function render() {
     KF._hot = !!(S && S.mode === 'hot' && token);
+    if (KF.theme) KF.theme({ mode: KF._hot ? 'hot' : 'normal', calm: !!(S && S.calm), xmas: !!(S && S.xmas), table: S && S.table, phase: S && S.phase });
     const html = view();
     const prevKey = app.firstElementChild && app.firstElementChild.getAttribute('data-key');
     KF.morph(app, html);
@@ -114,6 +116,7 @@
     const ta = document.getElementById('answer');
     if (ta && !ta.value && ui.draft) ta.value = ui.draft;
     drawHook();
+    if (KF.afterRender) KF.afterRender(S, ui);
     // «Πάμε παρακάτω»: σε συζητήσεις/ψηφοφορίες, μόλις συμφωνήσουν τα 2/3, ο χρόνος κόβεται
     const sk = document.getElementById('skip');
     if (sk) {
@@ -122,6 +125,55 @@
       KF.morph(sk, k ? (k.done ? '<button disabled aria-pressed="true">⏩ Πάμε!</button>' : `<button data-act="skipvote" aria-pressed="${mine}">⏩ ${mine ? 'Ψήφισες να προχωρήσουμε ✓' : 'Κατασταλάξαμε; Πάμε παρακάτω'} <span class="n">${k.n}/${k.need}</span></button>`) : '');
       if (sk.offsetHeight !== skipH) { skipH = sk.offsetHeight; fit(); }
     }
+    // 👑 Το στέμμα: ο οικοδεσπότης της παρέας ελέγχει το παιχνίδι από το κινητό του
+    const od = document.getElementById('order');
+    if (od) { KF.morph(od, orderHtml()); const b2 = od.querySelector('.od-bar'); const h2 = b2 ? b2.offsetHeight : 0; if (h2 !== ordH) { ordH = h2; fit(); } }
+    const cr = document.getElementById('crown');
+    if (cr) {
+      KF.morph(cr, crownHtml());
+      const bar = cr.querySelector('.cr-bar'); const h = bar ? bar.offsetHeight : 0;
+      if (h !== crownH) { crownH = h; fit(); }
+    }
+  }
+
+  // 📝 Οι Παραγγελιές του Παντελή: κρυφή αποστολή στον πραγματικό κόσμο
+  function orderHtml() {
+    const o = S && token && connected && S.me && S.me.kind ? S.order : null;
+    if (!o) { ui.ordOpen = false; ui.ordSeen = null; return ''; }
+    const E = KF.E; const fresh = o.text && ui.ordSeen !== o.text;
+    const bar = `<div class="od-bar"><button data-act="ordopen" class="${fresh ? 'new' : ''}">📝 ${o.text ? (fresh ? 'Νέα παραγγελία από τον Παντελή!' : 'Η παραγγελία σου') : `Επόμενη παραγγελία σε ${o.wait}″`}</button></div>`;
+    if (!ui.ordOpen) return bar;
+    const others = S.players.filter((p) => p.kind && p.id !== S.me.id);
+    const msg = ui.ordMsg ? `<div class="od-msg" style="background: ${ui.ordMsg[0] ? '#CDEFD6' : '#F6D2CB'}">${E(ui.ordMsg[1])}</div>` : '';
+    return `${bar}<div class="cr-sheet" data-act="ordclose"><div class="cr-panel" data-stop="1" role="dialog" aria-label="Παραγγελία του Παντελή">
+      <h2>📝 Παραγγελία</h2><p class="cr-sub">Κρυφή αποστολή. Κάν' την χωρίς να σε καταλάβουν και πάτα «Έγινε!».</p>
+      ${o.text ? `<div class="od-paper">${E(o.text)}</div><button class="cr-big" data-act="odone" style="margin-top: 8px">✅ Έγινε! (+300)</button>` : `<p class="cr-sub">Η επόμενη έρχεται σε ${o.wait}″.</p>`}
+      ${msg}
+      <p class="cr-h">ΚΑΤΑΛΑΒΕΣ ΚΑΠΟΙΟΝ; (+200 / λάθος −100)</p>
+      <div class="od-grid">${others.map((p) => `<button data-act="ocatch" data-v="${E(p.id)}" ${o.cool ? 'disabled' : ''}>🫵 ${E(p.name)}</button>`).join('')}</div>
+      ${o.cool ? `<p class="cr-sub">Ξανά σε ${o.cool}″.</p>` : ''}
+      <button class="cr-close" data-act="ordclose">Κλείσιμο</button></div></div>`;
+  }
+
+  function crownHtml() {
+    if (!S || !token || !S.me || !S.me.crown || !connected) { ui.crownOpen = false; return ''; }
+    const E = KF.E, ph = S.phase;
+    const others = S.players.filter((p) => p.id !== S.me.id);
+    const bar = `<div class="cr-bar"><button data-act="crownopen">👑 Οικοδεσπότης${ph === 'lobby' && S.count >= (S.minPlayers || 3) ? ' · Ξεκινάμε;' : ''}</button></div>`;
+    if (!ui.crownOpen) return S.hold && !S.paused ? `<div class="cr-bar" style="display: flex; gap: 8px"><button data-act="h" data-v="skip" style="flex: 2; background: #F5C04A; color: #1E130C; font-weight: 900; font-size: 19px; min-height: 54px">Συνέχεια ▶</button><button data-act="crownopen" style="flex: none; width: 64px">👑</button></div>` : bar;
+    const inGame = !['title', 'setup', 'lobby', 'final'].includes(ph);
+    const big = [];
+    if (ph === 'lobby') big.push(`<button class="cr-big" data-act="h" data-v="start" ${S.count >= (S.minPlayers || 3) ? '' : 'disabled'}>▶ Ξεκινάμε</button>`);
+    if (inGame) big.push(S.paused ? `<button class="cr-big" data-act="h" data-v="pause">▶ Συνέχεια</button>` : `<button class="cr-big alt" data-act="h" data-v="pause">⏸ Διάλειμμα</button>`);
+    if (inGame) big.push(`<button class="cr-big alt" data-act="h" data-v="skip">⏩ Επόμενη φάση</button>`);
+    if (ph === 'final') big.push(`<button class="cr-big" data-act="h" data-v="again">🔁 Ξανά, με την ίδια παρέα</button>`);
+    if (ph === 'title' || ph === 'setup') big.push(`<p class="cr-sub">Ο οικοδεσπότης στήνει ακόμα το τραπέζι στην τηλεόραση.</p>`);
+    const rows = others.map((p) => `<div class="cr-row"><span>${E(p.name)}${p.connected ? '' : ' · εκτός'}</span>${p.connected ? `<button data-act="h" data-v="crown:${E(p.id)}">👑 Δώσ' το</button>` : ''}${ph === 'lobby' ? `<button class="kick" data-act="h" data-v="kick:${E(p.id)}">✕ Έξω</button>` : ''}</div>`).join('');
+    return `${bar}<div class="cr-sheet" data-act="crownclose"><div class="cr-panel" data-stop="1" role="dialog" aria-label="Οικοδεσπότης">
+      <h2>👑 Οικοδεσπότης</h2><p class="cr-sub">Ελέγχεις το παιχνίδι από το κινητό σου.</p>
+      ${big.join('')}
+      ${rows ? `<p class="cr-h">Η ΠΑΡΕΑ</p>${rows}` : ''}
+      <button class="cr-close" data-act="crownclose">Κλείσιμο</button></div></div>`;
   }
 
   // ---- Ζωγράφισε: ο καμβάς του καλλιτέχνη ----
@@ -178,7 +230,7 @@
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('lostpointercapture', end);
   }
   function drawHook() {
-    if (!S || S.phase !== 'dr_draw' || !S.p || !S.p.isArtist) return;
+    if (!S || !S.p || !((S.phase === 'dr_draw' && S.p.isArtist) || (S.phase === 'gf_draw' && !S.p.done && !S.p.spectator))) return;
     if (DRW.seq !== S.seq) { DRW.seq = S.seq; DRW.strokes = (S.p.strokes || []).map((s) => ({ id: s.id, c: s.c, w: s.w, p: s.p.slice() })); DRW.cur = null; DRW.pend = null; }
     const c = canvasEl(); if (!c) return;
     if (!c._bound) { bindCanvas(c); redraw(); }
@@ -228,11 +280,32 @@
     ui.busy = true; ui.error = ''; render();
     const r = await KF.post('/api/join', { code, name });
     ui.busy = false;
-    if (!r.ok || !r.token) { ui.error = r.error || 'Κάτι πήγε στραβά. Δοκίμασε ξανά.'; vib(80); return render(); }
+    if (!r.ok || !r.token) { ui.error = r.error || 'Κάτι πήγε στραβά. Δοκίμασε ξανά.'; ui.full = !!r.full; vib(80); return render(); }
     token = r.token; LS.set('kf_token', token); LS.set('kf_name', name);
     vib(15);
     start();
   }
+
+  // ---- κοινό ----
+  async function audJoin() {
+    const code = [0, 1, 2, 3].map((i) => (document.getElementById('code' + i) || {}).value || '').join('') || ui.code;
+    const name = ((document.getElementById('name') || {}).value || '').trim() || ui.name || 'Θεατής';
+    if ((code || '').length < 4) { ui.error = 'Γράψε τον κωδικό με τα 4 γράμματα από την τηλεόραση.'; return render(); }
+    ui.busy = true; render();
+    const r = await KF.post('/api/join', { code, name, audience: true });
+    ui.busy = false;
+    if (!r.ok || !r.token) { ui.error = r.error || 'Κάτι πήγε στραβά.'; return render(); }
+    ui.aud = r.token; LS.set('kf_aud', r.token); ui.error = ''; ui.full = false;
+    audPing(); render();
+  }
+  async function audPing(emoji) {
+    if (!ui.aud) return;
+    const r = await KF.post('/api/aud', { token: ui.aud, emoji });
+    if (r.status === 401) { ui.aud = null; LS.del('kf_aud'); return render(); }
+    if (r.ok) { ui.audInfo = r; if (!emoji) render(); }
+  }
+  if (!token && LS.get('kf_aud')) { ui.aud = LS.get('kf_aud'); audPing(); }
+  setInterval(() => { if (ui.aud && !token && !document.hidden) audPing(); }, 10000);
 
   document.addEventListener('submit', (e) => { const f = e.target.closest('[data-form="join"]'); if (f) { e.preventDefault(); join(); } });
   document.addEventListener('input', (e) => {
@@ -256,12 +329,135 @@
   });
 
   async function act(a, v) {
+    if (a === 'audjoin') return audJoin();
+    if (a === 'audleave') { ui.aud = null; LS.del('kf_aud'); return render(); }
+    if (a === 'aud') { vib(12); beep('pop'); ui.audBurst = (ui.audBurst || 0) + 1; audPing(v); return; }
+    if (a === 'ordopen') { ui.ordOpen = true; ui.ordMsg = null; if (S && S.order) ui.ordSeen = S.order.text; vib(10); return render(); }
+    if (a === 'ordclose') { ui.ordOpen = false; return render(); }
+    if (a === 'odone') { vib([30, 40, 30]); beep('stamp'); const r = await send({ type: 'odone' }); ui.ordMsg = r.ok ? [true, 'Μπράβο! +300. Η επόμενη έρχεται σε λίγο.'] : [false, r.error || 'Δεν πέρασε.']; return render(); }
+    if (a === 'ocatch') { vib(30); const r = await send({ type: 'ocatch', target: v }); ui.ordMsg = !r.ok ? [false, r.error || 'Δεν πέρασε.'] : r.hit ? [true, `Τον/την έπιασες! Η παραγγελία ήταν: «${r.text}». +200`] : [false, 'Λάθος! Δεν είχε τέτοια παραγγελία. −100']; beep(r.hit ? 'stamp' : 'wrong'); return render(); }
+    if (a === 'crownopen') { ui.crownOpen = true; vib(10); return render(); }
+    if (a === 'crownclose') { ui.crownOpen = false; return render(); }
+    if (a === 'h') {
+      const [action, id] = String(v || '').split(':');
+      vib(15); beep('pop');
+      if (action !== 'kick') ui.crownOpen = false;
+      const r = await KF.post('/api/act', { token, type: 'host', action, id });
+      if (!r.ok && r.error) { ui.error = r.error; vib(60); }
+      return render();
+    }
     if (a === 'react') {
       vib(8);
       KF.post('/api/act', { token, type: 'react', kind: v });
       return;
     }
+    // ---- τραπέζια: Η Ζαβολιά, Οι Τραγιάσκες ----
+    if (a === 'zshow') { ui.zshow = !ui.zshow; vib(10); return render(); }
+    if (a === 'zseen') { ui.zshow = false; vib(20); beep('pop'); return send({ type: 'zseen' }); }
+    if (a === 'zsel') { ui.zp = { seq: S.seq, v }; vib(10); return render(); }
+    if (a === 'zgo') {
+      const t = ui.zp && ui.zp.seq === S.seq ? ui.zp.v : null; if (!t) return;
+      vib(25); beep('send');
+      return send({ type: S.phase === 'zv_night' ? 'zpick' : (S.p && S.p.ghost ? 'zbet' : 'zvote'), target: t });
+    }
+    if (a === 'zteam') { vib(20); beep('pop'); return send({ type: 'zteam', team: v }); }
+    if (a === 'tsel') { const n = Number(v); ui.tp = ui.tp && ui.tp.seq === S.seq && ui.tp.v === n ? null : { seq: S.seq, v: n }; vib(10); return render(); }
+    if (a === 'tgo') { const c = ui.tp && ui.tp.seq === S.seq ? ui.tp.v : null; if (c === null) return; vib([30, 40, 60]); beep('stamp'); return send({ type: 'tdecl', c }); }
+    if (a === 'tpass') { vib(12); beep('pop'); return send({ type: 'tpass' }); }
+    // ---- τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι ----
+    // ---- Πάρ' τα Όλα ----
+    // ---- Το Χριστουγεννιάτικο Τραπέζι ----
+    if (a === 'gppick') { vib([20, 30, 20]); beep('pop'); return send({ type: 'gppick', i: Number(v) }); }
+    if (a === 'kxpick') { vib(20); beep('pop'); return send({ type: 'kxpick', i: Number(v) }); }
+    if (a === 'mobet') { vib(20); beep('chime'); return send({ type: 'mobet', v }); }
+    if (a === 'moready') { vib(15); return send({ type: 'moready' }); }
+    if (a === 'mopick') { vib([40, 30, 40]); beep(v === 'take' ? 'thud' : 'chime'); return send({ type: 'mopick', v }); }
+    if (a === 'tbok') { vib(30); beep('right'); return send({ type: 'tbok', cid: Number(v) }); }
+    if (a === 'tbskip') { vib(10); beep('whoosh'); return send({ type: 'tbskip', cid: Number(v) }); }
+    if (a === 'tbwho') { vib(10); return send({ type: 'tbwho', id: v }); }
+    if (a === 'tbbuzz') { vib([80, 40, 80]); beep('buzzer'); return send({ type: 'tbbuzz', cid: Number(v) }); }
+    if (a === 'gfdone') { vib(20); beep('chime'); return send({ type: 'gfdone' }); }
+    if (a === 'gfcards') { const x = document.getElementById('gfa'), y = document.getElementById('gfb'); const A1 = x ? x.value.trim() : '', B1 = y ? y.value.trim() : ''; if (A1.length < 3 || B1.length < 3) { ui.error = 'Γράψε και τις δύο κάρτες.'; return render(); } vib(20); beep('whoosh'); return send({ type: 'gfcard', a: A1, b: B1 }); }
+    if (a === 'gfsel') { const [k, id] = [v.slice(0, 1), v.slice(2)]; ui.gf = ui.gf && ui.gf.seq === S.seq ? ui.gf : { seq: S.seq }; ui.gf[k === 't' ? 'to' : k] = id; ui.error = ''; vib(8); beep('tink'); return render(); }
+    if (a === 'gfbuild') { const s = ui.gf && ui.gf.seq === S.seq ? ui.gf : {}; if (!s.d || !s.c || !s.to) return; vib([20, 30, 40]); beep('whoosh'); const r = await send({ type: 'gfbuild', d: s.d, c: s.c, to: s.to }); if (!r.ok) { if (/ζωγραφιά/.test(r.error || '')) s.d = null; if (/κάρτα/.test(r.error || '')) s.c = null; render(); } return; }
+    if (a === 'gfvote') { vib(25); beep('pop'); return send({ type: 'gfvote', v: Number(v) }); }
+    if (a === 'gfwant') { vib([40, 30, 80]); beep(v === '1' ? 'right' : 'wrong'); return send({ type: 'gfwant', v: v === '1' }); }
+    if (a === 'xpcell') {
+      if (ui.xplock && ui.xplock > Date.now()) return;
+      const z = ui.xpz; if (!z) return;
+      if (Number(v) === z.odd) { vib(15); beep('tink'); KF.xpNew(ui, S); render(); KF.post('/api/act', { token, type: 'xpok' }).catch(() => {}); return; }
+      vib(120); beep('wrong'); ui.xplock = Date.now() + 900; render(); setTimeout(render, 950); return;
+    }
+    if (a === 'xpthrow') { vib([20, 20, 60]); beep('whoosh'); KF.post('/api/act', { token, type: 'xpthrow', to: v }).catch(() => {}); return; }
+    if (a === 'mtgo') { const ta = document.getElementById('mtw'); const text = ta ? ta.value.trim() : ''; if (text.length < 2) { ui.error = 'Γράψε την ατάκα.'; return render(); } vib(20); beep('whoosh'); return send({ type: 'mtline', text }); }
+    if (a === 'mtvote') { vib(25); beep('pop'); return send({ type: 'mtvote', i: Number(v) }); }
+    if (a === 'mgo') {
+      const inp = document.getElementById('mmg'); const text = inp ? inp.value.trim() : ''; if (!text) { if (inp) inp.focus(); return; }
+      vib(15); const r = await send({ type: 'mguess', text });
+      if (r.ok && r.right) { vib([40, 30, 80]); beep('stamp'); } else { beep('tink'); const el = document.getElementById('mmg'); if (el) { el.value = ''; el.focus(); } }
+      return;
+    }
+    if (a === 'fgo') { const ta = document.getElementById('fmw'); const text = ta ? ta.value.trim() : ''; if (text.length < 4) { ui.error = 'Γράψε τη φήμη όπως τη θυμάσαι.'; return render(); } vib(20); beep('whoosh'); return send({ type: 'fwrite', text }); }
+    if (a === 'dadd') {
+      const max = Math.max(0, (S.p && S.p.me) || 0); const cur = ui.dmv && ui.dmv.seq === S.seq ? ui.dmv.v : 0;
+      const nv = v === 'max' ? max : v === 'zero' ? 0 : Math.min(max, Math.max(0, cur + Number(v)));
+      ui.dmv = { seq: S.seq, v: nv }; vib(8); beep('tink'); return render();
+    }
+    if (a === 'dgo') { const val = ui.dmv && ui.dmv.seq === S.seq ? ui.dmv.v : 0; vib([20, 30, 40]); beep(val ? 'chime' : 'pop'); return send({ type: 'dbid', v: val }); }
+    if (a === 'pwvote') { vib(25); beep('pop'); return send({ type: 'pwvote', target: v }); }
+    if (a === 'kthrow') {
+      const inp = document.getElementById('kow'); const text = inp ? inp.value.trim() : '';
+      if (text.length < 2) { ui.error = 'Γράψε μια λέξη πρώτα.'; vib(80); if (inp) inp.focus(); return render(); }
+      vib([20, 20, 40]); beep('whoosh'); return send({ type: 'kthrow', text, to: v });
+    }
+    if (a === 'ysel') {
+      const cur = ui.ysel && ui.ysel.seq === S.seq ? ui.ysel.ids.slice() : []; const i = cur.indexOf(v);
+      if (i >= 0) cur.splice(i, 1); else if (cur.length < ((S.p && S.p.max) || 4)) cur.push(v); else { vib(60); return; }
+      ui.ysel = { seq: S.seq, ids: cur }; vib(10); beep('tink'); return render();
+    }
+    if (a === 'ygo') { const ids = ui.ysel && ui.ysel.seq === S.seq ? ui.ysel.ids : []; if (!ids.length) return; vib([20, 30, 40]); beep('whoosh'); return send({ type: 'yplay', cards: ids }); }
+    if (a === 'ydoubt') { vib([40, 30, 80]); beep('buzzer'); return send({ type: 'ydoubt' }); }
+    if (a === 'pspin') { vib([20, 30, 20, 30, 60]); beep('rattle'); return send({ type: 'pspin' }); }
+    if (a === 'pclaim') { vib(30); beep('stamp'); return send({ type: 'pclaim', v }); }
+    if (a === 'pdoubt') { vib([40, 30, 80]); beep('buzzer'); return send({ type: 'pdoubt' }); }
+    if (a === 'flv') { vib(20); beep('pop'); return send({ type: 'flv', v: v === '1' }); }
+    if (a === 'flg') { vib(20); beep('pop'); return send({ type: 'flg', id: v }); }
+    if (a === 'flk') { vib(20); beep('pop'); return send({ type: 'flk', key: v }); }
+    if (a === 'ppk') {
+      const cur = ui.pp && ui.pp.seq === S.seq ? ui.pp.keys.slice() : []; const i = cur.indexOf(v);
+      if (i >= 0) cur.splice(i, 1); else if (cur.length < (S.p.keep || 1)) cur.push(v); else { cur.shift(); cur.push(v); }
+      ui.pp = { seq: S.seq, keys: cur }; vib(10); return render();
+    }
+    if (a === 'ppgo') { const keys = ui.pp && ui.pp.seq === S.seq ? ui.pp.keys : []; vib(25); beep('send'); return send({ type: 'ppick', keys }); }
+    if (a === 'psw') { vib(v === 'no' ? 40 : [20, 40, 60]); beep(v === 'no' ? 'pop' : 'stamp'); return send({ type: 'pswipe', v }); }
+    if (a === 'pch') {
+      const cur = ui.chem && ui.chem.seq === S.seq ? ui.chem.a.slice() : []; cur.push(Number(v)); ui.chem = { seq: S.seq, a: cur }; vib(15); beep('pop');
+      if (cur.length >= (S.p.n || 5)) return send({ type: 'pchem', a: cur });
+      return render();
+    }
+    if (a === 'pbet') { vib(20); beep('pop'); return send({ type: 'pbet', n: Number(v) }); }
+    if (a === 'pten') { const ms = ui.pt && ui.pt.seq === S.seq ? performance.now() - ui.pt.t0 : null; vib([30, 40, 60]); beep('stamp'); return send({ type: 'pten', ms }); }
+    if (a === 'ptap') { vib(12); beep('pop'); const r = await send({ type: 'ptap', i: Number(v) }); if (r.ok && r.right === false) vib([80, 40, 80]); return; }
+    if (a === 'pplate') { vib(20); beep('pop'); return send({ type: 'pplate' }); }
+    if (a === 'prope') {
+      const r = ui.rope && ui.rope.seq === S.seq ? ui.rope : (ui.rope = { seq: S.seq, n: (S.p && S.p.taps) || 0, pend: 0, t: null });
+      r.n++; r.pend++; vib(5);
+      const el = document.getElementById('ropen'); if (el) el.textContent = r.n;
+      if (!r.t) r.t = setTimeout(() => { r.t = null; const n = r.pend; r.pend = 0; if (n && token) KF.post('/api/act', { token, type: 'prope', n }); }, 250);
+      return;
+    }
     if (a === 'skipvote') { vib(15); beep('pop'); return KF.post('/api/act', { token, type: 'skipvote' }); }
+    if (a === 'cqopen') { ui.cq = true; ui.cqMsg = ''; beep('pop'); return render(); }
+    if (a === 'cqclose') { ui.cq = false; ui.cqMsg = ''; return render(); }
+    if (a === 'cqkind') { ui.cqKind = v; ui.cqMsg = ''; beep('tink'); return render(); }
+    if (a === 'cqsend') {
+      const ta = document.getElementById('cq'); const text = ta ? ta.value.trim() : '';
+      if (!text) { ui.cqMsg = 'Γράψε κάτι πρώτα.'; ui.cqOk = false; vib(60); return render(); }
+      const r = await KF.post('/api/act', { token, type: 'custom', kind: ui.cqKind || 'koutso', text });
+      if (r.ok) { if (ta) ta.value = ''; ui.cqMsg = 'Μπήκε στο πακέτο! Γράψε κι άλλη.'; ui.cqOk = true; vib(30); beep('right'); }
+      else { ui.cqMsg = r.error || 'Κάτι δεν πήγε καλά.'; ui.cqOk = false; vib(60); }
+      return render();
+    }
     if (a === 'phsnd') { KF._phSnd = !KF._phSnd; try { localStorage.setItem('kf_phsnd', KF._phSnd ? '1' : '0'); } catch (e) {} beep('pop'); return render(); }
     if (a === 'kind') { ui.kind = v; vib(10); return render(); }
     if (a === 'color') { ui.color = v; vib(10); return render(); }
@@ -320,6 +516,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
+    const stop = e.target.closest('[data-stop]'); if (stop && b.contains(stop)) return; // κλικ μέσα στο πάνελ, όχι στο φόντο
     e.preventDefault();
     act(b.getAttribute('data-act'), b.getAttribute('data-v'));
   });

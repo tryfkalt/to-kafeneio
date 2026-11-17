@@ -10,5 +10,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+set "PORT=3001"
 node server.js
 pause

@@ -6,7 +6,7 @@
   const stage = $('stage'), screen = $('screen'), overlay = $('overlay'), toastEl = $('toast'), fxEl = $('fx'), bar = $('bar');
   let S = null;
   const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const ui = { introRun: true, muted: LS.get('kf_sfx') === '0', music: LS.get('kf_music') !== '0' };
+  const ui = { introRun: true, titleStage: 'anim', muted: LS.get('kf_sfx') === '0', music: LS.get('kf_music') !== '0' };
   SND.muted = ui.muted; MUS.on = ui.music;
   let lastSeq = -1, lastSec = 99, lastPhase = '';
 
@@ -34,7 +34,8 @@
   let shownKey = null;
   function render() {
     if (!S) return;
-    const f = screens[S.phase] || H.lobby;
+    KF.theme(S);
+    const f = screens[S.phase] || H[S.phase] || H.lobby;
     const key = S.phase + ':' + S.seq; const cur = screen.firstElementChild;
     const swap = !REDUCED && shownKey && key !== shownKey && cur && cur.animate;
     let ghost = null;
@@ -46,24 +47,56 @@
       g.onfinish = () => ghost.remove();
       if (nu) nu.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }
-    if (key !== shownKey) { shownKey = key; afterSwap(); }
-    KF.morph(overlay, S.paused ? `<div data-key="pause">${H.pause(S, ui)}</div>` : '');
+    if (key !== shownKey) { shownKey = key; afterSwap(); if (KF.pkPass) KF.pkPass(S); phaseSfx(S); }
+    KF.morph(overlay, (S.paused || ui.menu) ? `<div data-key="menu">${H.menu(S, ui)}</div>` : ui.league ? `<div data-key="league">${H.league(S, ui)}</div>` : '');
     KF.morph(toastEl, H.toast(S));
-    const inGame = !['title', 'setup', 'lobby'].includes(S.phase);
-    bar.className = inGame ? '' : 'pre';
+    const inGame = !['title', 'tables', 'setup', 'lobby'].includes(S.phase);
+    bar.classList.toggle('pre', !inGame);
     KF.morph(bar, `
-      ${inGame ? `<button data-act="pause">${S.paused ? 'Συνέχεια' : 'Παύση'} · Esc</button>` : ''}
+      <button data-act="menu-open">Μενού · Esc</button>
+      ${['tables', 'final', 'lobby'].includes(S.phase) && (S.league || []).length ? '<button data-act="league">🏆 Πρωτάθλημα · L</button>' : ''}
       ${inGame && S.phase !== 'final' ? '<button data-act="skip">Επόμενο · →</button>' : ''}
       <button data-act="music">${ui.music ? 'Μουσική: ανοιχτή' : 'Μουσική: κλειστή'} · M</button>
-      <button data-act="mute">${ui.muted ? 'Ήχοι: κλειστοί' : 'Ήχοι: ανοιχτοί'}</button>`);
+      <button data-act="mute">${ui.muted ? 'Ήχοι: κλειστοί' : 'Ήχοι: ανοιχτοί'}</button>
+      ${S.phase === 'setup' && S.memory ? `<button data-act="forget" title="Η παρέα έχει δει ήδη αυτές τις ερωτήσεις· δεν θα ξαναβγούν μέχρι να τελειώσουν">Έχετε δει ${S.memory} ερωτήσεις · Ξέχνα τες</button>` : ''}`);
     const ac = SND._ac; const silent = (ui.music || !ui.muted) && (!ac || ac.state !== 'running');
     const sk = S.skip; const pm = KF.byId(S);
     KF.morph($('skipchip'), sk && (sk.n || sk.done) ? `<div data-key="sk" class="kf-pop" style="${sk.done ? 'background: #F5C04A' : ''}">⏩ ${sk.done ? 'ΣΥΜΦΩΝΗΣΑΤΕ, ΠΑΜΕ!' : `ΘΕΛΟΥΝ ΝΑ ΠΡΟΧΩΡΗΣΟΥΜΕ <b>${sk.n}/${sk.need}</b>`}${sk.ids.slice(0, 8).map((id) => pm[id] ? window.KF_C.Avatar({ kind: pm[id].kind, color: pm[id].color, size: 34 }) : '').join('')}</div>` : '');
+    KF.morph($('audchip'), S.audience ? `<div data-key="aud" class="th-audchip">👀 ${S.audience} στο κοινό</div>` : '');
     KF.morph($('tap'), silent ? '<div data-key="tap" class="kf-pop">🔊 Πάτα ένα κλικ στην οθόνη για να ακουστούν μουσική και ήχοι</div>' : '');
     music();
   }
 
   // Μετά από αλλαγή οθόνης: οι πόντοι «μετράνε» προς τα πάνω (στοιχεία με data-static και data-to)
+  // ήχοι που ανήκουν σε συγκεκριμένες φάσεις των νέων τραπεζιών
+  function phaseSfx(S) {
+    const ph = S.phase;
+    if (ph === 'pt_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.caught ? 'wrong' : 'stamp'), 2500); }
+    else if (ph === 'pt_doubt' || ph === 'ys_doubt') play('sting');
+    else if (ph === 'mm_a') { play('drum'); setTimeout(() => play(S.p && (S.p.found || []).length ? 'applause' : 'wrong'), 900); }
+    else if (ph === 'fm_peek') play('sting');
+    else if (ph === 'mt_show') play('chime');
+    else if (ph === 'kx_a') { play('drum'); setTimeout(() => play('stamp'), 700); }
+    else if (ph === 'mo_talk') play('sting');
+    else if (ph === 'mo_pick') play('rattle');
+    else if (ph === 'mo_reveal') { play('drum'); setTimeout(() => play('stamp'), 800); setTimeout(() => play('stamp'), 1900); setTimeout(() => play(S.p && S.p.res && S.p.res.out === 'deal' ? 'cheer' : 'wrong'), 3000); }
+    else if (ph === 'tb_ready') play('sting');
+    else if (ph === 'gf_battle') play('sting');
+    else if (ph === 'gf_hit') play('stamp');
+    else if (ph === 'gf_win') { play('drum'); setTimeout(() => play('applause'), 1600); }
+    else if (ph === 'xp_go') play('sting');
+    else if (ph === 'gp_pick') play('chime');
+    else if (ph === 'gp_open') { play('drum'); setTimeout(() => play('cheer'), 900); }
+    else if (ph === 'xp_end') play('applause');
+    else if (ph === 'mt_res') { play('drum'); setTimeout(() => play('applause'), 900); }
+    else if (ph === 'fm_show') play('chime');
+    else if (ph === 'dm_bid') play('rattle');
+    else if (ph === 'dm_open') { play('drum'); setTimeout(() => play(S.p && S.p.res && ['bill', 'empty'].includes(S.p.res.k) ? 'wrong' : 'cheer'), 1100); }
+    else if (ph === 'pw_a') { play('drum'); setTimeout(() => play('cheer'), 900); }
+    else if (ph === 'ko_boom') { play('wrong'); play('thud', 0.1); }
+    else if (ph === 'ko_cat') play('sting');
+    else if (ph === 'ys_reveal') { play('drum'); setTimeout(() => play(S.p && S.p.res && S.p.res.doubter && S.p.res.lie ? 'wrong' : 'stamp'), 1300); }
+  }
   function afterSwap() {
     if (REDUCED) return;
     screen.querySelectorAll('.kf-count').forEach((el) => {
@@ -83,10 +116,13 @@
   const LISTEN = ['xf_unmask', 'pr_result', 'dk_result', 'ks_reveal', 'qz_a', 'ps_a', 'cr_a', 'lr_a', 'pc_a', 'dr_a'];
   function music() {
     if (!S) return;
-    const hot = S.mode === 'hot'; const ph = S.phase; const fin = S.round && S.round.type === 'final';
+    const quiet = S.phase !== 'title';
+    SND.setVolumeScale(quiet ? 0.8 : 1);
+    const hot = S.phase === 'title' && ui.titleStage === 'pick' ? ui.side === 'night' : S.mode === 'hot';
+    const ph = S.phase; const fin = S.round && S.round.type === 'final';
     let tr = 'lobby', lv = 0.8;
     if (S.paused) { tr = 'lobby'; lv = 0.45; }
-    else if (ph === 'title' || ph === 'setup' || ph === 'lobby') { tr = 'lobby'; lv = 0.9; }
+    else if (ph === 'title' || ph === 'tables' || ph === 'setup' || ph === 'lobby') { tr = 'lobby'; lv = 0.9; }
     else if (ph === 'intro') { tr = null; lv = 0; }
     else if (fin && (ph === 'answer' || ph === 'fn_throw')) { tr = ph === 'answer' ? 'think' : 'glenti'; lv = ph === 'answer' ? 0.7 : 0.9; }
     else if (ph === 'fn_reveal') { tr = 'glenti'; lv = 0.3; }
@@ -94,8 +130,12 @@
     else if (ph === 'scores') { tr = 'lobby'; lv = 0.75; }
     else if (ph === 'xf_reveal') { tr = 'think'; lv = 0.45; } // συζήτηση
     else if (LISTEN.includes(ph)) { tr = 'lobby'; lv = 0.5; }
+    else if (ph === 'zv_night' || ph === 'tr_sil' || ph === 'zv_talk') { tr = 'think'; lv = ph === 'zv_talk' ? 0.3 : 0.4; }
+    else if (ph === 'zv_end') { tr = 'glenti'; lv = 0.8; }
+    else if (ph === 'pn_rope' || ph === 'pn_plate_go' || ph === 'pn_medals' || ph === 'px_match' || ph === 'px_chem') { tr = 'glenti'; lv = 0.8; }
     else { tr = 'think'; lv = 0.7; }
-    MUS.set(tr, lv, hot);
+    if (S.xmas && tr === 'lobby') tr = 'christmas-lobby';
+    MUS.set(tr, lv * (quiet ? 0.5 : 1), hot);
   }
   function audioOn() { const ac = SND.ac(); if (ac) MUS.init(ac); music(); setTimeout(render, 150); }
 
@@ -150,6 +190,28 @@
   // ---- αντιδράσεις και άλλα εφέ ----
   const REACT = { tomato: 'splat', carnation: 'flower', plate: 'smash', laugh: 'boing', fart: null };
   let flying = 0;
+  // Αντιδράσεις του κοινού: ανεβαίνουν από κάτω, σαν φυσαλίδες
+  function audFloat(em) {
+    const box = $('audfx'); if (!box || box.childElementCount > 40) return;
+    const el = document.createElement('span'); el.className = 'th-audf'; el.textContent = em;
+    el.style.left = (120 + Math.random() * 1680) + 'px';
+    el.style.setProperty('--dx', ((Math.random() - 0.5) * 160).toFixed(0) + 'px');
+    el.style.fontSize = (64 + Math.random() * 36).toFixed(0) + 'px';
+    box.appendChild(el); setTimeout(() => el.remove(), 3200);
+    if (Math.random() < 0.35) play('pop');
+  }
+  // 📝 Οι Παραγγελιές του Παντελή: χαρτάκι που πέφτει στην οθόνη
+  function orderToast(e) {
+    const box = $('audfx'); if (!box) return; const pm = KF.byId(S); const p = pm[e.id]; const by = pm[e.by]; const E = KF.E;
+    box.querySelectorAll('.th-ord').forEach((x) => x.remove());
+    const el = document.createElement('div'); el.className = 'th-ord';
+    const who = (x) => (x ? `${window.KF_C.Avatar({ kind: x.kind, color: x.color, size: 64 })}<b>${E(x.name)}</b>` : '');
+    el.innerHTML = e.kind === 'done'
+      ? `<div class="h">📝 ΠΑΡΑΓΓΕΛΙΑ ΕΚΤΕΛΕΣΤΗΚΕ</div><div class="w">${who(p)}<span class="pts">+${e.pts}</span></div><div class="t">«${E(e.text)}»</div><div class="s">Κανείς δεν το κατάλαβε!</div>`
+      : `<div class="h" style="background: #B8322A">🫵 ΤΟΝ/ΤΗΝ ΕΠΙΑΣΑΝ</div><div class="w">${who(by)}<span style="font-weight: 800">έπιασε</span>${who(p)}<span class="pts">+${e.pts}</span></div><div class="t">«${E(e.text)}»</div>`;
+    box.appendChild(el); setTimeout(() => el.remove(), 7000);
+    play(e.kind === 'done' ? 'stamp' : 'buzzer'); play('chime', 0.4);
+  }
   function onFx(e) {
     if (!S) return;
     if (e.type === 'join') { play('tink'); play('boing', 0.15); }
@@ -158,6 +220,20 @@
     else if (e.type === 'plate') play('smash');
     else if (e.type === 'draw') KF.drawFx(e);
     else if (e.type === 'skipvote') play('tink');
+    else if (e.type === 'ptspin') { play('whoosh'); play('rattle', 0.1); }
+    else if (e.type === 'ptdoubt' || e.type === 'ysdoubt') play('buzzer');
+    else if (e.type === 'kothrow') play('whoosh');
+    else if (e.type === 'xpthrow') { play('whoosh'); if (KF.xpThrow) KF.xpThrow(e); setTimeout(() => play('thud', 0.2), 600); }
+    else if (e.type === 'tbok') play('right');
+    else if (e.type === 'tbbuzz') play('buzzer');
+    else if (e.type === 'gfwant') { play('cheer'); play('applause', 0.3); }
+    else if (e.type === 'gfback') play('wrong');
+    else if (e.type === 'mmgot') { play('right'); play('clap', 0.2); }
+    else if (e.type === 'mmguess') play('tink');
+    else if (e.type === 'ysplay') { play('whoosh'); play('thud', 0.15); }
+    else if (e.type === 'aud') audFloat(e.e);
+    else if (e.type === 'order') orderToast(e);
+    else if (e.type === 'audjoin') play('tink');
     else if (e.type === 'skipgo') { play('whoosh'); play('boing', 0.1); }
     else if (e.type === 'guessed') { play('right'); }
     else if (e.type === 'dg') play('pop');
@@ -210,7 +286,25 @@
     if (a === 'times') { ui.timeOpen = !ui.timeOpen; play(ui.timeOpen ? 'whoosh' : 'pop'); return render(); }
     if (a === 'tset') { const [c, v] = String(extra).split(':'); play('pop'); return KF.post('/api/host', { action: 'settings', time: { [c]: v } }); }
     if (a === 'endgame') { if (!window.confirm('Τέλος παιχνιδιού; Οι πόντοι αυτής της βραδιάς χάνονται.')) return; a = 'newgame'; }
-    if (a === 'back') { return KF.post('/api/host', { action: 'setup' }); }
+    if (a === 'back') { return KF.post('/api/host', { action: S.table && S.table !== 'vradia' ? 'tables' : 'setup' }); }
+    if (a === 'next') { play('pop'); return KF.post('/api/host', { action: 'skip' }); }
+    if (a === 'menu-open') { openMenu(); return; }
+    if (a === 'cqclear') { if (!ui.cqConfirm) { ui.cqConfirm = true; play('pop'); setTimeout(() => { ui.cqConfirm = false; render(); }, 4000); return render(); } ui.cqConfirm = false; play('smash'); return KF.post('/api/host', { action: 'customClear' }); }
+    if (a === 'stog') { play('pop'); return KF.post('/api/host', { action: 'settings', [extra]: !(S.settings || {})[extra] }); }
+    if (a === 'pack') { ui.pack = extra; ui.tsel = 0; play('whoosh'); return render(); }
+    if (a === 'league') { ui.menu = false; if (S.paused) KF.post('/api/host', { action: 'pause' }); ui.league = true; play('whoosh'); return render(); }
+    if (a === 'league-close') { ui.league = false; play('pop'); return render(); }
+    if (a === 'league-reset') { if (!ui.lgConfirm) { ui.lgConfirm = true; play('pop'); setTimeout(() => { ui.lgConfirm = false; render(); }, 4000); return render(); } ui.lgConfirm = false; play('smash'); return KF.post('/api/host', { action: 'leagueReset' }); }
+    if (a === 'ordtog') { play('pop'); return KF.post('/api/host', { action: 'settings', orders: !S.orders }); }
+    if (a === 'xmas') { play('chime'); return KF.post('/api/host', { action: 'settings', xmas: !S.xmas }); }
+    if (a === 'seats') { play('pop'); return KF.post('/api/host', { action: 'settings', maxPlayers: Number(extra) }); }
+    if (a === 'menu-close') { closeMenu(); return; }
+    if (a === 'menu-tables') { ui.menu = false; play('whoosh'); await KF.post('/api/host', { action: 'tables' }); return render(); }
+    if (a === 'menu-title') { ui.menu = false; ui.titleStage = 'pick'; ui.pickSeen = false; setTimeout(() => { ui.pickSeen = true; render(); }, 1300); play('whoosh'); await KF.post('/api/host', { action: 'title' }); return render(); }
+    if (a === 'side') { if (ui.side !== extra) { ui.side = extra; play(extra === 'night' ? 'neon' : 'pop'); render(); } return; }
+    if (a === 'enter') { play(ui.side === 'night' ? 'neon' : 'boing'); await KF.post('/api/host', { action: 'settings', mode: ui.side === 'night' ? 'hot' : 'normal' }); return KF.post('/api/host', { action: 'tables' }); }
+    if (a === 'table-menu') { return KF.post('/api/host', { action: 'tables' }); }
+    if (a === 'table') { play('boing'); return KF.post('/api/host', { action: 'table', table: extra }); }
     if (a === 'kick') { play('whoosh'); return KF.post('/api/host', { action: 'kick', id: extra }); }
     if (a === 'mode') { play(extra === 'hot' ? 'neon' : 'boing'); return KF.post('/api/host', { action: 'settings', mode: extra }); }
     if (a === 'round') { const r = Object.assign({}, S.settings.rounds); r[extra] = !r[extra]; if (!Object.values(r).some(Boolean)) return; play('pop'); return KF.post('/api/host', { action: 'settings', rounds: r }); }
@@ -223,36 +317,93 @@
   document.addEventListener('click', (ev) => {
     audioOn();
     const cta = ev.target.closest('.kf-cta');
-    if (cta) { ev.preventDefault(); play('boing'); play('pop', 0.05); return KF.post('/api/host', { action: 'setup' }); }
+    if (cta) { ev.preventDefault(); play('boing'); play('pop', 0.05); return goPick(); }
     const rp = ev.target.closest('.kf-replay');
     if (rp) { ev.preventDefault(); return replayIntro(); }
     const b = ev.target.closest('[data-act]');
     if (b) { ev.preventDefault(); if (b.disabled) return; act(b.getAttribute('data-act'), b.getAttribute('data-v')); }
     const a = ev.target.closest('a[href]'); if (a) ev.preventDefault();
   });
+  // στο μενού τραπεζιών, το ποντίκι διαλέγει κι αυτό (για να μιλάει ο Παντελής για το σωστό τραπέζι)
+  document.addEventListener('mouseover', (ev) => {
+    if (!S || S.phase !== 'tables') return;
+    const c = ev.target.closest && ev.target.closest('[data-act="table"]'); if (!c) return;
+    const i = KF.tablesIn(ui, S).findIndex((t) => t.k === c.getAttribute('data-v'));
+    if (i >= 0 && i !== (ui.tsel || 0)) { ui.tsel = i; render(); }
+  });
   document.addEventListener('keydown', (ev) => {
     audioOn();
     if (!S) return;
     if (ev.key === 'm' || ev.key === 'M' || ev.key === 'μ' || ev.key === 'Μ') { act('music'); return; }
     if (ev.key === 'Escape' && ui.timeOpen) { ev.preventDefault(); ui.timeOpen = false; return render(); }
-    if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); if (S.phase === 'title') return KF.post('/api/host', { action: 'setup' }); act('pause'); }
+    if (ui.league) { if (['Escape', 'l', 'L', 'λ', 'Λ', 'Enter'].includes(ev.key)) { ev.preventDefault(); ui.league = false; play('pop'); render(); } return; }
+    if (!ui.menu && !S.paused && ['l', 'L', 'λ', 'Λ'].includes(ev.key) && ['title', 'tables', 'lobby', 'final', 'setup'].includes(S.phase)) { ev.preventDefault(); ui.league = true; play('whoosh'); return render(); }
+    if (ui.menu || S.paused) {
+      if (ev.key === 'Escape' || (ev.key === ' ' && S.paused)) { ev.preventDefault(); closeMenu(); }
+      return;
+    }
+    if (['x', 'X', 'χ', 'Χ'].includes(ev.key) && ['title', 'tables', 'lobby', 'setup'].includes(S.phase)) { ev.preventDefault(); return act('xmas'); }
+    if (S.phase === 'title' && ui.titleStage !== 'pick') {
+      if (['Enter', ' ', 'Escape', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) { ev.preventDefault(); play('boing'); goPick(); }
+      return;
+    }
+    if (ev.key === 'Escape') { ev.preventDefault(); return openMenu(); }
+    if (S.phase === 'tables' && ev.key === 'Tab') {
+      ev.preventDefault(); const packs = KF.PACKS(S); const current = packs.findIndex((p) => p.k === (ui.pack || 'main'));
+      ui.pack = packs[(current + 1) % packs.length].k; ui.tsel = 0; play('whoosh'); return render();
+    }
+    if (S.phase === 'tables' && /^[1-9]$/.test(ev.key) && KF.tablesIn(ui, S)[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.tablesIn(ui, S)[Number(ev.key) - 1].k); }
+    if (S.phase === 'title') {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); return act('side', ev.key === 'ArrowLeft' ? 'day' : 'night'); }
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); return act('enter'); }
+    }
+    if (S.phase === 'tables') {
+      const TL = KF.tablesIn(ui, S); const nT = TL.length; const cur = ui.tsel || 0;
+      const mc = KF.menuCols || 3; const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -mc, ArrowDown: mc }[ev.key];
+      if (mv !== undefined) { ev.preventDefault(); const nx = cur + mv; if (nx >= 0 && nx < nT) { ui.tsel = nx; play('pop'); render(); } return; }
+      if (ev.key === 'Enter') { ev.preventDefault(); return act('table', TL[Math.min(cur, nT - 1)].k); }
+    }
+    if (ev.key === ' ' && !['title', 'tables', 'setup', 'lobby', 'final'].includes(S.phase)) { ev.preventDefault(); openMenu(); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); act('skip'); }
+    else if (ev.key === 'Enter' && S.hold) { ev.preventDefault(); act('next'); }
     else if (ev.key === 'Enter') {
-      if (S.phase === 'title') { play('boing'); KF.post('/api/host', { action: 'setup' }); }
-      else if (S.phase === 'setup') { if (ui.timeOpen) { ui.timeOpen = false; render(); } else act('lobby'); }
+      if (S.phase === 'setup') { if (ui.timeOpen) { ui.timeOpen = false; render(); } else act('lobby'); }
       else if (S.phase === 'lobby') act('start');
     }
   });
 
+  // Από την εισαγωγή στον χώρο με τα δύο μαγαζιά: η ταμπέλα μένει, όλα τα άλλα φεύγουν,
+  // η κάμερα «ανοίγει» και από δεξιά ανάβει το Σκυλάδικο.
+  function goPick() {
+    if (ui.titleStage === 'pick' || ui.leaving) return;
+    const done = () => { ui.leaving = false; ui.titleStage = 'pick'; ui.fromIntro = !REDUCED; render(); if (!REDUCED) { setTimeout(() => play('neon'), 1050); setTimeout(() => { ui.fromIntro = false; ui.pickSeen = true; render(); }, 3600); } else ui.pickSeen = true; };
+    if (REDUCED || !screen.querySelector('.h01')) return done();
+    ui.leaving = true; render(); play('whoosh');
+    setTimeout(done, 450);
+  }
+  function openMenu() {
+    if (ui.menu) return;
+    ui.menu = true; ui.timeOpen = false; play('whoosh');
+    if (!S.paused && !['title', 'tables', 'setup', 'lobby', 'final'].includes(S.phase)) KF.post('/api/host', { action: 'pause' });
+    render();
+  }
+  function closeMenu() {
+    ui.menu = false; play('pop');
+    if (S.paused) KF.post('/api/host', { action: 'pause' });
+    render();
+  }
   function replayIntro() {
     const K = window.KF_C['H01-Title'].K; const k = new K();
+    ui.titleStage = 'anim'; ui.leaving = false; ui.fromIntro = false; ui.pickSeen = false;
     ui.introRun = false; render();
     setTimeout(() => { ui.introRun = true; render(); if (!ui.muted) { k.ac(); k.playIntro(); } }, 60);
   }
 
   // Τα κουμπιά ελέγχου φαίνονται μόνο όταν κουνιέται το ποντίκι
   let barTimer = null;
-  document.addEventListener('mousemove', () => { bar.style.opacity = '1'; clearTimeout(barTimer); barTimer = setTimeout(() => { bar.style.opacity = '0'; }, 2500); });
+  const wake = () => { document.body.classList.remove('kf-idle'); clearTimeout(wake.t); wake.t = setTimeout(() => document.body.classList.add('kf-idle'), 4000); };
+  ['mousemove', 'keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true })); wake();
+  document.addEventListener('mousemove', () => { bar.classList.add('show'); clearTimeout(barTimer); barTimer = setTimeout(() => { if (!bar.matches(':hover')) bar.classList.remove('show'); }, 2500); });
 
   // ---- σύνδεση ----
   KF.connect('/events?role=host', {

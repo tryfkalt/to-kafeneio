@@ -3,7 +3,7 @@
   // πόση ώρα χαμηλώνει η μουσική για κάθε εφέ (τα μικρά κλικ δεν τη χαμηλώνουν)
   const DUCK = { sting: 2.4, drum: 2.2, rattle: 1.6, smash: 0.8, stamp: 0.8, buzzer: 1, applause: 2.6, cheer: 2.8, neon: 0.8, thud: 0.6 };
   const K = {
-  _ac: null, _lib: null, _out: null, muted: false, volume: 0.55,
+  _ac: null, _lib: null, _out: null, muted: false, volume: 0.55, volumeScale: 1,
   ac() {
     if (!this._ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; this._ac = new AC(); }
     if (this._ac.state === 'suspended') this._ac.resume();
@@ -11,7 +11,7 @@
   },
   lib(ctx) {
     if (this._lib) return this._lib;
-    const out = ctx.createGain(); out.gain.value = this.volume; this._out = out;
+    const out = ctx.createGain(); out.gain.value = this.volume * this.volumeScale; this._out = out;
     const comp = ctx.createDynamicsCompressor(); out.connect(comp); comp.connect(ctx.destination);
     const env = (g, t, a, p, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
     const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -107,7 +107,13 @@
     try { L[name](ctx.currentTime + 0.02 + (delay || 0)); } catch (e) {}
     const M = window.KF_MUSIC; if (M && M.ctx && DUCK[name]) M.duck((delay || 0) + DUCK[name]);
   },
-  setVolume(v) { this.volume = v; if (this._out) this._out.gain.value = v; }
+  setVolume(v) { this.volume = v; if (this._out) this._out.gain.value = v * this.volumeScale; },
+  setVolumeScale(v) {
+    const scale = Math.max(0, Math.min(1, v));
+    if (scale === this.volumeScale) return;
+    this.volumeScale = scale;
+    if (this._out && this._ac) this._out.gain.setTargetAtTime(this.volume * scale, this._ac.currentTime, 0.12);
+  }
   };
   g.KF_SND = K;
 })(window);

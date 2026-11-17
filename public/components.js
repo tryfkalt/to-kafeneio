@@ -215,9 +215,10 @@ class __K {
     const sec = Number(this.props.sec ?? 45);
     const total = Number(this.props.total ?? 60);
     const hot = this.props.mode === 'hot';
-    const urgent = sec <= 10;
+    const inf = total >= 900; // «Χωρίς χρόνο»
+    const urgent = !inf && sec <= 10;
     const N = 30;
-    const lit = Math.round(N * Math.max(0, Math.min(1, sec / total)));
+    const lit = inf ? N : Math.round(N * Math.max(0, Math.min(1, sec / total)));
     const bs = Math.round(s * 0.085);
     const r = s / 2 - bs / 2 - 2;
     const litC = hot ? (urgent ? '#FF2E4D' : '#FF4FB0') : (urgent ? '#E0603D' : '#F2B23A');
@@ -233,7 +234,7 @@ class __K {
     const pap = Math.round(bs * 1.3);
     const discS = Math.round(s * 0.7);
     return {
-      s, sec, beads, bs,
+      inf, s, sec, beads, bs,
       bb: Math.max(2, Math.round(s * 0.008)),
       pap,
       papX: Math.round(s / 2 + r * Math.cos(aP) - pap / 2),
@@ -258,8 +259,8 @@ const __f = function Timer(props){ const __k = new __K(); __k.props = props || {
 const v = __k.renderVals() || {};
 return `<div style="width: ${E(v.s)}px; height: ${E(v.s)}px; position: relative; flex: none; font-family: 'Fira Sans Extra Condensed', sans-serif; color: #1E130C">
   <div style="position: absolute; left: ${E(v.discX)}px; top: ${E(v.discX)}px; width: ${E(v.discS)}px; height: ${E(v.discS)}px; box-sizing: border-box; border-radius: 50%; border: ${E(v.bw)}px solid ${E(v.ring)}; background: ${E(v.disc)}; box-shadow: ${E(v.discShadow)}; display: flex; flex-direction: column; align-items: center; justify-content: center">
-    <span class="${E(v.numCls)}" style="font-weight: 900; font-size: ${E(v.sec >= 100 ? Math.round(v.fs * 0.7) : v.fs)}px; line-height: .9; color: ${E(v.numC)}; text-shadow: ${E(v.numGlow)}">${E(v.sec >= 100 ? Math.floor(v.sec / 60) + ':' + String(v.sec % 60).padStart(2, '0') : v.sec)}</span>
-    <span style="font-weight: 800; font-size: ${E(v.ls)}px; letter-spacing: 2px; color: ${E(v.lblC)}">${v.sec >= 100 ? 'ΛΕΠΤΑ' : 'ΔΕΥΤ.'}</span>
+    <span class="${E(v.numCls)}" style="font-weight: 900; font-size: ${E(v.sec >= 100 ? Math.round(v.fs * 0.7) : v.fs)}px; line-height: .9; color: ${E(v.numC)}; text-shadow: ${E(v.numGlow)}">${E(v.inf ? '∞' : v.sec >= 100 ? Math.floor(v.sec / 60) + ':' + String(v.sec % 60).padStart(2, '0') : v.sec)}</span>
+    <span style="font-weight: 800; font-size: ${E(v.ls)}px; letter-spacing: 2px; color: ${E(v.lblC)}">${v.inf ? 'ΧΡΟΝΟΣ' : v.sec >= 100 ? 'ΛΕΠΤΑ' : 'ΔΕΥΤ.'}</span>
   </div>
   ${(v.beads || []).map((b, __i1) => `
     <span class="kf-bead" style="position: absolute; left: ${E(b.x)}px; top: ${E(b.y)}px; width: ${E(v.bs)}px; height: ${E(v.bs)}px; box-sizing: border-box; border-radius: 50%; border: ${E(v.bb)}px solid #1E130C; background: ${E(b.c)}; box-shadow: ${E(b.g)}"></span>

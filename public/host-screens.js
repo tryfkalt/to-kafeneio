@@ -48,10 +48,11 @@
 
   // ---------- H02 Ρυθμίσεις ----------
   const TIMES = [
-    { c: 'write', n: 'Γράψιμο απαντήσεων', o: [['fast', 'Γρήγορα', '~35″'], ['normal', 'Κανονικά', '~60″'], ['relaxed', 'Άνετα', '~90″'], ['free', 'Χωρίς βιασύνη', '5′']] },
-    { c: 'vote', n: 'Ψηφοφορία και συζήτηση', o: [['fast', 'Γρήγορα', '~20″'], ['normal', 'Κανονικά', '~30″'], ['relaxed', 'Άνετα', '~45″'], ['free', 'Χωρίς βιασύνη', '5′']] },
+    { c: 'write', n: 'Γράψιμο απαντήσεων', o: [['fast', 'Γρήγορα', '~35″'], ['normal', 'Κανονικά', '~60″'], ['relaxed', 'Άνετα', '~90″'], ['free', 'Χωρίς χρόνο', '∞']] },
+    { c: 'vote', n: 'Ψηφοφορία και συζήτηση', o: [['fast', 'Γρήγορα', '~20″'], ['normal', 'Κανονικά', '~30″'], ['relaxed', 'Άνετα', '~45″'], ['free', 'Χωρίς χρόνο', '∞']] },
     { c: 'reveal', n: 'Αποκαλύψεις και πίνακας', o: [['fast', 'Γρήγορες', 'ΛΙΓΟ'], ['normal', 'Κανονικές', 'ΜΕΤΡΙΑ'], ['relaxed', 'Αργές', 'ΠΟΛΥ']] }
   ];
+  KF.TIMES = TIMES;
   const timeSummary = (t) => {
     const T = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, t || {});
     if (T.write === 'normal' && T.vote === 'normal' && T.reveal === 'normal') return 'Κανονικοί';
@@ -77,43 +78,44 @@
     const st = S.settings; const isHot = hot(S);
     const rounds = [
       { k: 'xafies', n: 'Ο Χαφιές', t: 'Ένας έχει άλλη ερώτηση. Βρείτε τον.', a: '#E3A92B' },
-      { k: 'paroimies', n: 'Παροιμίες', t: 'Τελειώστε την παροιμία. Ψηφίζει η παρέα.', a: '#5A7330' },
-      { k: 'diki', n: 'Η Δίκη', t: 'Ποιος φταίει; Μάρτυρες εναντίον δικαιολογίας.', a: '#A8412C' },
+      { k: 'paroimies', n: 'Παροιμίες', t: 'Γράψτε το τέλος. Ψηφίζει η παρέα.', a: '#5A7330' },
+      { k: 'diki', n: 'Η Δίκη', t: 'Ποιος φταίει; Ψηφίζουν οι ένορκοι.', a: '#A8412C' },
       { k: 'koutso', n: 'Κουτσομπολιό', t: 'Ανώνυμες απαντήσεις. Ποιος τα ’γραψε;', a: '#B8336A' },
       { k: 'quiz', n: 'Τριβιαδόρικο', t: 'Γνώσεις και ταχύτητα. Και κάρφωμα!', a: '#2F6FD0' },
       { k: 'posa', n: 'Πόσα;', t: 'Πες έναν αριθμό. Ο πιο κοντινός κερδίζει.', a: '#E0603D' },
       { k: 'crowd', n: 'Τι Λέει η Παρέα', t: 'Γράψε ό,τι γράφουν όλοι. Μη μείνεις μόνος!', a: '#2E9C78' },
       { k: 'liar', n: 'Ο Καλύτερος Ψεύτης', t: 'Γράψε ψέμα, βρες την αλήθεια.', a: '#8C6FE0' },
       { k: 'pic', n: 'Θολή Εικόνα', t: 'Η εικόνα ξεσκεπάζεται. Βρες τη πρώτος!', a: '#1E8EC0' },
-      { k: 'draw', n: 'Ζωγράφισε', t: 'Ένας ζωγραφίζει, οι άλλοι μαντεύουν.', a: '#D9577F' }
+      { k: 'draw', n: 'Ζωγράφισε', t: 'Ένας ζωγραφίζει, οι άλλοι μαντεύουν.', a: '#D9577F' },
+      { k: 'poios', n: 'Ποιος θα…;', t: 'Ψηφίστε ποιος από την παρέα ταιριάζει στην ερώτηση.', a: '#3D63C9' },
+      { k: 'mimos', n: 'Παντομίμα', t: 'Δείξε τη λέξη χωρίς να μιλήσεις. Οι άλλοι μαντεύουν.', a: '#D2563A' },
+      { k: 'metag', n: 'Μεταγλώττιση', t: 'Γράψε την ατάκα που λείπει από το σκετσάκι.', a: '#2C5E8C' }
     ];
+    const roundChoices = rounds.filter((r) => !isHot || (S.hotRounds || []).includes(r.k));
     const lengths = [{ v: 1, n: 'Σύντομο', s: '5 ΓΥΡΟΙ' }, { v: 2, n: 'Κανονικό', s: '8 ΓΥΡΟΙ' }, { v: 3, n: 'Μέχρι το πρωί', s: '12 ΓΥΡΟΙ' }];
-    const nOn = rounds.filter((r) => st.rounds[r.k]).length;
+    const nOn = roundChoices.filter((r) => st.rounds[r.k]).length;
     return root(S, `${bg(S)}
   <div style="position: absolute; left: 80px; top: 120px; display: flex; flex-direction: column; gap: 10px">
     <h1 class="${isHot ? 'kf-neontxt' : 'kf-sign'}" style="margin: 0; font-size: 100px">Στήσε το τραπέζι</h1>
     <p style="margin: 0; font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#1E130C'}">Ο οικοδεσπότης διαλέγει από το λάπτοπ. Οι άλλοι, καφεδάκι.</p>
   </div>
   <div style="position: absolute; left: 80px; top: 320px; display: flex; gap: 32px">
-    <button data-act="mode" data-v="normal" class="kf-card" style="width: 500px; height: 200px; position: relative; padding: 0; background: #F7F3EA; overflow: hidden; ${!isHot ? 'outline: 8px solid #E3A92B; outline-offset: 6px;' : 'opacity: .75;'} display: flex; flex-direction: column; text-align: left; cursor: pointer; font-family: inherit; color: #1E130C">
-      <div class="kf-gingham" style="height: 38px; width: 100%; border-bottom: 5px solid #1E130C"></div>
-      <div style="flex: 1; display: flex; align-items: center; gap: 18px; padding: 0 24px">
-        ${icon('cup', 100)}
-        <div style="display: flex; flex-direction: column; gap: 4px">
-          <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 48px; line-height: 1">Κανονικό</span>
-          <span style="font-weight: 600; font-size: 32px">Για όλη την οικογένεια</span>
-        </div>
-      </div>
-      ${!isHot ? '<span class="kf-lbl" style="position: absolute; right: 20px; top: 50px; font-size: 22px; background: #E3A92B; border: 4px solid #1E130C; border-radius: 10px; padding: 2px 10px">ΕΠΙΛΟΓΗ</span>' : ''}
-    </button>
-    <button data-act="mode" data-v="hot" class="kf-hcard" style="width: 500px; height: 200px; background: radial-gradient(ellipse at 30% 0, #6A0F2A, #14060F 75%); display: flex; align-items: center; gap: 18px; padding: 0 24px; position: relative; border-width: 3px; cursor: pointer; text-align: left; font-family: inherit; ${isHot ? 'outline: 6px solid #FF4FB0; outline-offset: 8px;' : 'opacity: .85;'}">
-      ${icon('chili', 100)}
+    ${isHot
+      ? `<div class="kf-hcard" style="width: 1032px; height: 200px; background: radial-gradient(ellipse at 20% 0, #4A0F3A, #14060F 75%); display: flex; align-items: center; gap: 26px; padding: 0 34px; position: relative; border-width: 3px; box-sizing: border-box">
+      ${icon('chili', 110)}
       <div style="display: flex; flex-direction: column; gap: 6px">
-        <span class="kf-neontxt kf-neon" style="font-size: 60px">Καυτό</span>
-        <span style="font-weight: 600; font-size: 30px; color: #FFF1F6">3 τα ξημερώματα</span>
+        <span class="kf-neontxt kf-neon" style="font-size: 64px">${KF.CLUB || 'Το Σκυλάδικο'}</span>
+        <span style="font-weight: 600; font-size: 30px; color: #FFF1F6">Απόψε μόνο για μεγάλους. Ερωτήσεις 18+.</span>
       </div>
-      <span class="kf-lbl kf-wiggle" style="position: absolute; right: 20px; top: 20px; font-size: 26px; color: #14060F; background: #FF4FB0; border-radius: 10px; padding: 2px 12px">18+</span>
-    </button>
+      <span class="kf-lbl kf-wiggle" style="position: absolute; right: 26px; top: 24px; font-size: 30px; color: #14060F; background: #FF4FB0; border-radius: 12px; padding: 2px 14px">18+</span>
+    </div>`
+      : `<div class="kf-card" style="width: 1032px; height: 200px; background: #F7F3EA; display: flex; align-items: center; gap: 26px; padding: 0 34px; position: relative; box-sizing: border-box; color: #1E130C">
+      ${icon('cup', 110)}
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span class="kf-sign" style="font-size: 64px; color: #1B2A4A; text-shadow: none">Το Καφενείο</span>
+        <span style="font-weight: 600; font-size: 30px">Για όλη την οικογένεια.</span>
+      </div>
+    </div>`}
   </div>
   <button data-act="final" aria-pressed="${st.final !== false}" class="kf-card" style="position: absolute; left: 1144px; top: 320px; width: 330px; height: 200px; padding: 14px 18px; background: ${st.final !== false ? 'linear-gradient(180deg, #FFF1C9, #F7F3EA)' : '#F7F3EA'}; border-top: 18px solid #F5C04A; display: flex; flex-direction: column; gap: 6px; text-align: left; cursor: pointer; font-family: inherit; color: #1E130C; ${st.final !== false ? '' : 'filter: grayscale(.85); opacity: .7;'}">
     <div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
@@ -123,13 +125,19 @@
     <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 36px; line-height: 1">Το Γλέντι</span>
     <span style="font-weight: 600; font-size: 24px; line-height: 1.1">Τελικός με twist. Όλα ×3!</span>
   </button>
-  <div style="position: absolute; left: 80px; top: 548px; display: grid; grid-template-columns: repeat(5, 334px); grid-auto-rows: 160px; gap: 18px 19px">
-    ${rounds.map((r, i) => { const on = !!st.rounds[r.k]; const last = on && nOn === 1; return `
-      <button data-act="round" data-v="${r.k}" aria-pressed="${on}" class="kf-card kf-rise" style="height: 160px; background: #F7F3EA; padding: 10px 14px 10px; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 4px; align-items: center; text-align: left; animation-delay: ${0.05 * (i + 1)}s; border-top: 14px solid ${r.a}; cursor: ${last ? 'not-allowed' : 'pointer'}; font-family: inherit; color: #1E130C; position: relative; ${on ? '' : 'filter: grayscale(.85); opacity: .7;'}">
-        ${icon(r.k, 64)}
-        <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: ${r.n.length > 14 ? 24 : 31}px; line-height: 1">${r.n}</span>
-        <span style="grid-column: 1 / 3; align-self: start; font-weight: 600; font-size: 21px; line-height: 1.12; padding-right: 66px">${r.t}</span>
-        <span style="position: absolute; right: 10px; bottom: 10px; width: 64px; height: 36px; border-radius: 18px; border: 4px solid #1E130C; background: ${on ? '#57C29A' : '#C9C2B4'}; box-sizing: border-box"><span style="position: absolute; ${on ? 'right' : 'left'}: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: #F7F3EA; border: 3px solid #1E130C; box-sizing: border-box"></span></span>
+  <div style="position: absolute; left: 80px; top: 522px; font-weight: 900; font-size: 24px; letter-spacing: 2px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 2px 0 #1E130C">${isHot ? 'ΣΚΥΛΑΔΙΚΟ · 18+' : 'ΚΑΦΕΝΕΙΟ · ΓΙΑ ΟΛΟΥΣ'}</div>
+  <button data-act="xmas" aria-pressed="${!!S.xmas}" class="kf-card" style="position: absolute; left: 1144px; top: 522px; width: 680px; height: 36px; padding: 0 14px; border: 3px solid ${S.xmas ? '#C8302A' : '#1E130C'}; background: ${S.xmas ? 'linear-gradient(90deg, #C8302A, #2E7A5A)' : '#F7F3EA'}; color: ${S.xmas ? '#FFFFFF' : '#1E130C'}; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-family: inherit; box-sizing: border-box">
+    <span style="font-weight: 900; font-size: 19px">🎄 Χριστουγεννιάτικο υλικό</span>
+    <span style="font-weight: 600; font-size: 17px">${isHot ? 'Μόνο 18+ ερωτήσεις' : 'Ερωτήσεις και παραγγελιές'}</span>
+    <span style="font-weight: 900; font-size: 17px">${S.xmas ? 'ΕΝΕΡΓΟ' : 'ΑΝΕΝΕΡΓΟ'}</span>
+  </button>
+  <div style="position: absolute; left: 80px; top: 560px; display: grid; grid-template-columns: repeat(5, 334px); grid-auto-rows: 106px; gap: 12px 19px">
+    ${roundChoices.map((r, i) => { const on = !!st.rounds[r.k]; const last = on && nOn === 1; return `
+      <button data-act="round" data-v="${r.k}" aria-pressed="${on}" class="kf-card kf-rise" style="height: 106px; box-sizing: border-box; background: #F7F3EA; padding: 7px 10px; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center; text-align: left; animation-delay: ${0.05 * (i + 1)}s; border-top: 10px solid ${r.a}; cursor: ${last ? 'not-allowed' : 'pointer'}; font-family: inherit; color: #1E130C; position: relative; ${on ? '' : 'filter: grayscale(.85); opacity: .7;'}">
+        ${icon(r.k, 52)}
+        <span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: ${r.n.length > 14 ? 22 : 27}px; line-height: 1">${r.n}</span>
+        <span style="grid-column: 1 / 3; align-self: start; font-weight: 600; font-size: 17px; line-height: 1.08; padding-right: 58px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">${r.t}</span>
+        <span style="position: absolute; right: 10px; bottom: 8px; width: 54px; height: 30px; border-radius: 16px; border: 3px solid #1E130C; background: ${on ? '#57C29A' : '#C9C2B4'}; box-sizing: border-box"><span style="position: absolute; ${on ? 'right' : 'left'}: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #F7F3EA; border: 2px solid #1E130C; box-sizing: border-box"></span></span>
       </button>`; }).join('')}
   </div>
   <div style="position: absolute; left: 80px; top: 930px; display: flex; align-items: center; gap: 18px">
@@ -139,6 +147,7 @@
         <span class="kf-lbl" style="font-size: 20px; letter-spacing: 1px">${l.s}</span>
       </button>`).join('')}
   </div>
+  <button data-act="table-menu" style="position: absolute; left: 80px; top: 1036px; background: none; border: none; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C; font-family: inherit; font-weight: 700; font-size: 24px; cursor: pointer; text-decoration: underline; z-index: 3">← Τραπέζια</button>
   <button data-act="lobby" class="${isHot ? 'kf-hbtn' : 'kf-btn'} kf-jelly" style="position: absolute; left: 1110px; top: 918px; height: 112px; padding: 0 44px; font-size: 46px">Άνοιξε το λόμπι</button>
   <button data-act="times" class="kf-card" style="position: absolute; right: 70px; top: 120px; height: 96px; min-width: 300px; padding: 0 26px; background: #F7F3EA; display: flex; align-items: center; gap: 14px; cursor: pointer; font-family: inherit; color: #1E130C">
     ${icon('cup', 56)}<span style="display: flex; flex-direction: column; align-items: flex-start"><span style="font-weight: 900; font-size: 34px; line-height: 1">⏱ Χρόνοι</span><span class="kf-lbl" style="font-size: 19px; letter-spacing: 1px; color: #5B4636">${E(KF.up(timeSummary(st.time)))}</span></span>
@@ -148,16 +157,23 @@
   ${panteli(S, 1590, 250, 170)}`);
   };
 
+  // Ποιος έχει το στέμμα 👑 (ξεκινάει από το κινητό του)
+  const crownLine = (S, isHot) => {
+    const c = (S.players || []).find((p) => p.id === S.crown);
+    if (!c) return isHot ? 'Γαρύφαλλα για όλους! Ξεκινάμε όποτε θέλετε.' : 'Όλοι μέσα; Πατήστε «Ξεκινάμε».';
+    return `${KF.isF(c) ? 'Η' : 'Ο'} ${c.name} έχει το στέμμα: ξεκινάει από το κινητό!`;
+  };
   // ---------- H03 Λόμπι ----------
   H.lobby = (S) => {
     const isHot = hot(S); const n = S.players.length;
     // 10 καρέκλες· όταν έρθει ο 10ος, το τραπέζι «μεγαλώνει» σε 16 (2 σειρές × 8, πιο μικρές)
-    const SN = n >= 10 ? 16 : 10; const cols = SN === 16 ? 8 : 5; const sc = SN === 16 ? 0.64 : 0.9;
+    const capN = Math.min(16, (S.settings && S.settings.maxPlayers) || 16); const big = capN > 10 && n >= 10;
+    const SN = big ? capN : Math.min(capN, 10); const cols = big ? 8 : 5; const sc = big ? 0.64 : 0.9;
     const cw = Math.round(180 * sc), chh = Math.round(320 * sc);
     const seats = []; for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
     const line = n === 0 ? (isHot ? 'Μπείτε, μπείτε! Το μαγαζί είναι ανοιχτό.' : 'Καλησπέρα σας! Σκανάρετε και καθίστε.')
       : n < S.minPlayers ? `Ακόμα ${S.minPlayers - n} και ξεκινάμε!`
-      : n >= 16 ? 'Γεμίσαμε! Πάμε;' : n >= 10 ? 'Φέρνω κι άλλες καρέκλες! Χωράμε μέχρι 16.' : (isHot ? 'Γαρύφαλλα για όλους! Ξεκινάμε όποτε θέλετε.' : 'Όλοι μέσα; Πατήστε «Ξεκινάμε».');
+      : n >= 16 ? 'Γεμίσαμε! Πάμε;' : n >= 10 ? 'Φέρνω κι άλλες καρέκλες! Χωράμε μέχρι 16.' : crownLine(S, isHot);
     const canStart = n >= S.minPlayers;
     const urlShort = S.joinBase.replace(/^https?:\/\//, '');
     return root(S, `${bg(S)}
@@ -165,7 +181,7 @@
   <div style="position: absolute; left: 80px; top: 96px; display: flex; align-items: center; gap: 26px">
     <h1 class="${isHot ? 'kf-neontxt kf-neon' : 'kf-sign'}" style="margin: 0; font-size: ${isHot ? 104 : 96}px">${isHot ? 'Πιάστε τραπέζι!' : 'Πιάστε καρέκλα!'}</h1>
   </div>
-  <span class="kf-lbl" style="position: absolute; left: 790px; top: 252px; font-size: 32px; height: 58px; padding: 0 22px; display: inline-flex; align-items: center; border-radius: 29px; border: 4px solid ${isHot ? '#FF4FB0' : '#1E130C'}; background: ${isHot ? 'rgba(255,79,176,.16)' : '#F7F3EA'}; color: ${isHot ? '#FFF1F6' : '#1E130C'}">${n} / ${SN} ΣΤΟ ΤΡΑΠΕΖΙ</span>
+  <span class="kf-lbl" style="position: absolute; left: 790px; top: 252px; font-size: 32px; height: 58px; padding: 0 22px; display: inline-flex; align-items: center; border-radius: 29px; border: 4px solid ${isHot ? '#FF4FB0' : '#1E130C'}; background: ${isHot ? 'rgba(255,79,176,.16)' : '#F7F3EA'}; color: ${isHot ? '#FFF1F6' : '#1E130C'}">${n} / ${capN} ΣΤΟ ΤΡΑΠΕΖΙ</span>
   <div style="position: absolute; left: 80px; top: 250px; width: 640px; height: 760px; box-sizing: border-box; border-radius: 34px; border: 6px solid ${isHot ? '#FF4FB0' : '#1E130C'}; box-shadow: ${isHot ? '0 0 0 8px #14060F, 0 0 0 11px rgba(255,79,176,.6), 0 0 60px rgba(255,79,176,.45)' : '0 12px 0 #1E130C, 0 26px 60px rgba(0,0,0,.3)'}; background: ${isHot ? '#F7F3EA' : 'linear-gradient(118deg, rgba(110,104,96,0) 38%, rgba(110,104,96,.18) 40%, rgba(110,104,96,0) 43%), radial-gradient(ellipse at 30% 20%, #FFFFFF, #E6E0D6 78%)'}; padding: 26px 30px; display: flex; flex-direction: column; align-items: center; gap: 18px; color: #1E130C">
     <span style="font-weight: 800; font-size: 36px">Σκάναρε με το κινητό</span>
     <div data-static style="width: 390px; height: 390px; box-sizing: border-box; padding: 14px; background: #FFFFFF; border: 6px solid #1E130C; border-radius: 18px; display: flex; align-items: center; justify-content: center">${KF.qrSvg(S.joinUrl, 350)}</div>
@@ -175,16 +191,19 @@
       ${S.code.split('').map((c) => `<span class="kf-num" style="width: 96px; height: 116px; border-radius: 18px; border: 5px solid #1E130C; background: ${isHot ? '#FF4FB0' : '#1B4F9C'}; color: ${isHot ? '#14060F' : '#F7F3EA'}; display: flex; align-items: center; justify-content: center; font-size: 96px; box-shadow: 0 8px 0 #1E130C">${E(c)}</span>`).join('')}
     </div>
   </div>
-  ${bubble(S, line, 1240, 120, 420)}
+  ${S.settings && S.settings.hideCode ? `<div style="position: absolute; left: 80px; top: 250px; width: 640px; height: 760px; border-radius: 34px; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); background: ${isHot ? 'rgba(20,6,15,.55)' : 'rgba(10,40,40,.45)'}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #FFF3DC; text-align: center; padding: 40px; box-sizing: border-box"><span style="font-size: 90px">🙈</span><span style="font-weight: 900; font-size: 44px">Κρυφός κωδικός</span><span style="font-weight: 700; font-size: 28px; line-height: 1.25">Ο οικοδεσπότης τον λέει στην παρέα.<br>Esc → Μενού για να φανεί.</span></div>` : ''}
+  ${S.settings && S.settings.locked ? `<span class="kf-lbl" style="position: absolute; left: 790px; top: 196px; font-size: 26px; padding: 4px 18px; border-radius: 20px; background: #1B2A4A; color: #FFF3DC">🔒 ΚΛΕΙΣΤΟ ΤΡΑΠΕΖΙ</span>` : ''}
+  <div style="position: absolute; left: 1240px; bottom: 846px; width: 420px">${bubble(S, line, 0, 0, 420).replace('position: absolute; left: 0px; top: 0px;', 'position: relative;')}</div>
   ${panteli(S, 1680, 40, 230)}
-  <div style="position: absolute; left: 790px; top: 330px; display: grid; grid-template-columns: repeat(${cols}, ${cw}px); gap: ${SN === 16 ? '26px 12px' : '16px 22px'}">
-    ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${SN === 16 ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${SN === 16 ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}</div>`).join('')}
+  <div style="position: absolute; left: 790px; top: 330px; display: grid; grid-template-columns: repeat(${cols}, ${cw}px); gap: ${big ? '26px 12px' : '16px 22px'}">
+    ${seats.map((p, i) => `<div data-key="${p ? p.id : 'e' + i}" class="${p ? 'kf-drop' : ''}" style="position: relative; width: ${cw}px; height: ${chh}px"><div style="transform: scale(${sc}); transform-origin: 0 0">${p ? C.Chair({ pname: p.name, kind: p.kind, color: p.color, state: p.connected ? 'seated' : 'out', mode: S.mode }) : C.Chair({ pname: '', kind: 'briki', color: '#2F6FD0', state: 'empty', mode: S.mode })}</div>${p && !p.connected ? `<button data-act="kick" data-v="${p.id}" style="position: absolute; left: 4px; right: 4px; top: ${Math.round(96 * sc / 0.9)}px; height: ${big ? 34 : 44}px; border-radius: 22px; border: 3px solid #1E130C; background: #F7F3EA; color: #A8412C; font-family: inherit; font-weight: 900; font-size: ${big ? 15 : 20}px; cursor: pointer; box-shadow: 0 4px 0 #1E130C">Ελευθέρωσε</button>` : ''}${p && p.id === S.crown ? `<span class="kf-pop" title="Οικοδεσπότης" style="position: absolute; right: -${Math.round(14 * sc)}px; top: ${Math.round(70 * sc)}px; transform: rotate(18deg); z-index: 2">${icon('crown', big ? 40 : 56)}</span>` : ''}</div>`).join('')}
   </div>
   <div style="position: absolute; right: 70px; top: 950px; display: flex; align-items: center; gap: 20px">
-    <span style="font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 3px 0 #1E130C">${canStart ? 'Ο οικοδεσπότης πατάει' : 'Χρειάζονται τουλάχιστον 3'}</span>
+    <span style="font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 3px 0 #1E130C">${canStart ? 'Ο οικοδεσπότης πατάει' : 'Χρειάζονται τουλάχιστον ' + S.minPlayers}</span>
     <button data-act="start" ${canStart ? '' : 'disabled'} class="${isHot ? 'kf-hbtn' : 'kf-btn'} ${canStart ? 'kf-jelly' : ''}" style="height: 96px; padding: 0 44px; font-size: 46px; ${canStart ? '' : 'background: #C9C2B4; opacity: .55; cursor: not-allowed'}">Ξεκινάμε</button>
   </div>
-  <button data-act="back" style="position: absolute; left: 80px; top: 1028px; background: none; border: none; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C; font-family: inherit; font-weight: 700; font-size: 24px; cursor: pointer; text-decoration: underline">← Ρυθμίσεις</button>`);
+  <button data-act="back" style="position: absolute; left: 80px; top: 1028px; background: none; border: none; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C; font-family: inherit; font-weight: 700; font-size: 24px; cursor: pointer; text-decoration: underline">${S.table && S.table !== 'vradia' ? '← Τραπέζια' : '← Ρυθμίσεις'}</button>
+  <div style="position: absolute; left: 1130px; top: 248px; display: flex; align-items: center; gap: 10px; height: 62px; padding: 0 22px 0 8px; border-radius: 31px; border: 4px solid #1E130C; background: ${KF.tableOf(S).color}; color: ${KF.tableOf(S).on}; box-shadow: 0 5px 0 #1E130C">${icon(KF.tableOf(S).icon, 50)}<span class="kf-lbl" style="font-size: 28px">${E(KF.up(KF.tableOf(S).name))}</span></div>`);
   };
 
   // ---------- H04 Εισαγωγή γύρου ----------
@@ -380,7 +399,7 @@
       <span style="font-family: 'Noto Serif Display', serif; font-style: italic; font-weight: 800; font-size: ${fitSize('Κατηγορείται ότι ' + S.p.charge, 82, 82, 82, 70)}px; line-height: 1.12; flex: 1">Κατηγορείται ότι ${E(S.p.charge)}</span>
       <div style="display: flex; align-items: flex-end; gap: 20px"><span style="font-weight: 700; font-size: 36px">Ο κατηγορούμενος:</span><span style="flex: 1; border-bottom: 5px dashed #1E130C; height: 40px; position: relative"><span class="kf-num" style="position: absolute; left: 20px; bottom: 2px; font-size: 52px; color: #A8412C">;</span></span></div>
     </div>
-    <div style="position: absolute; right: -30px; top: 60px; transform: rotate(14deg)"><span class="kf-stampbox kf-stamp" style="font-size: 44px; color: #A8412C; animation-delay: .8s">ΚΑΤΕΠΕΙΓΟΝ</span></div>
+    <div style="position: absolute; right: 40px; bottom: 150px; transform: rotate(-10deg)"><span class="kf-stampbox kf-stamp" style="font-size: 44px; color: #A8412C; animation-delay: .8s">ΚΑΤΕΠΕΙΓΟΝ</span></div>
     <div style="position: absolute; left: -40px; bottom: 40px; transform: rotate(-18deg)"><div class="kf-stamp" style="width: 170px; height: 170px; box-sizing: border-box; border-radius: 50%; border: 8px double #1B4F9C; color: #1B4F9C; display: flex; align-items: center; justify-content: center; text-align: center; opacity: .85; animation-delay: 1s"><span class="kf-lbl" style="font-size: 26px; line-height: 1.1">ΚΑΦΕ<br>ΝΕΙΟ<br>★</span></div></div>
   </div>
   <div style="position: absolute; left: 1330px; top: 110px; width: 500px; display: flex; flex-direction: column; align-items: center; gap: 22px">
@@ -624,7 +643,7 @@
   ${[120, 380, 640, 1500, 1720, 980, 260, 1840].map((x, i) => `<div class="kf-fall" style="position: absolute; left: ${x}px; top: 0; animation-delay: ${(-i * 0.9).toFixed(1)}s; animation-duration: ${5 + (i % 3)}s">${icon(i % 2 ? 'plate' : 'shards', 60 + (i % 3) * 16)}</div>`).join('')}
   <div style="position: absolute; left: 0; right: 0; top: 70px; display: flex; flex-direction: column; align-items: center; gap: 8px">
     <span class="kf-lbl kf-pop" style="font-size: 34px; color: #F7F3EA; text-shadow: 0 3px 0 #1E130C">ΤΕΛΙΚΟΣ ΓΥΡΟΣ</span>
-    <div class="kf-stamp" style="animation-delay: .3s">${isHot ? '<span class="kf-neontxt kf-neon" style="font-size: 190px">Το Γλέντι!</span>' : '<span class="kf-sign" style="font-size: 180px">Το Γλέντι!</span>'}</div>
+    <div class="kf-stamp" style="animation-delay: .3s; margin-top: 18px">${isHot ? '<span class="kf-neontxt kf-neon" style="font-size: 190px">Το Γλέντι!</span>' : '<span class="kf-sign" style="font-size: 180px">Το Γλέντι!</span>'}</div>
     <span class="kf-pop" style="animation-delay: .9s; font-family: 'Commissioner', sans-serif; font-weight: 900; font-variation-settings: 'FLAR' 100, 'VOLM' 100; font-size: 64px; line-height: 1; background: linear-gradient(180deg, #FFF6C8 0%, #F5C04A 46%, #A8661B 54%, #FFE08A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 3px #1E130C">ΟΛΑ ΜΕΤΡΑΝΕ ΤΡΙΠΛΑ</span>
   </div>
   <div style="position: absolute; left: 120px; top: 520px; width: 1040px; display: flex; flex-direction: column; gap: 20px">

@@ -16,8 +16,18 @@ const HOST_KEY = process.env.HOST_KEY || crypto.randomBytes(5).toString('hex');
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 const SEAT_HOLD_MS = 10 * 60 * 1000;
 const MAX_PLAYERS = 16;
+// Γιορτινό θέμα: μόνο του από 1 Δεκεμβρίου ως τα Φώτα, εκτός αν ο οικοδεσπότης το αλλάξει από το μενού
+const xmasNow = () => { if (typeof G.settings.xmas === 'boolean') return G.settings.xmas; if (process.env.KF_XMAS) return process.env.KF_XMAS === '1'; const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); };
+const LOG = { dir: process.env.KF_LOGS || require('path').join(__dirname, 'logs'), last: 0 };
 const MIN_PLAYERS = 3;
 const SPEED = Number(process.env.KF_SPEED) || 1;
+// Πολλά δωμάτια (για online φιλοξενία): ενεργό όταν υπάρχει δημόσια διεύθυνση ή KF_MULTI=1.
+// Στο σπίτι (LAN) υπάρχει ένα δωμάτιο, όπως πάντα.
+const MULTI = !!PUBLIC_URL || process.env.KF_MULTI === '1';
+const MAX_ROOMS = Number(process.env.KF_MAX_ROOMS) || 300;
+const ROOM_IDLE_MS = 3 * 60 * 60 * 1000; // δωμάτιο χωρίς κανέναν συνδεδεμένο για 3 ώρες: σβήνεται
+// Μνήμη ερωτήσεων ανάμεσα στις βραδιές (μόνο στο σπίτι): να μη βλέπει η παρέα τα ίδια.
+const MEM_FILE = process.env.KF_MEMORY || path.join(__dirname, '.kafeneio-memory.json');
 const HB_TIMEOUT = Number(process.env.KF_HB_TIMEOUT) || 30000; // χωρίς σήμα από το κινητό για 30″ = «εκτός» // για δοκιμές: 0.2 = 5 φορές πιο γρήγορα
 
 // ---------- helpers ----------
@@ -70,7 +80,8 @@ const joinBase = () => PUBLIC_URL || ('http://' + lanIP() + ':' + PORT_NOW);
 
 const KINDS = ['briki', 'komboloi', 'ouzo', 'tavli', 'gata', 'giagia', 'psaras', 'koulouri', 'chtapodi', 'bouzouki', 'frappe', 'kaiki'];
 const COLORS = ['#2F6FD0', '#C93D7E', '#E8B02F', '#57C29A', '#E0603D', '#8C6FE0', '#93A63A', '#49B9E6', '#A0673F', '#F08AA8', '#D8353B', '#1E8E8C', '#B9D23A', '#C3A2F0', '#8C96A6', '#8E2C48'];
-const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw'];
+const TYPES = ['xafies', 'paroimies', 'diki', 'koutso', 'quiz', 'posa', 'crowd', 'liar', 'pic', 'draw', 'poios', 'mimos', 'metag'];
+const HOT_ROUNDS = new Set(TYPES.filter((t) => CONTENT[t] && Array.isArray(CONTENT[t].hot) && CONTENT[t].hot.length));
 
 // Διάρκειες φάσεων (δευτερόλεπτα)
 const DUR = {
@@ -95,7 +106,7 @@ const TEMPO = {
   // παιχνίδια ταχύτητας (κουίζ, θολή εικόνα, ζωγραφιά): ακολουθούν τη «ψηφοφορία», αλλά χωρίς τα 5 λεπτά
   speed: { fast: 0.75, normal: 1, relaxed: 1.3, free: 1.6 }
 };
-const FREE_SECS = 300; // «Χωρίς βιασύνη»: 5 λεπτά (τελειώνει νωρίτερα όταν απαντήσουν όλοι)
+const FREE_SECS = 1800; // «Χωρίς χρόνο»: πρακτικά απεριόριστο (τελειώνει όταν απαντήσουν όλοι ή με →)
 function D(k) {
   const cat = TCAT[k]; const t = (G.settings.time || {})[cat === 'speed' ? 'vote' : cat] || 'normal'; const m = (TEMPO[cat] || {})[t];
   if (m === 0) return FREE_SECS;
@@ -104,11 +115,29 @@ function D(k) {
 const PTS = { xfCatch: 200, xfEscape: 600, prVote: 100, prSkoupa: 500, dkAcquit: 500, dkVote: 100, dkWitness: 300, ksRight: 100, ksFool: 100, fnPlate: 300, fnZeib: 1000, fnTaste: 100 };
 
 // ---------- state ----------
-let G;
+// Κάθε δωμάτιο έχει το δικό του παιχνίδι (G) και τις δικές του συνδέσεις.
+// Ο κώδικας του παιχνιδιού δουλεύει πάνω στο «τρέχον» G: κάθε είσοδος (αίτημα, χρονόμετρο) διαλέγει πρώτα δωμάτιο με use().
+let G; let CUR = null;
+const ROOMS = new Map(); // κωδικός → δωμάτιο
+function use(room) { CUR = room || null; G = room ? room.G : undefined; return room; }
+function newCode() {
+  for (let k = 0; k < 500; k++) { const c = Array.from({ length: 4 }, () => pick(CODE_LETTERS.split(''))).join(''); if (!ROOMS.has(c)) return c; }
+  throw new Error('no free room code');
+}
+
+// Μνήμη ερωτήσεων: ποιες έχει δει ήδη η παρέα (ανά παιχνίδι και στυλ), με αποτύπωμα του κειμένου.
+let MEM = { used: {} };
+let memTimer = null;
+if (!MULTI) { try { const m = JSON.parse(fs.readFileSync(MEM_FILE, 'utf8')); if (m && m.used && typeof m.used === 'object') MEM = m; } catch (e) {} }
+function saveMemory() {
+  if (MULTI || memTimer) return;
+  memTimer = setTimeout(() => { memTimer = null; fs.writeFile(MEM_FILE, JSON.stringify(MEM), () => {}); }, 1000);
+}
+
 function freshGame(keepPlayers) {
   const old = G;
   G = {
-    code: Array.from({ length: 4 }, () => pick(CODE_LETTERS.split(''))).join(''),
+    code: old ? old.code : newCode(), // ο κωδικός του δωματίου μένει ίδιος σε κάθε νέο παιχνίδι
     mode: old ? old.mode : 'normal',
     settings: old ? old.settings : { rounds: Object.fromEntries(TYPES.map((t) => [t, true])), perType: 1, final: true, time: { write: 'normal', vote: 'normal', reveal: 'normal' } },
     players: keepPlayers && old ? old.players.map((p) => Object.assign(p, { score: 0, stats: blankStats() })) : [],
@@ -117,31 +146,88 @@ function freshGame(keepPlayers) {
     deadline: 0, total: 0,
     plan: [], planIdx: -1,
     r: null,
-    used: old ? old.used : {}, // οι ερωτήσεις δεν επαναλαμβάνονται όσο τρέχει ο server
+    used: old ? old.used : (MULTI ? {} : MEM.used), // στο σπίτι: θυμάται και τις προηγούμενες βραδιές
+    custom: old ? old.custom : (MULTI ? [] : (MEM.custom = Array.isArray(MEM.custom) ? MEM.custom : [])), // οι ερωτήσεις της παρέας
+    customUsed: old ? old.customUsed : {},
+    league: old ? old.league : (MULTI ? {} : (MEM.league = MEM.league && typeof MEM.league === 'object' ? MEM.league : {})), // το πρωτάθλημα της παρέας
+    audience: old ? old.audience : [], // κοινό: βλέπουν και στέλνουν αντιδράσεις, δεν παίζουν
+    crown: keepPlayers && old ? old.crown : null,
     roundStartScores: {},
     lastRanks: {},
     lastSnitch: null,
     toast: null,
     seq: 0
   };
-  if (keepPlayers && old) G.code = old.code;
+  if (CUR) CUR.G = G;
 }
 function blankStats() { return { suspected: 0, accused: 0, ksRight: 0, ksTotal: 0, duelVotes: 0, skoupes: 0, quizRight: 0, fooled: 0, drawGot: 0, sheep: 0 }; }
-freshGame(false);
+
+function createRoom() {
+  if (ROOMS.size >= MAX_ROOMS) {
+    // γεμάτο: φεύγει το δωμάτιο που έμεινε άδειο τον περισσότερο καιρό
+    const idle = [...ROOMS.values()].filter((r) => !r.clients.size).sort((a, b) => a.lastActive - b.lastActive)[0];
+    if (!idle) return null;
+    dropRoom(idle);
+  }
+  const room = { G: null, clients: new Set(), bTimer: null, key: rid(9), created: now(), lastActive: now() };
+  use(room); G = undefined;
+  freshGame(false);
+  ROOMS.set(G.code, room);
+  return room;
+}
+function dropRoom(room) {
+  for (const c of room.clients) { try { c.res.end(); } catch (e) {} }
+  ROOMS.delete(room.G.code);
+}
+const roomByCode = (code) => ROOMS.get(normCode(code)) || null;
+function roomByToken(token) {
+  if (!token) return null;
+  for (const room of ROOMS.values()) if (room.G.players.some((p) => p.token === token)) return room;
+  return null;
+}
+// Στο σπίτι: ένα δωμάτιο που ζει όσο τρέχει ο server.
+const HOME = MULTI ? null : createRoom();
+if (HOME) HOME.key = HOST_KEY;
 
 const live = (p) => p.connected;
 const byId = (id) => G.players.find((p) => p.id === id);
 const pub = (p) => p && ({ id: p.id, name: p.name, kind: p.kind, color: p.color, gender: p.gender, score: p.score, connected: p.connected, ready: !!p.kind });
 const ready = () => G.players.filter((p) => p.kind);
+// Το στέμμα 👑: ποιος κάθεται «οικοδεσπότης» στο κινητό (ξεκινάει, παύει, προχωράει).
+// Αν όποιος το έχει λείπει, περνάει προσωρινά στον επόμενο συνδεδεμένο, με τη σειρά που κάθισαν.
+function crownId() {
+  const seated = G.players.filter((p) => p.kind && live(p));
+  if (G.crown && seated.some((p) => p.id === G.crown)) return G.crown;
+  const first = seated.slice().sort((a, b) => a.joinedAt - b.joinedAt)[0];
+  return first ? first.id : null;
+}
 
+const hashItem = (x) => crypto.createHash('sha1').update(JSON.stringify(x)).digest('base64url').slice(0, 10);
 function takeContent(type, list) {
   const key = type + ':' + G.mode;
-  const used = G.used[key] = G.used[key] || new Set();
-  let idx = list.map((_, i) => i).filter((i) => !used.has(i));
-  if (!idx.length) { used.clear(); idx = list.map((_, i) => i); }
-  const i = pick(idx); used.add(i); return list[i];
+  const ids = list.map(hashItem);
+  const known = new Set(ids);
+  // ό,τι έχει σβηστεί από το content.js ξεχνιέται· ό,τι έχει δει η παρέα δεν ξαναβγαίνει μέχρι να τελειώσει η λίστα
+  const used = (Array.isArray(G.used[key]) ? G.used[key] : []).filter((h) => known.has(h));
+  const seen = new Set(used);
+  let idx = ids.map((_, i) => i).filter((i) => !seen.has(ids[i]));
+  if (!idx.length) { used.length = 0; idx = ids.map((_, i) => i); }
+  const i = pick(idx); used.push(ids[i]);
+  G.used[key] = used;
+  saveMemory();
+  return list[i];
 }
-const bank = (t) => CONTENT[t][G.mode] && CONTENT[t][G.mode].length ? CONTENT[t][G.mode] : CONTENT[t].normal;
+// Ερωτήσεις της παρέας: όσες δεν έχουν βγει απόψε προηγούνται (περίπου μία στις δύο φορές).
+const CUSTOM_KINDS = ['koutso', 'diki', 'crowd'];
+function takeCustom(type) {
+  const fresh = (G.custom || []).filter((q) => q.kind === type && !G.customUsed[q.id]);
+  if (!fresh.length || Math.random() < 0.45) return null;
+  const q = pick(fresh); G.customUsed[q.id] = 1;
+  return q.text;
+}
+const bank0 = (t) => CONTENT[t][G.mode] && CONTENT[t][G.mode].length ? CONTENT[t][G.mode] : CONTENT[t].normal;
+// στις γιορτές, το Κουτσομπολιό παίρνει και ερωτήσεις «οικογενειακού group»
+const bank = (t) => (t === 'koutso' && xmasNow() ? bank0(t).concat(bank0('xmasKoutso')) : bank0(t));
 
 // Φωτογραφίες της παρέας για τη «Θολή Εικόνα»: φάκελος photos/ δίπλα στο server.js, το όνομα του αρχείου είναι η απάντηση.
 const PHOTOS = process.env.KF_PHOTOS || path.join(__dirname, 'photos');
@@ -156,15 +242,56 @@ function photoList() {
 
 // Τα νέα μίνι-παιχνίδια (minigames.js)
 const MGX = require('./minigames.js')({
-  get G() { return G; }, setPhase, D, pick, shuffle, live, byId, takeContent, bank, addPts: (id, n) => addPts(id, n),
-  scoresPhase: () => scoresPhase(), fx: (d) => fx(d), broadcast: () => broadcast(), cleanText, now, SPEED, CONTENT, photos: photoList
+  get G() { return G; }, setPhase, D, pick, shuffle, live, byId, takeContent, takeCustom: (t) => takeCustom(t), bank, addPts: (id, n) => addPts(id, n),
+  scoresPhase: () => scoresPhase(), fx: (d) => fx(d), broadcast: () => broadcast(), cleanText, now, SPEED, CONTENT, photos: () => (MULTI ? [] : photoList()),
+  later: (fn, ms) => inRoomLater(fn, ms)
 });
 const { MG, MGP } = MGX;
 Object.assign(DUR, MGX.DUR); Object.assign(TCAT, MGX.TCAT);
+// Τα «τραπέζια»: ολοκληρωμένα παιχνίδια (Η Ζαβολιά, Οι Τραγιάσκες). Η Βραδιά είναι το κλασικό μείγμα γύρων.
+const TBX = require('./tables.js')({
+  get G() { return G; }, setPhase, D, pick, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now,
+  finalPhase: () => finalPhase()
+});
+Object.assign(MG, TBX.MG); Object.assign(MGP, TBX.MGP); Object.assign(DUR, TBX.DUR); Object.assign(TCAT, TBX.TCAT);
+// Τα υπόλοιπα τραπέζια: Το Φλιτζάνι, Το Προξενιό, Το Πανηγύρι
+const TB2 = require('./tables2.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText,
+  finalPhase: () => finalPhase(), broadcast: () => broadcast()
+});
+Object.assign(MG, TB2.MG); Object.assign(MGP, TB2.MGP); Object.assign(DUR, TB2.DUR); Object.assign(TCAT, TB2.TCAT);
+Object.assign(TBX.INFO, TB2.INFO); TBX.HOLD.push(...TB2.HOLD);
+// Γιορτινά και νέα τραπέζια: Πάρ' τα Όλα …
+const TB3 = require('./tables3.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, SPEED, pick, takeContent: (t, l) => takeContent(t, l), bank: (t) => bank(t), scoresPhase: () => scoresPhase(),
+  finalPhase: () => finalPhase(), broadcast: () => broadcast()
+});
+Object.assign(MG, TB3.MG); Object.assign(MGP, TB3.MGP); Object.assign(DUR, TB3.DUR); Object.assign(TCAT, TB3.TCAT);
+Object.assign(TBX.INFO, TB3.INFO); TBX.HOLD.push(...TB3.HOLD);
+const TB4 = require('./tables4.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, SPEED, pick, takeContent: (t, l) => takeContent(t, l), bank: (t) => bank(t), scoresPhase: () => scoresPhase(),
+  matchWord: MGX.matchWord, finalPhase: () => finalPhase(), broadcast: () => broadcast()
+});
+Object.assign(MG, TB4.MG); Object.assign(MGP, TB4.MGP); Object.assign(DUR, TB4.DUR); Object.assign(TCAT, TB4.TCAT);
+Object.assign(TBX.INFO, TB4.INFO); TBX.HOLD.push(...TB4.HOLD);
+const TB5 = require('./tables5.js')({
+  get G() { return G; }, setPhase, D, shuffle, live, byId, addPts: (id, n) => addPts(id, n), fx: (d) => fx(d), now, cleanText, takeContent: (t, l) => takeContent(t, l), bank: (t) => bank(t),
+  gx, content: CONTENT, finalPhase: () => finalPhase(), xmasNow: () => xmasNow()
+});
+Object.assign(MG, TB5.MG); Object.assign(MGP, TB5.MGP); Object.assign(DUR, TB5.DUR); Object.assign(TCAT, TB5.TCAT);
+Object.assign(TBX.INFO, TB5.INFO); TBX.HOLD.push(...TB5.HOLD);
+const TABLES = Object.keys(TBX.INFO);
+const tableNow = () => {
+  const table = TABLES.includes(G.settings.table) ? G.settings.table : 'vradia';
+  return G.mode === 'hot' && !TBX.INFO[table].hot ? 'vradia' : table;
+};
+const minNow = () => TBX.INFO[tableNow()].min;
 
 // ---------- phase machine ----------
 function setPhase(phase, secs, exact) {
   G.phase = phase;
+  // «Χωρίς οδηγίες»: οι οθόνες «πώς παίζεται» περνάνε μόνες τους αμέσως
+  if (secs && G.settings.skipHow && /_how$/.test(phase)) { secs = 0.6; exact = true; }
   secs = secs ? (exact ? secs : Math.max(2, Math.round(secs * SPEED))) : 0;
   G.total = secs;
   G.deadline = secs ? now() + secs * 1000 : 0;
@@ -174,13 +301,24 @@ function setPhase(phase, secs, exact) {
 }
 
 function startGame() {
+  const table = tableNow();
+  if (table !== 'vradia') {
+    // Τραπέζι: ένα ολοκληρωμένο παιχνίδι, με δικούς του γύρους και δικό του φινάλε
+    G.plan = [table]; G.planIdx = 0; G.finalDone = true;
+    G.players.forEach((p) => { p.score = 0; p.stats = blankStats(); });
+    G.lastRanks = {}; G.prevRanks = {};
+    G.roundStartScores = Object.fromEntries(G.players.map((p) => [p.id, 0]));
+    G.r = { type: table, n: 1, of: 1, table: true };
+    return MG[table].start(G.r);
+  }
   const plan = [];
   // Πρόγραμμα: συνολικά 5 / 8 / 12 γύροι, ανακατεμένοι από όσα παιχνίδια είναι ανοιχτά, χωρίς το ίδιο δύο φορές στη σειρά
-  const types = TYPES.filter((t) => G.settings.rounds[t]);
+  const eligibleTypes = G.mode === 'hot' ? TYPES.filter((t) => HOT_ROUNDS.has(t)) : TYPES;
+  const types = eligibleTypes.filter((t) => G.settings.rounds[t]);
   // για δοκιμές: KF_FIXED_PLAN=quiz,draw,... ορίζει ακριβώς τη σειρά των γύρων
-  const fixed = (process.env.KF_FIXED_PLAN || '').split(',').map((x) => x.trim()).filter((x) => TYPES.includes(x));
+  const fixed = (process.env.KF_FIXED_PLAN || '').split(',').map((x) => x.trim()).filter((x) => eligibleTypes.includes(x));
   const target = { 1: 5, 2: 8, 3: 12 }[G.settings.perType] || 5;
-  const pool = types.length ? types : TYPES.slice();
+  const pool = types.length ? types : eligibleTypes;
   while (plan.length < target) {
     const bag = shuffle(pool.slice());
     if (plan.length && bag[0] === plan[plan.length - 1] && bag.length > 1) bag.push(bag.shift());
@@ -229,7 +367,7 @@ function beginRound() {
     r.start = pr[0]; r.real = pr[1]; r.answers = {};
     setPhase('answer', D('answer_paroimies'));
   } else if (r.type === 'koutso') {
-    r.prompt = takeContent('koutso', bank('koutso')); r.answers = {};
+    r.prompt = takeCustom('koutso') || takeContent('koutso', bank('koutso')); r.answers = {};
     setPhase('answer', D('answer_koutso'));
   } else if (r.type === 'final') {
     const f = takeContent('final', bank('final'));
@@ -239,7 +377,7 @@ function beginRound() {
     r.ghost = cand.length >= 3 ? pick(cand).id : null; r.ghostText = null;
     setPhase('answer', D('answer_final'));
   } else if (r.type === 'diki') {
-    r.charge = takeContent('diki', bank('diki'));
+    r.charge = takeCustom('diki') || takeContent('diki', bank('diki'));
     const pens = CONTENT.diki.penalties[G.mode] && CONTENT.diki.penalties[G.mode].length ? CONTENT.diki.penalties[G.mode] : CONTENT.diki.penalties.normal;
     r.penalty = takeContent('pen', pens);
     r.chargeVotes = {}; r.texts = {}; r.lineVotes = {}; r.witnesses = [];
@@ -279,7 +417,7 @@ function advance() {
       return scoresPhase();
     case 'fn_throw': return feastReveal();
     case 'fn_reveal': return scoresPhase();
-    case 'scores': return nextRound();
+    case 'scores': return TB5.giftTime() ? TB5.startGifts(nextRound) : nextRound();
     default: return;
   }
 }
@@ -441,28 +579,65 @@ function scoresPhase() {
   G.lastRanks = ranks();
   setPhase('scores', D('scores'));
 }
+// ---------- Πρωτάθλημα της παρέας ----------
+// Κάθε τελειωμένο παιχνίδι μετράει: 1ος 10, 2ος 6, 3ος 4, οι υπόλοιποι 2 για τη συμμετοχή.
+// Οι παίκτες αναγνωρίζονται από το όνομα (χωρίς τόνους/κεφαλαία). Στο σπίτι μένει στη μνήμη για πάντα.
+const LEAGUE_PTS = [10, 6, 4];
+const leagueKey = (n) => String(n || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+function recordLeague() {
+  const L = G.league; if (!L) return; const ps = G.players.filter((p) => p.kind && p.name);
+  if (ps.length < 2) return;
+  G.leagueDelta = {};
+  ps.forEach((p) => {
+    const k = leagueKey(p.name); if (!k) return; const rk = G.lastRanks[p.id] || ps.length;
+    const e = (L[k] = L[k] || { name: p.name, games: 0, wins: 0, pod: 0, pts: 0, best: 0, aw: 0 });
+    const lp = LEAGUE_PTS[rk - 1] || 2;
+    e.name = p.name; e.kind = p.kind; e.color = p.color; e.gender = p.gender; e.games++; e.pts += lp;
+    if (rk === 1) e.wins++; if (rk <= 3) e.pod++; e.best = Math.max(e.best || 0, p.score); e.last = now();
+    e.aw += (G.awards || []).filter((a) => a.id === p.id).length;
+    G.leagueDelta[k] = lp;
+  });
+  saveMemory();
+}
+function leagueTable() {
+  return Object.entries(G.league || {}).map(([k, e]) => Object.assign({ k }, e)).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.games - b.games).slice(0, 20);
+}
+
 function finalPhase() {
   G.lastRanks = ranks();
   const ps = G.players.filter((p) => p.kind);
   const best = (f) => { let b = null; ps.forEach((p) => { if (f(p) > 0 && (!b || f(p) > f(b))) b = p; }); return b; };
-  const aw = [];
+  const aw = (G.r && Array.isArray(G.r.awards) ? G.r.awards : []).filter((a) => byId(a.id));
+  { const os = G.ordStats || {}; const top = (k) => ps.filter((p) => os[p.id] && os[p.id][k] > 0).sort((a, b) => os[b.id][k] - os[a.id][k])[0];
+    const sv = top('done'); const sp = top('caught'); const ins = [];
+    if (sv) ins.push({ key: 'servitoros', id: sv.id, n: os[sv.id].done }); if (sp && sp !== sv) ins.push({ key: 'ordspy', id: sp.id, n: os[sp.id].caught });
+    aw.splice(Math.min(1, aw.length), 0, ...ins.slice(0, 1)); if (ins[1] && aw.length < 3) aw.push(ins[1]); }
   const sus = best((p) => p.stats.suspected); if (sus) aw.push({ key: 'suspect', id: sus.id, n: sus.stats.suspected });
   const ks = best((p) => p.stats.ksRight); if (ks) aw.push({ key: 'gossip', id: ks.id, n: ks.stats.ksRight, of: ks.stats.ksTotal });
   const acc = best((p) => p.stats.accused); if (acc) aw.push({ key: 'accused', id: acc.id, n: acc.stats.accused });
   const extra = [['poet', 'duelVotes'], ['brain', 'quizRight'], ['liar', 'fooled'], ['artist', 'drawGot'], ['sheep', 'sheep']];
   for (const [key, st] of extra) { if (aw.length >= 3) break; const b = best((p) => p.stats[st] || 0); if (b) aw.push({ key, id: b.id, n: b.stats[st] }); }
   G.awards = aw.slice(0, 3);
+  recordLeague();
   setPhase('final', 0);
 }
 
 // ---------- tick ----------
-setInterval(() => {
+function eachRoom(fn) {
+  for (const room of [...ROOMS.values()]) { use(room); try { fn(room); } catch (e) { console.error('Σφάλμα στο δωμάτιο', room.G && room.G.code, e); } }
+}
+// setTimeout που ξέρει σε ποιο δωμάτιο ανήκει
+function inRoomLater(fn, ms) {
+  const room = CUR;
+  return setTimeout(() => { if (room && ROOMS.get(room.G.code) === room) { use(room); fn(); } }, ms);
+}
+setInterval(() => eachRoom(() => {
   if (G.paused || !G.deadline) return;
   if (now() >= G.deadline) {
     G.deadline = 0;
     try { advance(); } catch (e) { console.error('Σφάλμα στη φάση', G.phase, e); try { scoresPhase(); } catch (e2) {} }
   }
-}, 200);
+}), 200);
 process.on('uncaughtException', (e) => { console.error('Απρόσμενο σφάλμα (το παιχνίδι συνεχίζει):', e); });
 process.on('unhandledRejection', (e) => { console.error('Απρόσμενο σφάλμα (το παιχνίδι συνεχίζει):', e); });
 
@@ -470,7 +645,7 @@ process.on('unhandledRejection', (e) => { console.error('Απρόσμενο σφ
 const ghostPending = (r, id) => r.type === 'final' && r.ghost === id && !r.ghostText;
 const answeredIds = (r) => Object.keys(r.answers).filter((id) => !ghostPending(r, id));
 // «Πάμε παρακάτω»: σε συζήτηση και ψηφοφορίες, αν τα 2/3 της παρέας το πατήσουν, ο χρόνος κόβεται.
-const SKIPPABLE = ['xf_reveal', 'xf_vote', 'pr_duel', 'dk_charge', 'dk_vote', 'ks_guess', 'fn_throw', 'lr_pick', 'dr_draw'];
+const SKIPPABLE = ['xf_reveal', 'xf_vote', 'pr_duel', 'dk_charge', 'dk_vote', 'ks_guess', 'fn_throw', 'lr_pick', 'dr_draw'].concat(TBX.SKIPPABLE);
 const skipNeed = () => { const n = G.players.filter((p) => p.kind && live(p)).length; return Math.max(2, Math.ceil(n * 2 / 3)); };
 function skipInfo() {
   if (!SKIPPABLE.includes(G.phase) || !G.deadline || G.paused) return null;
@@ -522,9 +697,9 @@ function chairState(p) {
 function common() {
   const left = G.paused ? G.pausedLeft : (G.deadline ? Math.max(0, G.deadline - now()) : 0);
   return {
-    seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused,
-    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq,
-    round: G.r ? { type: G.r.type, n: G.r.n, of: G.r.of } : null, skip: skipInfo(),
+    seq: G.seq, code: G.code, mode: G.mode, phase: G.phase, paused: G.paused, table: tableNow(), minPlayers: minNow(), hold: TBX.HOLD.includes(G.phase),
+    left, total: G.total, serverNow: now(), allDone: G.allDone === G.seq, calm: !!G.settings.calm, xmas: xmasNow(), orders: ordersOn(), custom: (G.custom || []).length, audience: (G.audience || []).length, maxPlayers: Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS),
+    round: G.r ? { type: G.r.type, n: G.r.n, of: G.r.of } : null, skip: skipInfo(), crown: crownId(),
     players: G.players.filter((p) => p.kind).map((p) => Object.assign(pub(p), { state: chairState(p), rank: G.lastRanks[p.id] || 0 }))
   };
 }
@@ -536,10 +711,14 @@ function genderize(p, me) {
 }
 function hostView() {
   const v = common();
+  v.hotRounds = Array.from(HOT_ROUNDS);
+  v.hotTables = Object.keys(TBX.INFO).filter((t) => TBX.INFO[t].hot);
   v.joinUrl = joinBase() + '/?r=' + G.code.split('').map((c) => TO_LATIN[c] || c).join('');
   v.joinBase = joinBase();
   v.settings = G.settings;
-  v.minPlayers = MIN_PLAYERS;
+  v.multi = MULTI;
+  v.league = leagueTable(); v.leagueDelta = G.phase === 'final' ? G.leagueDelta || {} : {};
+  v.memory = MULTI ? null : Object.values(G.used).reduce((a, x) => a + (Array.isArray(x) ? x.length : 0), 0);
   v.toast = G.toast && G.toast.until > now() ? Object.assign({ ms: G.toast.until - now() }, G.toast) : null;
   const r = G.r; const ph = G.phase; const p = {};
   if (r) {
@@ -598,10 +777,50 @@ function hostView() {
   return v;
 }
 
+// ---------- Οι Παραγγελιές του Παντελή ----------
+// Κάθε παίκτης έχει μια κρυφή «παραγγελία» στον πραγματικό κόσμο (π.χ. «Κάνε κάποιον να πει "Παναγία μου"»).
+// «Έγινε!» → +300 και φαίνεται στην TV. Αν κάποιος σε καταλάβει πρώτα («Σε έπιασα!») παίρνει αυτός +200.
+// Λάθος κατηγορία: −100 και 45″ αναμονή. Μετά από κάθε παραγγελία, η επόμενη έρχεται σε 60″.
+const ORD = { done: 300, catch: 200, wrong: 100, cool: 60000, wcool: 45000 };
+const NOT_GAME = ['title', 'tables', 'setup', 'lobby', 'final'];
+const ordersOn = () => G.settings.orders !== false;
+function ordFor(me) {
+  if (!ordersOn() || !me.kind || NOT_GAME.includes(G.phase)) return null;
+  G.orders = G.orders || {}; let o = G.orders[me.id];
+  if (!o || (!o.text && o.until <= now())) {
+    const bank = CONTENT.orders[G.mode === 'hot' ? 'hot' : 'normal'].concat(xmasNow() ? CONTENT.xmasOrders[G.mode === 'hot' ? 'hot' : 'normal'] : []);
+    const seen = (G.ordSeen = G.ordSeen || {}); const used = new Set(Object.values(G.orders).map((x) => x.text).filter(Boolean));
+    let opts = bank.filter((t) => !used.has(t) && !(seen[me.id] || []).includes(t)); if (!opts.length) opts = bank.filter((t) => !used.has(t)); if (!opts.length) opts = bank;
+    o = G.orders[me.id] = { text: pick(opts), at: now() }; (seen[me.id] = seen[me.id] || []).push(o.text);
+  }
+  return o;
+}
+function ordAct(me, t, b) {
+  const o = ordFor(me); G.ordStats = G.ordStats || {}; const st = (id, k) => { const x = (G.ordStats[id] = G.ordStats[id] || { done: 0, caught: 0 }); x[k]++; };
+  if (t === 'odone') {
+    if (!o || !o.text) return [409, { error: 'Δεν έχεις παραγγελία τώρα.' }];
+    addPts(me.id, ORD.done); st(me.id, 'done'); fx({ type: 'order', kind: 'done', id: me.id, text: o.text, pts: ORD.done });
+    G.orders[me.id] = { until: now() + ORD.cool }; broadcast(); return [200, { ok: true }];
+  }
+  if (t === 'ocatch') {
+    const tg = byId(b.target); if (!tg || !tg.kind || tg.id === me.id) return [400, {}];
+    G.ocool = G.ocool || {}; if ((G.ocool[me.id] || 0) > now()) return [429, { error: `Περίμενε ${Math.ceil((G.ocool[me.id] - now()) / 1000)}″ πριν ξανακατηγορήσεις.` }];
+    const to = G.orders && G.orders[tg.id];
+    if (to && to.text) {
+      addPts(me.id, ORD.catch); st(me.id, 'caught'); fx({ type: 'order', kind: 'caught', id: tg.id, by: me.id, text: to.text, pts: ORD.catch });
+      G.orders[tg.id] = { until: now() + ORD.cool }; broadcast(); return [200, { ok: true, hit: true, text: to.text }];
+    }
+    addPts(me.id, -ORD.wrong); G.ocool[me.id] = now() + ORD.wcool; broadcast(); return [200, { ok: true, hit: false }];
+  }
+  return null;
+}
+
 function playerView(me) {
   const v = common();
-  v.me = Object.assign(pub(me), { rank: G.lastRanks[me.id] || 0, state: chairState(me), takenColors: G.players.filter((x) => x.kind && x.id !== me.id).map((x) => x.color) });
+  v.me = Object.assign(pub(me), { rank: G.lastRanks[me.id] || 0, state: chairState(me), takenColors: G.players.filter((x) => x.kind && x.id !== me.id).map((x) => x.color), crown: !!me.kind && crownId() === me.id });
   v.count = G.players.filter((p) => p.kind).length;
+  if (G.phase === 'final' && G.leagueDelta) { const k = leagueKey(me.name); const t = leagueTable(); const i = t.findIndex((e) => e.k === k); if (i >= 0 && G.leagueDelta[k]) v.leagueMe = { rank: i + 1, pts: t[i].pts, delta: G.leagueDelta[k] }; }
+  { const o = ordFor(me); if (o) v.order = o.text ? { text: o.text } : { wait: Math.ceil((o.until - now()) / 1000) }; if (v.order && G.ocool && G.ocool[me.id] > now()) v.order.cool = Math.ceil((G.ocool[me.id] - now()) / 1000); }
   const r = G.r; const ph = G.phase; const p = {};
   const delta = me.score - (G.roundStartScores[me.id] || 0);
   if (r) {
@@ -664,55 +883,60 @@ function playerView(me) {
 }
 
 // ---------- SSE ----------
-const clients = new Set(); // {res, role, pid}
+// Οι συνδέσεις κάθε δωματίου: room.clients = {res, role, pid}
 function send(c, event, data) { try { c.res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'); } catch (e) {} }
-let bTimer = null;
 function broadcast() {
-  if (bTimer) return;
-  bTimer = setImmediate(() => {
-    bTimer = null;
+  const room = CUR;
+  if (!room || room.bTimer) return;
+  room.bTimer = setImmediate(() => {
+    room.bTimer = null;
+    if (ROOMS.get(room.G.code) !== room) return;
+    use(room);
     const hv = hostView();
-    for (const c of clients) {
+    for (const c of room.clients) {
       if (c.role === 'host') send(c, 'state', hv);
       else { const me = byId(c.pid); if (me) send(c, 'state', playerView(me)); else send(c, 'gone', {}); }
     }
   });
 }
-function fx(data) { for (const c of clients) if (c.role === 'host') send(c, 'fx', data); }
-setInterval(() => { for (const c of clients) { try { c.res.write('event: ping\ndata: {}\n\n'); } catch (e) {} } }, 8000);
+function fx(data) { if (!CUR) return; for (const c of CUR.clients) if (c.role === 'host') send(c, 'fx', data); }
+setInterval(() => { for (const room of ROOMS.values()) for (const c of room.clients) { try { c.res.write('event: ping\ndata: {}\n\n'); } catch (e) {} } }, 8000);
 
 // Κινητά που σώπασαν (κλειστή οθόνη, χαμένο Wi-Fi): η θέση μένει, η καρέκλα δείχνει «εκτός».
-setInterval(() => {
+setInterval(() => eachRoom((room) => {
   const t = now();
   for (const p of G.players) {
     if (p.connected && t - (p.lastHb || p.lastSeen) > HB_TIMEOUT) {
-      for (const c of [...clients]) if (c.pid === p.id) { clients.delete(c); try { c.res.end(); } catch (e) {} }
+      for (const c of [...room.clients]) if (c.pid === p.id) { room.clients.delete(c); try { c.res.end(); } catch (e) {} }
       setConnected(p, false);
     }
   }
-}, 2000);
+}), 2000);
 
 // Αποσυνδέσεις: η θέση κρατιέται 10′. Στο λόμπι, μετά από 10′ η θέση ελευθερώνεται.
-setInterval(() => {
+setInterval(() => eachRoom((room) => {
   const t = now(); let changed = false;
   G.players = G.players.filter((p) => {
-    if (!p.connected && t - p.lastSeen > SEAT_HOLD_MS && (G.phase === 'lobby' || G.phase === 'title' || G.phase === 'setup' || !p.kind)) { changed = true; return false; }
+    if (!p.connected && t - p.lastSeen > SEAT_HOLD_MS && (['lobby', 'title', 'tables', 'setup'].includes(G.phase) || !p.kind)) { changed = true; return false; }
     if (!p.kind && !p.connected && t - p.lastSeen > 3 * 60 * 1000) { changed = true; return false; } // μπήκε αλλά δεν κάθισε ποτέ
     return true;
   });
   if (changed) broadcast();
-}, 30000);
+  // Online: δωμάτιο χωρίς κανέναν για 3 ώρες σβήνεται (μαζί με ονόματα και απαντήσεις)
+  if (room.clients.size) room.lastActive = t;
+  else if (MULTI && t - room.lastActive > ROOM_IDLE_MS) dropRoom(room);
+}), 30000);
 
 function setConnected(p, on) {
   const was = p.connected;
   p.connected = on; p.lastSeen = now();
-  if (was && !on && p.kind && !['title', 'setup', 'lobby'].includes(G.phase)) { G.toast = { kind: 'out', id: p.id, until: now() + 6000 }; }
+  if (was && !on && p.kind && !['title', 'tables', 'setup', 'lobby'].includes(G.phase)) { G.toast = { kind: 'out', id: p.id, until: now() + 6000 }; }
   if (!was && on && p.kind && G.toast && G.toast.id === p.id) { G.toast = { kind: 'back', id: p.id, until: now() + 3000 }; }
   if (was !== on) { broadcast(); maybeAllDone(); }
 }
 
 // ---------- HTTP ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
 function serveFile(res, file) {
   const fp = path.join(PUB, file);
   if (!fp.startsWith(PUB)) { res.writeHead(403); return res.end(); }
@@ -734,58 +958,160 @@ function isLocal(req) {
   return own.has(a); // ο ίδιος ο υπολογιστής, μέσω της IP του
 }
 function cookies(req) { const o = {}; (req.headers.cookie || '').split(';').forEach((kv) => { const i = kv.indexOf('='); if (i > 0) try { o[kv.slice(0, i).trim()] = decodeURIComponent(kv.slice(i + 1).trim()); } catch (e) {} }); return o; }
-function isHost(req, url) { return isLocal(req) || url.searchParams.get('key') === HOST_KEY || cookies(req).kf_host === HOST_KEY; }
+// Ποιος ελέγχει την τηλεόραση ενός δωματίου: στο σπίτι ο ίδιος ο υπολογιστής (ή όποιος έχει το κλειδί),
+// online όποιος άνοιξε το δωμάτιο (το κλειδί ταξιδεύει στη διεύθυνση της TV).
+function isHostOf(req, url, room) {
+  if (!room) return false;
+  const key = url.searchParams.get('key');
+  if (MULTI) return key === room.key;
+  return isLocal(req) || key === room.key || cookies(req).kf_host === room.key;
+}
+const hostRoomOf = (url) => (MULTI ? roomByCode(url.searchParams.get('room')) : HOME);
+const latin = (code) => code.split('').map((c) => TO_LATIN[c] || c).join('');
+
+// Ενέργειες οικοδεσπότη: από την TV, ή από το κινητό με το στέμμα (μόνο όσες έχουν νόημα εκεί).
+function hostAction(b) {
+  const a = b.action;
+  if (a === 'setup') setPhase('setup', 0);
+  else if (a === 'tables' || a === 'title') {
+    if (G.r || !['title', 'tables', 'setup', 'lobby'].includes(G.phase)) freshGame(true);
+    setPhase(a, 0);
+  }
+  else if (a === 'table') {
+    if (!TABLES.includes(b.table)) return [400, { error: 'Άγνωστο τραπέζι.' }];
+    if (G.mode === 'hot' && !TBX.INFO[b.table].hot) return [400, { error: 'Αυτό το τραπέζι δεν έχει περιεχόμενο 18+.' }];
+    if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'not now' }];
+    G.settings.table = b.table;
+    setPhase(b.table === 'vradia' ? 'setup' : 'lobby', 0);
+  }
+  else if (a === 'settings') {
+    if (b.mode === 'hot' || b.mode === 'normal') {
+      G.mode = b.mode;
+      if (G.mode === 'hot' && (!TBX.INFO[G.settings.table] || !TBX.INFO[G.settings.table].hot)) G.settings.table = 'vradia';
+    }
+    if (b.rounds) {
+      const nr = Object.assign({}, G.settings.rounds, b.rounds);
+      const eligibleTypes = G.mode === 'hot' ? TYPES.filter((t) => HOT_ROUNDS.has(t)) : TYPES;
+      if (eligibleTypes.some((t) => nr[t])) G.settings.rounds = nr;
+    }
+    if (G.mode === 'hot' && !TYPES.some((t) => HOT_ROUNDS.has(t) && G.settings.rounds[t])) {
+      HOT_ROUNDS.forEach((t) => { G.settings.rounds[t] = true; });
+    }
+    if ([1, 2, 3].includes(b.perType)) G.settings.perType = b.perType;
+    if (typeof b.final === 'boolean') G.settings.final = b.final;
+    for (const k of ['calm', 'skipHow', 'locked', 'hideCode', 'xmas', 'orders']) if (typeof b[k] === 'boolean') G.settings[k] = b[k];
+    if (Number.isInteger(b.maxPlayers) && b.maxPlayers >= 3 && b.maxPlayers <= MAX_PLAYERS) G.settings.maxPlayers = b.maxPlayers;
+    if (b.time && typeof b.time === 'object') {
+      const t = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, G.settings.time);
+      for (const c of ['write', 'vote', 'reveal']) if (b.time[c] && TEMPO[c][b.time[c]] !== undefined) t[c] = b.time[c];
+      G.settings.time = t;
+    }
+    broadcast();
+  } else if (a === 'lobby') setPhase('lobby', 0);
+  else if (a === 'start') { if ((tableNow() === 'vradia' ? ready() : ready().filter(live)).length >= minNow()) startGame(); else return [400, { error: 'Χρειάζονται τουλάχιστον ' + minNow() + ' παίκτες.' }]; }
+  else if (a === 'skip') {
+    if (G.paused) { G.paused = false; G.pausedLeft = 0; G.deadline = 0; advance(); }
+    else if (G.deadline || G.phase === 'scores') { G.deadline = 0; advance(); }
+  }
+  else if (a === 'pause') {
+    if (!G.r || ['title', 'tables', 'setup', 'lobby', 'final'].includes(G.phase)) return [200, { ok: true }];
+    if (!G.paused) { G.paused = true; G.pausedLeft = Math.max(0, G.deadline - now()); G.deadline = 0; }
+    else { G.paused = false; G.deadline = G.total ? now() + Math.max(1500, G.pausedLeft) : 0; }
+    broadcast();
+  } else if (a === 'again') { freshGame(true); setPhase('lobby', 0); }
+  else if (a === 'newgame') { freshGame(false); G.phase = 'tables'; broadcast(); }
+  else if (a === 'kick') { if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'only in lobby' }]; G.players = G.players.filter((p) => p.id !== b.id); broadcast(); }
+  else if (a === 'leagueReset') { Object.keys(G.league || {}).forEach((k) => delete G.league[k]); saveMemory(); broadcast(); }
+  else if (a === 'customClear') { G.custom.length = 0; G.customUsed = {}; saveMemory(); broadcast(); }
+  else if (a === 'forget') { for (const k of Object.keys(G.used)) delete G.used[k]; saveMemory(); broadcast(); }
+  return [200, { ok: true }];
+}
+const CROWN_ACTIONS = ['start', 'pause', 'skip', 'again', 'kick', 'crown'];
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const pth = url.pathname;
   try {
+    if (req.method === 'GET' && (pth === '/sounds' || pth === '/sounds/')) return serveFile(res, 'sounds.html');
     if (req.method === 'GET' && (pth === '/tv' || pth === '/tv/')) {
-      if (!isHost(req, url)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Η οθόνη της τηλεόρασης ανοίγει μόνο από τον υπολογιστή που τρέχει το παιχνίδι.'); }
-      res.setHeader('Set-Cookie', 'kf_host=' + HOST_KEY + '; Path=/; SameSite=Lax; Max-Age=86400');
+      if (MULTI) {
+        // Online: κάθε νέα TV ανοίγει δικό της δωμάτιο· η διεύθυνση κρατάει δωμάτιο και κλειδί (για ανανέωση της σελίδας).
+        const room = hostRoomOf(url);
+        if (room && isHostOf(req, url, room)) return serveFile(res, 'host.html');
+        const nr = createRoom();
+        if (!nr) { res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Το καφενείο είναι γεμάτο αυτή τη στιγμή. Δοκίμασε σε λίγο.'); }
+        res.writeHead(302, { Location: '/tv?room=' + latin(nr.G.code) + '&key=' + nr.key, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      if (!isHostOf(req, url, HOME)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Η οθόνη της τηλεόρασης ανοίγει μόνο από τον υπολογιστή που τρέχει το παιχνίδι.'); }
+      res.setHeader('Set-Cookie', 'kf_host=' + HOME.key + '; Path=/; SameSite=Lax; Max-Age=86400');
       return serveFile(res, 'host.html');
     }
     if (req.method === 'GET' && (pth === '/' || pth === '/index.html')) return serveFile(res, 'play.html');
     if (req.method === 'GET' && (pth === '/favicon.ico' || pth === '/apple-touch-icon.png' || pth === '/apple-touch-icon-precomposed.png')) return serveFile(res, 'favicon.svg');
+    if (req.method === 'GET' && pth === '/healthz') return json(res, 200, { ok: true, rooms: ROOMS.size });
     if (req.method === 'GET' && pth === '/events') {
       const role = url.searchParams.get('role');
-      if (role === 'host' && !isHost(req, url)) { res.writeHead(403); return res.end(); }
-      let pid = null;
-      if (role !== 'host') {
-        const p = G.players.find((x) => x.token === url.searchParams.get('token'));
-        if (!p) { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); res.write('event: gone\ndata: {}\n\n'); return res.end(); }
-        pid = p.id;
+      let room = null, pid = null;
+      if (role === 'host') {
+        room = hostRoomOf(url);
+        if (!isHostOf(req, url, room)) { res.writeHead(403); return res.end(); }
+        use(room);
+      } else {
+        room = roomByToken(url.searchParams.get('token'));
+        if (!room) { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); res.write('event: gone\ndata: {}\n\n'); return res.end(); }
+        use(room);
+        pid = G.players.find((x) => x.token === url.searchParams.get('token')).id;
       }
+      room.lastActive = now();
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write('retry: 1000\n\n');
       const c = { res, role: role === 'host' ? 'host' : 'player', pid };
-      clients.add(c);
+      room.clients.add(c);
       if (pid) { const p = byId(pid); clearTimeout(p.dropTimer); p.lastHb = now(); setConnected(p, true); send(c, 'state', playerView(p)); }
       else send(c, 'state', hostView());
       req.on('close', () => {
-        clients.delete(c);
-        if (pid) {
+        room.clients.delete(c);
+        if (pid && ROOMS.get(room.G.code) === room) {
+          use(room);
           const p = byId(pid);
-          if (p) { clearTimeout(p.dropTimer); p.dropTimer = setTimeout(() => { if (byId(pid) && ![...clients].some((x) => x.pid === pid)) setConnected(p, false); }, 4000); }
+          if (p) { clearTimeout(p.dropTimer); p.dropTimer = inRoomLater(() => { if (byId(pid) && ![...room.clients].some((x) => x.pid === pid)) setConnected(p, false); }, 4000); }
         }
       });
       return;
     }
     if (req.method === 'POST' && pth === '/api/hb') {
       const b = await body(req);
-      const p = G.players.find((x) => x.token === b.token);
+      const room = use(roomByToken(b.token));
+      const p = room && G.players.find((x) => x.token === b.token);
       if (!p) return json(res, 401, { error: 'gone' });
-      p.lastHb = now();
-      const live = [...clients].some((x) => x.pid === p.id);
+      p.lastHb = now(); room.lastActive = now();
+      const live = [...room.clients].some((x) => x.pid === p.id);
       return json(res, 200, { ok: true, live });
     }
+    // Ποια αρχεία ήχου υπάρχουν (public/audio/…): το παιχνίδι τα προτιμά από τους συνθετικούς ήχους
+    if (req.method === 'GET' && pth === '/api/audio') {
+      const out = {};
+      for (const k of ['sfx', 'music']) { try { out[k] = fs.readdirSync(path.join(__dirname, 'public', 'audio', k)).filter((f) => /\.(mp3|ogg|wav|m4a)$/i.test(f)); } catch (e) { out[k] = []; } }
+      return json(res, 200, out);
+    }
+    // Σφάλματα από τηλεόραση και κινητά: γράφονται στο logs/errors.log (μέχρι 1 MB) για να τα βρίσκουμε
+    if (req.method === 'POST' && pth === '/api/log') {
+      const b = await body(req);
+      const t = now(); if (t - (LOG.last || 0) < 300) return json(res, 200, { ok: true }); LOG.last = t;
+      const line = JSON.stringify({ at: new Date(t).toISOString(), role: String(b.role || '').slice(0, 10), msg: String(b.msg || '').slice(0, 400), src: String(b.src || '').slice(0, 160), line: b.line, phase: String(b.phase || '').slice(0, 30), ua: String(req.headers['user-agent'] || '').slice(0, 120) }) + '\n';
+      console.error('[σφάλμα ' + (b.role || '?') + ']', String(b.msg || '').slice(0, 200));
+      try { fs.mkdirSync(LOG.dir, { recursive: true }); const f = path.join(LOG.dir, 'errors.log'); let size = 0; try { size = fs.statSync(f).size; } catch (e) {} if (size < 1e6) fs.appendFileSync(f, line); } catch (e) {}
+      return json(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && pth === '/api/me') {
-      const p = G.players.find((x) => x.token === url.searchParams.get('token'));
-      return json(res, 200, p ? { ok: true, code: G.code } : { ok: false, code: G.code });
+      const room = use(roomByToken(url.searchParams.get('token')));
+      if (room) return json(res, 200, { ok: true, code: G.code });
+      return json(res, 200, { ok: false, code: HOME ? HOME.G.code : '' });
     }
     if (req.method === 'GET' && pth.startsWith('/photos/')) {
       let f = ''; try { f = decodeURIComponent(pth.slice(8)); } catch (e) {}
-      if (!f || f.includes('/') || f.includes('\\') || f.includes('..') || !PHOTO_RE.test(f)) { res.writeHead(404); return res.end(); }
+      if (MULTI || !f || f.includes('/') || f.includes('\\') || f.includes('..') || !PHOTO_RE.test(f)) { res.writeHead(404); return res.end(); }
       return fs.readFile(path.join(PHOTOS, f), (err, buf) => {
         if (err) { res.writeHead(404); return res.end(); }
         res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'max-age=3600' }); res.end(buf);
@@ -795,7 +1121,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && pth === '/api/join') {
       const b = await body(req);
-      if (normCode(b.code) !== G.code) return json(res, 400, { error: 'Λάθος κωδικός δωματίου. Κοίτα την τηλεόραση.' });
+      const room = use(MULTI ? roomByCode(b.code) : HOME);
+      if (!room || normCode(b.code) !== G.code) return json(res, 400, { error: 'Λάθος κωδικός δωματίου. Κοίτα την τηλεόραση.' });
+      room.lastActive = now();
       const name = cleanText(b.name, 12);
       if (!name) return json(res, 400, { error: 'Γράψε ένα όνομα.' });
       const same = G.players.find((p) => p.name.toLocaleLowerCase('el') === name.toLocaleLowerCase('el'));
@@ -803,19 +1131,65 @@ const server = http.createServer(async (req, res) => {
         if (!same.connected) { same.token = rid(); return json(res, 200, { token: same.token, resumed: true }); }
         return json(res, 400, { error: 'Υπάρχει ήδη «' + name + '» στο τραπέζι. Διάλεξε άλλο όνομα.' });
       }
-      if (G.players.length >= MAX_PLAYERS) return json(res, 400, { error: 'Το τραπέζι είναι γεμάτο (' + MAX_PLAYERS + ' θέσεις).' });
+      if (b.audience) {
+        if ((G.audience || []).length >= 200) return json(res, 400, { error: 'Το κοινό γέμισε.' });
+        const a = { id: rid(6), token: rid(), name, at: now(), last: 0 };
+        G.audience.push(a); fx({ type: 'audjoin', name }); broadcast();
+        return json(res, 200, { token: a.token, audience: true });
+      }
+      if (G.settings.locked) return json(res, 400, { error: 'Ο οικοδεσπότης έκλεισε το τραπέζι. Μπορείς να μπεις στο κοινό.', full: true });
+      const cap = Math.min(MAX_PLAYERS, G.settings.maxPlayers || MAX_PLAYERS);
+      if (G.players.length >= cap) return json(res, 400, { error: 'Το τραπέζι είναι γεμάτο (' + cap + ' θέσεις). Μπορείς να μπεις στο κοινό.', full: true });
       const p = { id: rid(6), token: rid(), name, kind: null, color: null, gender: null, score: 0, stats: blankStats(), connected: false, lastSeen: now(), joinedAt: now() };
       G.players.push(p);
       broadcast();
       return json(res, 200, { token: p.token });
     }
 
+    // Κοινό: αντιδράσεις που πετάγονται στην τηλεόραση
+    if (req.method === 'POST' && pth === '/api/aud') {
+      const b = await body(req);
+      let a = null;
+      for (const room of ROOMS.values()) { const x = (room.G.audience || []).find((y) => y.token === b.token); if (x) { use(room); a = x; break; } }
+      if (!a) return json(res, 401, { error: 'gone' });
+      const EM = ['👏', '😂', '🔥', '😱', '🍅', '❤️'];
+      if (b.emoji && EM.includes(b.emoji) && now() - a.last > 600) { a.last = now(); fx({ type: 'aud', e: b.emoji, name: a.name }); }
+      return json(res, 200, { ok: true, code: G.code, phase: G.phase, mode: G.mode, audience: G.audience.length, players: G.players.filter((p) => p.kind).length });
+    }
+
     if (req.method === 'POST' && pth === '/api/act') {
       const b = await body(req);
-      const me = G.players.find((x) => x.token === b.token);
+      const room = use(roomByToken(b.token));
+      const me = room && G.players.find((x) => x.token === b.token);
       if (!me) return json(res, 401, { error: 'gone' });
-      me.lastSeen = now();
+      me.lastSeen = now(); room.lastActive = now();
       const r = G.r; const ph = G.phase; const t = b.type;
+      if (t === 'host') {
+        // Το στέμμα: ο «οικοδεσπότης» της παρέας ελέγχει το παιχνίδι από το κινητό του
+        if (!me.kind || me.id !== crownId()) return json(res, 403, { error: 'Το στέμμα το έχει άλλος.' });
+        if (!CROWN_ACTIONS.includes(b.action)) return json(res, 400, {});
+        if (b.action === 'crown') {
+          const tg = byId(b.id); if (!tg || !tg.kind || tg.id === me.id) return json(res, 400, {});
+          G.crown = tg.id; broadcast(); fx({ type: 'crown', id: tg.id }); return json(res, 200, { ok: true });
+        }
+        if (b.action === 'start' && G.phase !== 'lobby') return json(res, 409, { error: 'Ο οικοδεσπότης στήνει ακόμα το τραπέζι στην TV.' });
+        if (b.action === 'again' && G.phase !== 'final') return json(res, 409, {});
+        if (b.action === 'kick' && b.id === me.id) return json(res, 400, {});
+        const [code, obj] = hostAction(b);
+        return json(res, code, obj);
+      }
+      if (t === 'odone' || t === 'ocatch') { const out = ordAct(me, t, b); if (out) return json(res, out[0], out[1]); }
+      if (t === 'custom') {
+        const kind = CUSTOM_KINDS.includes(b.kind) ? b.kind : 'koutso';
+        let text = cleanText(b.text, 120);
+        if (!text || text.length < 4) return json(res, 400, { error: 'Γράψε λίγο παραπάνω.' });
+        if (kind === 'diki') { text = text.replace(/^κατηγορείται\s+(ότι|πως)\s+/i, ''); if (!/[.!;…]$/.test(text)) text += '.'; }
+        if ((G.custom || []).length >= 300) return json(res, 400, { error: 'Το πακέτο της παρέας γέμισε (300).' });
+        if (G.custom.some((q) => q.text.toLocaleLowerCase('el') === text.toLocaleLowerCase('el'))) return json(res, 400, { error: 'Αυτή υπάρχει ήδη.' });
+        G.custom.push({ id: rid(6), kind, text, by: me.name, at: now() });
+        saveMemory(); broadcast();
+        return json(res, 200, { ok: true, mine: G.custom.filter((q) => q.by === me.name).length });
+      }
       if (t === 'profile') {
         if (!KINDS.includes(b.kind) || !COLORS.includes(b.color)) return json(res, 400, { error: 'Διάλεξε φάτσα και χρώμα.' });
         if (G.players.some((x) => x.id !== me.id && x.kind && x.color === b.color)) return json(res, 400, { error: 'Αυτό το χρώμα το πήρε κάποιος άλλος.' });
@@ -911,36 +1285,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pth === '/api/host') {
-      if (!isHost(req, url)) return json(res, 403, {});
       const b = await body(req);
-      const a = b.action;
-      if (a === 'setup') setPhase('setup', 0);
-      else if (a === 'settings') {
-        if (b.mode === 'hot' || b.mode === 'normal') G.mode = b.mode;
-        if (b.rounds) { const nr = Object.assign({}, G.settings.rounds, b.rounds); if (TYPES.some((x) => nr[x])) G.settings.rounds = nr; }
-        if ([1, 2, 3].includes(b.perType)) G.settings.perType = b.perType;
-        if (typeof b.final === 'boolean') G.settings.final = b.final;
-        if (b.time && typeof b.time === 'object') {
-          const t = Object.assign({ write: 'normal', vote: 'normal', reveal: 'normal' }, G.settings.time);
-          for (const c of ['write', 'vote', 'reveal']) if (b.time[c] && TEMPO[c][b.time[c]] !== undefined) t[c] = b.time[c];
-          G.settings.time = t;
-        }
-        broadcast();
-      } else if (a === 'lobby') setPhase('lobby', 0);
-      else if (a === 'start') { if (ready().length >= MIN_PLAYERS) startGame(); else return json(res, 400, { error: 'Χρειάζονται τουλάχιστον 3 παίκτες.' }); }
-      else if (a === 'skip') {
-        if (G.paused) { G.paused = false; G.pausedLeft = 0; G.deadline = 0; advance(); }
-        else if (G.deadline || G.phase === 'scores') { G.deadline = 0; advance(); }
-      }
-      else if (a === 'pause') {
-        if (!G.r || ['title', 'setup', 'lobby', 'final'].includes(G.phase)) return json(res, 200, { ok: true });
-        if (!G.paused) { G.paused = true; G.pausedLeft = Math.max(0, G.deadline - now()); G.deadline = 0; }
-        else { G.paused = false; G.deadline = G.total ? now() + Math.max(1500, G.pausedLeft) : 0; }
-        broadcast();
-      } else if (a === 'again') { freshGame(true); setPhase('lobby', 0); }
-      else if (a === 'newgame') { freshGame(false); G.phase = 'setup'; broadcast(); }
-      else if (a === 'kick') { if (!['title', 'setup', 'lobby'].includes(G.phase)) return json(res, 409, { error: 'only in lobby' }); G.players = G.players.filter((p) => p.id !== b.id); broadcast(); }
-      return json(res, 200, { ok: true });
+      const room = use(hostRoomOf(url));
+      if (!isHostOf(req, url, room)) return json(res, 403, {});
+      room.lastActive = now();
+      const [code, obj] = hostAction(b);
+      return json(res, code, obj);
     }
     res.writeHead(404); res.end('404');
   } catch (e) {

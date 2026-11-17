@@ -31,12 +31,13 @@
   };
   const clock = (S) => {
     const s = KF.secLeft(S);
+    if ((S.total || 0) >= 900) return `<span class="kf-lbl" style="font-size: 15px; letter-spacing: 1px; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">ΧΩΡΙΣ ΧΡΟΝΟ</span>`;
     const urgent = s <= 10;
     return `<span style="display: flex; align-items: baseline; gap: 6px"><span class="kf-num ${urgent && s > 0 ? 'kf-pulse' : ''}" style="font-size: 30px; color: ${urgent ? (hot(S) ? '#FF2E4D' : '#F2805F') : (hot(S) ? '#FF9BD2' : '#F5C04A')}">${KF.clock(s)}</span><span class="kf-lbl" style="font-size: 15px; letter-spacing: 1px; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">ΑΠΟΜΕΝΟΥΝ</span></span>`;
   };
   const beads = (S, n) => {
-    n = n || 20; const s = KF.secLeft(S); const lit = Math.round(n * Math.max(0, Math.min(1, s / (S.total || 1))));
-    const urgent = s <= 10; const on = hot(S) ? (urgent ? '#FF2E4D' : '#FF4FB0') : (urgent ? '#E0603D' : '#F2B23A');
+    n = n || 20; const s = KF.secLeft(S); const inf = (S.total || 0) >= 900; const lit = inf ? n : Math.round(n * Math.max(0, Math.min(1, s / (S.total || 1))));
+    const urgent = !inf && s <= 10; const on = hot(S) ? (urgent ? '#FF2E4D' : '#FF4FB0') : (urgent ? '#E0603D' : '#F2B23A');
     return `<div aria-hidden="true" style="display: flex; gap: 5px; padding: 8px 10px; border-radius: 14px; background: ${hot(S) ? 'rgba(20,6,15,.7)' : 'rgba(9,22,46,.7)'}; border: 2px solid ${hot(S) ? 'rgba(255,79,176,.25)' : 'rgba(247,243,234,.12)'}; flex: none">${Array.from({ length: n }, (_, i) => `<span style="flex: 1; height: 14px; border-radius: 7px; background: ${i < lit ? on : (hot(S) ? '#3A1328' : 'rgba(247,243,234,.16)')}; border: 2px solid ${hot(S) ? '#14060F' : '#1E130C'}; box-shadow: ${i < lit ? '0 0 6px ' + on : 'none'}"></span>`).join('')}</div>`;
   };
   const chipRow = (S, type, right) => `<div style="display: flex; align-items: center; justify-content: space-between; flex: none">${roundChip(S, type)}${right === undefined ? clock(S) : right}</div>`;
@@ -92,7 +93,23 @@
       </label>
       ${ui.error ? `<p role="alert" style="margin: 0; padding: 10px 14px; border-radius: 14px; background: #A8412C; border: 3px solid #1E130C; font-weight: 800; font-size: 16px">${E(ui.error)}</p>` : ''}
       <button type="submit" class="kf-btn" ${ui.busy ? 'disabled' : ''} style="width: 100%; height: 64px; font-size: 26px; box-shadow: 0 7px 0 #1E130C">${ui.busy ? 'Μπαίνω…' : 'Μπαίνω'}</button>
+      ${ui.full ? ghost('👀 Μπες στο κοινό', 'audjoin').replace('<button ', '<button type="button" ') : `<button type="button" data-act="audjoin" style="background: none; border: none; color: #C9D6EA; font-family: inherit; font-weight: 700; font-size: 15px; text-decoration: underline; cursor: pointer">Θέλω μόνο να βλέπω (κοινό)</button>`}
     </form>
+  </div>`);
+  };
+
+  // ---------- Κοινό ----------
+  M.audience = (ui) => {
+    const i = ui.audInfo || {}; const hotM = i.mode === 'hot';
+    const EM = ['👏', '😂', '🔥', '😱', '🍅', '❤️'];
+    return root('aud', `${lights(hotM ? 'hot' : 'normal')}
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 24px 20px 28px">
+    ${h1('Είσαι στο κοινό', 36)}
+    <p style="margin: 0; font-size: 17px; line-height: 1.35; color: #C9D6EA">Βλέπεις από την τηλεόραση. Ό,τι πατάς εδώ πετάγεται στην οθόνη, για να ξέρουν οι παίκτες τι λες.</p>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px">${EM.map((e) => `<button data-act="aud" data-v="${e}" aria-label="Στείλε ${e}" style="height: 110px; border-radius: 26px; border: 3px solid rgba(247,243,234,.35); background: rgba(247,243,234,.08); font-size: 56px; cursor: pointer; touch-action: manipulation">${e}</button>`).join('')}</div>
+    <div style="flex: 1"></div>
+    <p style="margin: 0; text-align: center; font-weight: 800; font-size: 17px">${i.players || 0} στο τραπέζι · ${i.audience || 1} στο κοινό</p>
+    ${ghost('Βγες από το κοινό', 'audleave')}
   </div>`);
   };
 
@@ -138,9 +155,14 @@
     ${btn(S, 'Κάθομαι', 'sit', undefined, { disabled: !gsel || ui.busy })}`, '4px 16px 24px')}`);
   };
 
+  const crownLine = (S) => {
+    const c = (S.players || []).find((p) => p.id === S.crown);
+    return c ? `${KF.isF(c) ? 'Η' : 'Ο'} ${E(c.name)} 👑 πατάει «Ξεκινάμε»` : 'Ο οικοδεσπότης πατάει «Ξεκινάμε»';
+  };
   // ---------- P03 Αναμονή ----------
   M.lobby = (S) => {
-    const n = S.count; const seats = []; const SN = S.players.length >= 10 ? 16 : 10; for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
+    const need = S.minPlayers || 3;
+    const n = S.count; const seats = []; const cap = S.maxPlayers || 16; const SN = Math.min(cap, S.players.length >= 10 ? 16 : 10); for (let i = 0; i < SN; i++) seats.push(S.players[i] || null);
     const before = S.phase !== 'lobby';
     return root('lobby', `${top(S)}${lights(S.mode)}
   ${body(`
@@ -150,17 +172,44 @@
       <span style="position: absolute; left: 20px; right: 20px; bottom: 0; height: 26px; border-radius: 50%; background: radial-gradient(ellipse, rgba(245,192,74,.35), rgba(245,192,74,0) 70%)"></span>
       <div class="kf-sway" style="transform-origin: 50% 100%">${C.Chair({ pname: S.me.name, kind: S.me.kind, color: S.me.color, state: 'seated', mode: S.mode })}</div>
     </div>
-    <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 800; font-size: 20px">${n >= 3 ? 'Η παρέα μαζεύτηκε' : 'Περιμένουμε την παρέα…'}</span><span class="kf-num" style="font-size: 32px; color: #F5C04A">${n}/${SN}</span></div>
+    <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 800; font-size: 20px">${n >= need ? 'Η παρέα μαζεύτηκε' : 'Περιμένουμε την παρέα…'}</span><span class="kf-num" style="font-size: 32px; color: #F5C04A">${n}/${SN}</span></div>
     <ul aria-label="Ποιοι κάθισαν" style="margin: 0; padding: 0; list-style: none; display: flex; gap: 4px">
       ${seats.map((p) => { const d = SN > 10 ? 20 : 32; return `<li style="width: ${d}px; height: ${d}px; display: flex; align-items: center; justify-content: center">${p ? av(p, d) : `<span style="width: ${d - 4}px; height: ${d - 4}px; box-sizing: border-box; border-radius: 50%; border: 2px dashed rgba(247,243,234,.45)"></span>`}</li>`; }).join('')}
     </ul>
-    <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; color: #C9D6EA">${icon('tv', 30)}${before ? 'Ο οικοδεσπότης στήνει το τραπέζι' : (n >= 3 ? 'Ο οικοδεσπότης πατάει «Ξεκινάμε»' : 'Χρειάζονται τουλάχιστον 3')}</p>
+    ${S.me.crown && !before
+      ? `<p style="margin: 0; font-size: 17px; color: #F5C04A; font-weight: 800">👑 Εσύ κρατάς το στέμμα: ξεκινάς όποτε είστε έτοιμοι.</p>`
+      : `<p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; color: #C9D6EA">${icon('tv', 30)}${before ? 'Ο οικοδεσπότης στήνει το τραπέζι' : (n >= need ? crownLine(S) : 'Χρειάζονται τουλάχιστον ' + need)}</p>`}
     </div>
     ${spacer}
     <div style="display: flex; flex-direction: column; gap: 10px">
+    ${S.me.crown && !before ? btn(S, n >= need ? 'Ξεκινάμε!' : 'Χρειάζονται τουλάχιστον ' + need, 'h', 'start', { disabled: n < need }) : ''}
+    ${ghost('✍️ Γράψε ερώτηση για την παρέα', 'cqopen')}
     ${ghost(KF._phSnd === false ? '🔕 Ήχοι στο κινητό: όχι' : '🔔 Ήχοι στο κινητό: ναι', 'phsnd')}
     ${ghost('Άλλαξε φάτσα', 'unseat')}
     </div>`, '0 16px 28px')}`);
+  };
+
+  // ---------- Ερωτήσεις της παρέας ----------
+  const CQ = {
+    koutso: ['Ερώτηση για όλους', 'Όλοι απαντούν κρυφά, μετά μαντεύουν ποιος έγραψε τι.', 'π.χ. Η πιο άβολη στιγμή σου σε γάμο;'],
+    diki: ['Κατηγορία για τη Δίκη', 'Κατηγορείται ότι… (η παρέα ψηφίζει ποιος το κάνει)', 'π.χ. τρώει από το πιάτο των άλλων.'],
+    crowd: ['Θέμα για το «Τι λέει η παρέα»', 'Γράφουν όλοι αυτό που θα γράψουν οι περισσότεροι.', 'π.χ. Ένα φαγητό της Κυριακής']
+  };
+  M.customQ = (S, ui) => {
+    const k = CQ[ui.cqKind] ? ui.cqKind : 'koutso'; const c = CQ[k]; const field = hot(S) ? 'border: 3px solid #FF4FB0; background: #1E0A17; color: #FFF1F6;' : 'border: 4px solid #1E130C; background: #F7F3EA; color: #1E130C;';
+    return root('cq', `${top(S)}
+  ${body(`
+    ${h1('Ερωτήσεις της παρέας', 32)}
+    <p style="margin: 0; font-size: 17px; line-height: 1.35; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">Γράψε κάτι δικό σας, εσωτερικό αστείο, ό,τι θες. Μπαίνει στη Βραδιά ανάμεσα στις κανονικές ερωτήσεις, χωρίς να φαίνεται ποιος το έγραψε.</p>
+    <div role="radiogroup" style="display: flex; flex-direction: column; gap: 8px">${Object.keys(CQ).map((x) => `<button data-act="cqkind" data-v="${x}" aria-pressed="${x === k}" style="text-align: left; padding: 10px 14px; border-radius: 16px; font-family: inherit; cursor: pointer; ${x === k ? (hot(S) ? 'border: 3px solid #FF4FB0; background: rgba(255,79,176,.2); color: #FFF1F6;' : 'border: 3px solid #F5C04A; background: rgba(245,192,74,.18); color: #F7F3EA;') : 'border: 3px solid rgba(247,243,234,.25); background: transparent; color: #F7F3EA;'}"><span style="display: block; font-weight: 900; font-size: 18px">${E(CQ[x][0])}</span><span style="display: block; font-weight: 600; font-size: 14px; opacity: .8">${E(CQ[x][1])}</span></button>`).join('')}</div>
+    <div style="position: relative">${k === 'diki' ? `<span style="display: block; font-weight: 800; font-size: 16px; margin-bottom: 6px">Κατηγορείται ότι…</span>` : ''}<textarea id="cq" data-static maxlength="120" rows="3" placeholder="${E(c[2])}" style="display: block; width: 100%; height: 110px; box-sizing: border-box; resize: none; padding: 12px 16px; border-radius: 18px; ${field} font-family: inherit; font-weight: 700; font-size: 19px; line-height: 1.3"></textarea></div>
+    ${ui.cqMsg ? `<p class="kf-pop" style="margin: 0; font-weight: 800; font-size: 17px; color: ${ui.cqOk ? '#9ED3BE' : '#F4B3A3'}">${E(ui.cqMsg)}</p>` : ''}
+    ${spacer}
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      ${btn(S, 'Στείλ’ το', 'cqsend')}
+      ${ghost('Πίσω', 'cqclose')}
+    </div>
+    <p style="margin: 0; text-align: center; font-size: 14px; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">Στο πακέτο: ${S.custom || 0} ερωτήσεις</p>`, '0 16px 24px')}`);
   };
 
   // ---------- P04 Κοίτα την οθόνη ----------
@@ -394,7 +443,7 @@
     <div class="${good ? 'kf-drop' : 'kf-shake'}">${icon(o.icon || (good ? 'plate' : 'shards'), 120)}</div>
     <h1 class="kf-sign" style="margin: 4px 0 0; font-size: ${o.title.length > 12 ? 44 : 56}px; -webkit-text-stroke: 3px #1E130C; text-shadow: 3px 4px 0 ${good ? '#2E7A5A' : '#A8412C'}, 6px 8px 0 #1E130C">${E(o.title)}</h1>
     ${o.sub ? `<span style="font-weight: 800; font-size: 22px; line-height: 1.25">${E(o.sub)}</span>` : ''}
-    <span class="kf-num ${good ? 'kf-pop' : ''}" style="font-size: 96px; color: ${o.delta ? '#F5C04A' : '#C9D6EA'}; text-shadow: 0 6px 0 #1E130C; animation-delay: .3s">+${KF.fmt(o.delta || 0)}</span>
+    ${o.delta === null ? '' : `<span class="kf-num ${good ? 'kf-pop' : ''}" style="font-size: 96px; color: ${o.delta ? '#F5C04A' : '#C9D6EA'}; text-shadow: 0 6px 0 #1E130C; animation-delay: .3s">${(o.delta || 0) < 0 ? '−' : '+'}${KF.fmt(Math.abs(o.delta || 0))}</span>`}
     ${o.note ? `<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #E4EAF3">${E(o.note)}</p>` : ''}
     ${o.who ? `<div style="width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: rgba(247,243,234,.08); border: 2px solid rgba(247,243,234,.2); text-align: left">${av(o.who, 48)}<span style="font-size: 17px; line-height: 1.3">${o.whoText}</span></div>` : ''}
     <div style="flex: 1"></div>
@@ -446,6 +495,7 @@
       <span style="flex: none; width: 84px; height: 84px; box-sizing: border-box; border-radius: 50%; border: ${isHot ? '3px solid #FFC2E4' : '4px solid #1E130C'}; background: ${first ? '#F5C04A' : (KF.ROUNDS[aw.i] || {}).color || '#E3A92B'}; display: flex; align-items: center; justify-content: center">${icon(awIcon, 62)}</span>
       <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="kf-lbl" style="font-size: 15px; letter-spacing: 2px; color: ${isHot ? '#FF9BD2' : '#A8412C'}">ΤΟ ΒΡΑΒΕΙΟ ΣΟΥ</span><span style="font-weight: 900; font-variation-settings: 'FLAR' 100; font-size: 24px; line-height: 1.05">${E(awTitle)}</span><span style="font-weight: 600; font-size: 17px; color: ${isHot ? '#E9C9DA' : '#5B4636'}">${E(awWhy)}</span></span>
     </div>` : ''}
+    ${S.leagueMe ? `<div class="kf-pop" style="display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 16px; border-radius: 18px; background: rgba(247,243,234,.12); font-weight: 900; font-size: 17px; animation-delay: .9s">🏆 Πρωτάθλημα: ${S.leagueMe.rank}η θέση · ${S.leagueMe.pts} βαθμοί <span style="color: #9EE0B0">+${S.leagueMe.delta}</span></div>` : ''}
     <div style="flex: 1"></div>
     <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; color: ${isHot ? '#E9C9DA' : '#C9D6EA'}">${icon('tv', 30)}Περιμένουμε τον οικοδεσπότη…</p>
   </div>`, { hot: isHot });
@@ -457,6 +507,7 @@
     <div class="kf-sway">${icon('cup', 150)}</div>
     ${h1('Διάλειμμα', 44)}
     <p style="margin: 0; font-size: 18px; line-height: 1.4; color: #C9D6EA">Ένα λεπτό, βράζει ο καφές! Τα χρονόμετρα σταμάτησαν.</p>
+    ${S.me.crown ? `<div style="width: 100%; margin-top: 10px">${btn(S, '▶ Συνέχεια', 'h', 'pause')}</div>` : ''}
   </div>`, { hot: hot(S) });
 
   // ---------- P13 Επανασύνδεση ----------
