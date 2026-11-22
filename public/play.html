@@ -18,11 +18,11 @@
   #app { width: 390px; margin: 0 auto; }
   button { font-family: inherit; touch-action: manipulation; }
   button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #F5C04A; outline-offset: 2px; }
-  #skip:not(:empty) { display: flex; justify-content: center; padding: 6px 10px; background: #071226; border-bottom: 2px solid rgba(247,243,234,.15); }
-  #skip button { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 23px; border: 3px solid #1E130C; background: #F7F3EA; color: #1E130C; font: 900 15px 'Commissioner', sans-serif; box-shadow: 0 3px 0 #1E130C; cursor: pointer; }
+  #skip:not(:empty) { display: flex; justify-content: center; padding: 4px 10px; background: #071226; border-bottom: 2px solid rgba(247,243,234,.15); }
+  #skip button { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 23px; border: 3px solid #1E130C; background: #F7F3EA; color: #1E130C; font: 900 15px 'Commissioner', sans-serif; box-shadow: 0 3px 0 #1E130C; cursor: pointer; }
   #skip button[aria-pressed="true"] { background: #F5C04A; transform: translateY(2px); box-shadow: 0 2px 0 #1E130C; }
   #skip .n { font-family: 'Fira Sans Extra Condensed', sans-serif; font-size: 18px; }
-  #crown .cr-bar { display: flex; justify-content: center; padding: 6px 10px; background: #2A1A08; border-bottom: 2px solid rgba(245,192,74,.35); }
+  #crown .cr-bar { display: flex; justify-content: center; padding: 4px 10px; background: #2A1A08; border-bottom: 2px solid rgba(245,192,74,.35); }
   #crown .cr-bar button { height: 36px; padding: 0 16px; border-radius: 20px; border: 3px solid #1E130C; background: #F5C04A; color: #1E130C; font: 900 15px 'Commissioner', sans-serif; box-shadow: 0 3px 0 #1E130C; cursor: pointer; }
   #crown .cr-sheet { position: fixed; inset: 0; z-index: 50; background: rgba(4,10,22,.72); display: flex; align-items: flex-end; justify-content: center; }
   #crown .cr-panel { width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: #F7F3EA; color: #1E130C; border-top: 4px solid #1E130C; display: flex; flex-direction: column; gap: 10px; font-family: 'Commissioner', sans-serif; }
@@ -46,6 +46,7 @@
   #order .cr-big:disabled { opacity: .45; cursor: not-allowed; }
   #order .cr-h { margin: 8px 0 0; font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #8A7F70; }
   #order .cr-close { height: 48px; border-radius: 16px; border: 2px solid rgba(30,19,12,.35); background: transparent; font: 800 17px 'Commissioner', sans-serif; color: #1E130C; cursor: pointer; margin-top: 6px; }
+  #bars { display: flex; flex-wrap: wrap; } #bars > div { flex: 1 1 auto; min-width: 0; } #bars > div:empty { display: none; }
   #order .od-bar { display: flex; justify-content: center; padding: 5px 10px; background: #1D2B1A; border-bottom: 2px solid rgba(120,200,140,.3); }
   #order .od-bar button { height: 34px; padding: 0 16px; border-radius: 20px; border: 3px solid #1E130C; background: #F7F3EA; color: #1E130C; font: 900 14px 'Commissioner', sans-serif; box-shadow: 0 3px 0 #1E130C; cursor: pointer; }
   #order .od-bar button.new { background: #9EE0B0; animation: odPulse 1.2s ease-in-out 3; }
@@ -63,8 +64,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<div id="crown"></div>
-<div id="order"></div>
+<div id="bars"><div id="crown"></div><div id="order"></div></div>
 <div id="skip"></div>
 <div id="app"></div>
 <script src="/components.js"></script>

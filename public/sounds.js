@@ -1,7 +1,7 @@
 // Sound kit from the design canvas (DS-Sound): everything synthesized with Web Audio, no files.
 (function(g){
   // πόση ώρα χαμηλώνει η μουσική για κάθε εφέ (τα μικρά κλικ δεν τη χαμηλώνουν)
-  const DUCK = { sting: 2.4, drum: 2.2, rattle: 1.6, smash: 0.8, stamp: 0.8, buzzer: 1, applause: 2.6, cheer: 2.8, neon: 0.8, thud: 0.6 };
+  const DUCK = { sting: 2, drum: 1.8, rattle: 1.2, buzzer: 0.8, applause: 2.2, cheer: 2.4 };
   const K = {
   _ac: null, _lib: null, _out: null, muted: false, volume: 0.55, volumeScale: 1,
   ac() {

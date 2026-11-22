@@ -68,7 +68,7 @@ module.exports = function (X) {
   MG.quiz = {
     start(r) {
       r.qs = [];
-      for (let i = 0; i < QZ.n; i++) { const q = takeContent('quiz', bank('quiz')); const ch = shuffle(q[1]); r.qs.push({ q: q[0], ch, ok: ch.indexOf(q[1][0]) }); }
+      for (let i = 0; i < QZ.n; i++) { const hard = G().mode === 'hot' ? i >= 3 : i >= 1; const q = hard && X.CONTENT.quizHard ? takeContent('quizHard', bank('quizHard')) : takeContent('quiz', bank('quiz')); const ch = shuffle(q[1]); r.qs.push({ q: q[0], ch, ok: ch.indexOf(q[1][0]) }); }
       r.qi = 0; r.streak = {}; r.karf = {};
       qzStart(r);
     }

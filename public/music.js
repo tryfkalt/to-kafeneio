@@ -77,7 +77,7 @@
     duck(sec) {
       if (!this.ctx) return;
       const t = this.ctx.currentTime; const gn = this.duckG.gain;
-      gn.cancelScheduledValues(t); gn.setTargetAtTime(0.35, t, 0.05); gn.setTargetAtTime(1, t + (sec || 1.2), 0.5);
+      gn.cancelScheduledValues(t); gn.setValueAtTime(gn.value, t); gn.setTargetAtTime(0.6, t, 0.08); gn.setTargetAtTime(1, t + Math.min(sec || 1.2, 3.5), 0.7);
     },
     T() { return TRACKS[this.track] || TRACKS.lobby; },
     beat() { const T = this.T(); return 60 / (T.bpm * (this.hot ? (this.track === 'glenti' ? 0.9 : 0.82) : 1)); },

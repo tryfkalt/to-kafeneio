@@ -202,6 +202,7 @@
     <span style="font-weight: 700; font-size: 32px; color: ${isHot ? '#FFF1F6' : '#F7F3EA'}; text-shadow: 0 3px 0 #1E130C">${canStart ? 'Ο οικοδεσπότης πατάει' : 'Χρειάζονται τουλάχιστον ' + S.minPlayers}</span>
     <button data-act="start" ${canStart ? '' : 'disabled'} class="${isHot ? 'kf-hbtn' : 'kf-btn'} ${canStart ? 'kf-jelly' : ''}" style="height: 96px; padding: 0 44px; font-size: 46px; ${canStart ? '' : 'background: #C9C2B4; opacity: .55; cursor: not-allowed'}">Ξεκινάμε</button>
   </div>
+  ${S.botsOn ? `<div style="position: absolute; left: 790px; top: 958px; display: flex; align-items: center; gap: 12px"><span class="kf-lbl" style="font-size: 24px; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C">ΔΟΚΙΜΗ</span>${[1, 3].map((k) => `<button data-act="bots" data-v="${k}" class="${isHot ? 'kf-hbtn' : 'kf-btn'}" style="height: 64px; padding: 0 22px; font-size: 28px; background: #F7F3EA">🤖 +${k} ρομπότ</button>`).join('')}</div>` : ''}
   <button data-act="back" style="position: absolute; left: 80px; top: 1028px; background: none; border: none; color: #F7F3EA; text-shadow: 0 2px 0 #1E130C; font-family: inherit; font-weight: 700; font-size: 24px; cursor: pointer; text-decoration: underline">${S.table && S.table !== 'vradia' ? '← Τραπέζια' : '← Ρυθμίσεις'}</button>
   <div style="position: absolute; left: 1130px; top: 248px; display: flex; align-items: center; gap: 10px; height: 62px; padding: 0 22px 0 8px; border-radius: 31px; border: 4px solid #1E130C; background: ${KF.tableOf(S).color}; color: ${KF.tableOf(S).on}; box-shadow: 0 5px 0 #1E130C">${icon(KF.tableOf(S).icon, 50)}<span class="kf-lbl" style="font-size: 28px">${E(KF.up(KF.tableOf(S).name))}</span></div>`);
   };
@@ -326,7 +327,7 @@
         <span class="kf-lbl" style="font-size: 26px; color: ${isHot ? '#FF9BD2' : '#9A6B12'}">${KF.art(sn)} ${E(KF.up(sn.name))} ΕΙΧΕ</span>
         <span style="font-weight: 800; font-size: 52px; line-height: 1.1; color: ${isHot ? '#FFF1F6' : '#1E130C'}">${E(df.pre)}<span style="background: ${isHot ? '#FF4FB0' : '#E3A92B'}; color: #1E130C; padding: 0 10px; border-radius: 8px">${E(df.mid)}</span>${E(df.suf)}</span>
       </div>
-      <div style="display: flex; flex-direction: column; align-items: center; max-width: 300px"><span class="kf-lbl" style="font-size: 22px; color: ${isHot ? '#FF9BD2' : '#9A6B12'}">ΕΓΡΑΨΕ</span><span style="font-family: 'Noto Serif Display', serif; font-style: italic; font-weight: 900; font-size: ${fitSize(d.snitchAnswer, 110, 64, 44, 34)}px; line-height: 1; text-align: center; color: ${isHot ? '#FFC94D' : '#1B4F9C'}; overflow-wrap: anywhere">${E(d.snitchAnswer || '—')}</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; max-width: 300px"><span class="kf-lbl" style="font-size: 22px; color: ${isHot ? '#FF9BD2' : '#9A6B12'}">ΕΓΡΑΨΕ</span><span style="font-family: 'Noto Serif Display', serif; font-style: italic; font-weight: 900; font-size: ${Math.min(fitSize(d.snitchAnswer, 110, 64, 44, 34), Math.max(34, Math.floor(300 / (Math.max(...String(d.snitchAnswer || '—').split(/\s+/).map((w) => w.length), 1) * 0.58))))}px; line-height: 1; text-align: center; color: ${isHot ? '#FFC94D' : '#1B4F9C'}; overflow-wrap: anywhere">${E(d.snitchAnswer || '—')}</span></div>
     </div>
     <div class="${isHot ? 'kf-hcard' : 'kf-card'} kf-rise" style="background: ${isHot ? 'rgba(30,10,23,.92)' : '#F7F3EA'}; padding: 18px 26px; display: flex; flex-direction: column; gap: 12px; animation-delay: 1.9s; color: ${isHot ? '#FFF1F6' : '#1E130C'}">
       <span class="kf-lbl" style="font-size: 28px; color: ${isHot ? '#FF9BD2' : '#9A6B12'}">${E(resLbl)}</span>
@@ -557,6 +558,42 @@
   };
 
   // ---------- H10 Βαθμολογία ----------
+  // Ο Παντελής σχολιάζει: μια ατάκα για τον πρώτο και μια για τον τελευταίο, άλλη κάθε γύρο.
+  const SL = {
+    win: [
+      '{W} κερνάει τον επόμενο γύρο.', '{W} πάει για δήμαρχος της γειτονιάς.', 'Μπράβο {σ} {w}, σαν τον πατέρα σου!',
+      '{W} τα σαρώνει όλα, σαν σκούπα.', '{W} πίνει σήμερα δωρεάν… μόνο νερό.', 'Κρατήστε {τον} {w}, πετάει!',
+      '{W} έχει τύχη βουνό σήμερα.', 'Βάλτε φωτογραφία {του} {w} στον τοίχο.', '{W}; Χρυσό χέρι, χρυσό μυαλό.',
+      'Εκεί ψηλά {ο} {w}, σαν φτερό στον άνεμο.'
+    ],
+    lose: [
+      '{L} πλένει τα πιάτα απόψε.', '{L} σφουγγαρίζει μετά το κλείσιμο.', '{L} πάει για ψωμί για όλους.',
+      '{L} κουβαλάει τις καρέκλες μέσα.', '{L} καθαρίζει τα τασάκια.', '{L} ξεσκονίζει το τάβλι.',
+      'Στο σκαμνάκι της ντροπής {ο} {l}.', '{L} βγάζει τα σκουπίδια απόψε.', '{L} σερβίρει τους φραπέδες.',
+      '{L} ποτίζει τον βασιλικό, κάθε μέρα.', '{L} γυαλίζει τα μπρίκια.', 'Υπομονή {σ} {l}, έρχεται και η σειρά σου.'
+    ],
+    hotWin: ['{W} κερνάει γύρο σε όλο το μαγαζί!', '{W} ανεβαίνει στο πάλκο.', '{W} παίρνει όλα τα γαρίφαλα!', 'Για {τον} {w} σπάμε πιάτα!'],
+    hotLose: ['{L} μαζεύει τα σπασμένα πιάτα.', '{L} πληρώνει τα γαρίφαλα.', '{L} ξενυχτάει στον λογαριασμό.', '{L} χορεύει μόνος στη μέση… για τιμωρία.']
+  };
+  const slFill = (t, p, up, lo) => {
+    const f = KF.isF(p);
+    return t.replace(up, KF.art(p) + ' ' + p.name).replace(lo, p.name)
+      .replace('{ο}', f ? 'η' : 'ο').replace('{τον}', f ? 'την' : 'τον').replace('{του}', f ? 'της' : 'του').replace('{σ}', f ? 'κυρα-' : 'μάστορα')
+      .replace('σαν τον πατέρα σου', f ? 'σαν τη μάνα σου' : 'σαν τον πατέρα σου').replace('μόνος', f ? 'μόνη' : 'μόνος');
+  };
+  KF.scoreLine = (S) => { const pm = {}; (S.players || []).forEach((p) => { pm[p.id] = p; }); return scoreLine({ ...S, round: { n: 11 } }, (S.p && S.p.standings) || [], pm); };
+  const scoreLine = (S, st, pm) => {
+    if (!st || st.length < 2) return '';
+    const first = st[0], last = st[st.length - 1];
+    const wP = first && first.score > 0 && pm[first.id], lP = last && last.rank > 1 && pm[last.id];
+    const seed = (S.round && S.round.n || 0) * 7 + String(S.code || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    const hot = S.mode === 'hot';
+    const pick = (arr, k) => arr[(seed + k) % arr.length];
+    const out = [];
+    if (wP && st.filter((x) => x.rank === 1).length === 1) out.push(slFill(pick(hot ? SL.hotWin.concat(SL.win) : SL.win, 0), wP, '{W}', '{w}'));
+    if (lP && st.length > 2 && lP !== wP) out.push(slFill(pick(hot ? SL.hotLose.concat(SL.lose) : SL.lose, 3), lP, '{L}', '{l}'));
+    return out.join(' ');
+  };
   H.scores = (S) => {
     const pm = P(S); const st = S.p.standings || [];
     const max = Math.max(100, ...st.map((s) => s.score));
@@ -569,7 +606,7 @@
     <h1 style="margin: 0; line-height: 1">${sign(S, 'Ο Πίνακας', 110)}</h1>
     ${lbl(`ΜΕΤΑ ΤΟΝ ${S.round.n}Ο ΓΥΡΟ ΑΠΟ ${S.round.of} · 1 ΠΙΑΤΟ = ${KF.fmt(unit)}`, 34)}
   </div>
-  ${lastP && st.length > 2 && last.rank > 1 ? bubble(S, `${KF.art(lastP)} ${lastP.name} πλένει τα πιάτα απόψε.`, 1250, 110, 420, 2.6) : ''}
+  ${scoreLine(S, st, pm) ? bubble(S, scoreLine(S, st, pm), 1150, 96, 520, 2.6).replace('font-size: 34px', 'font-size: 30px') : ''}
   ${panteli(S, 1690, 190, 210)}
   <div style="position: absolute; left: 90px; right: 90px; bottom: 40px; height: 760px; display: flex; justify-content: center; gap: 14px; align-items: flex-end">
     ${st.map((s, i) => { const p = pm[s.id]; if (!p) return ''; const mv = s.prev ? s.prev - s.rank : 0; const mvT = mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '—'; return `

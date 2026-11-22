@@ -6,7 +6,7 @@
   const stage = $('stage'), screen = $('screen'), overlay = $('overlay'), toastEl = $('toast'), fxEl = $('fx'), bar = $('bar');
   let S = null;
   const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const ui = { introRun: true, titleStage: 'anim', muted: LS.get('kf_sfx') === '0', music: LS.get('kf_music') !== '0' };
+  const ui = { introRun: true, titleStage: 'anim', side: LS.get('kf_mode') === 'hot' ? 'night' : 'day', muted: LS.get('kf_sfx') === '0', music: LS.get('kf_music') !== '0' };
   SND.muted = ui.muted; MUS.on = ui.music;
   let lastSeq = -1, lastSec = 99, lastPhase = '';
 
@@ -34,6 +34,8 @@
   let shownKey = null;
   function render() {
     if (!S) return;
+    // οι ρυθμίσεις της βραδιάς (🎄) μένουν αποθηκευμένες στην τηλεόραση: μία φορά και τέλος
+    if (!ui.synced) { ui.synced = true; const xv = LS.get('kf_xmas'); if (xv !== null && (xv === '1') !== !!S.xmas) KF.post('/api/host', { action: 'settings', xmas: xv === '1' }); }
     KF.theme(S);
     const f = screens[S.phase] || H[S.phase] || H.lobby;
     const key = S.phase + ':' + S.seq; const cur = screen.firstElementChild;
@@ -295,14 +297,16 @@
     if (a === 'league') { ui.menu = false; if (S.paused) KF.post('/api/host', { action: 'pause' }); ui.league = true; play('whoosh'); return render(); }
     if (a === 'league-close') { ui.league = false; play('pop'); return render(); }
     if (a === 'league-reset') { if (!ui.lgConfirm) { ui.lgConfirm = true; play('pop'); setTimeout(() => { ui.lgConfirm = false; render(); }, 4000); return render(); } ui.lgConfirm = false; play('smash'); return KF.post('/api/host', { action: 'leagueReset' }); }
+    if (a === 'mode18') { const hot = S.mode !== 'hot'; LS.set('kf_mode', hot ? 'hot' : 'normal'); ui.side = hot ? 'night' : 'day'; play(hot ? 'neon' : 'pop'); return KF.post('/api/host', { action: 'settings', mode: hot ? 'hot' : 'normal' }); }
+    if (a === 'bots') { play('pop'); return KF.post('/api/host', { action: 'bots', n: Number(extra) || 1 }); }
     if (a === 'ordtog') { play('pop'); return KF.post('/api/host', { action: 'settings', orders: !S.orders }); }
-    if (a === 'xmas') { play('chime'); return KF.post('/api/host', { action: 'settings', xmas: !S.xmas }); }
+    if (a === 'xmas') { play('chime'); LS.set('kf_xmas', S.xmas ? '0' : '1'); return KF.post('/api/host', { action: 'settings', xmas: !S.xmas }); }
     if (a === 'seats') { play('pop'); return KF.post('/api/host', { action: 'settings', maxPlayers: Number(extra) }); }
     if (a === 'menu-close') { closeMenu(); return; }
     if (a === 'menu-tables') { ui.menu = false; play('whoosh'); await KF.post('/api/host', { action: 'tables' }); return render(); }
     if (a === 'menu-title') { ui.menu = false; ui.titleStage = 'pick'; ui.pickSeen = false; setTimeout(() => { ui.pickSeen = true; render(); }, 1300); play('whoosh'); await KF.post('/api/host', { action: 'title' }); return render(); }
     if (a === 'side') { if (ui.side !== extra) { ui.side = extra; play(extra === 'night' ? 'neon' : 'pop'); render(); } return; }
-    if (a === 'enter') { play(ui.side === 'night' ? 'neon' : 'boing'); await KF.post('/api/host', { action: 'settings', mode: ui.side === 'night' ? 'hot' : 'normal' }); return KF.post('/api/host', { action: 'tables' }); }
+    if (a === 'enter') { LS.set('kf_mode', ui.side === 'night' ? 'hot' : 'normal'); play(ui.side === 'night' ? 'neon' : 'boing'); await KF.post('/api/host', { action: 'settings', mode: ui.side === 'night' ? 'hot' : 'normal' }); return KF.post('/api/host', { action: 'tables' }); }
     if (a === 'table-menu') { return KF.post('/api/host', { action: 'tables' }); }
     if (a === 'table') { play('boing'); return KF.post('/api/host', { action: 'table', table: extra }); }
     if (a === 'kick') { play('whoosh'); return KF.post('/api/host', { action: 'kick', id: extra }); }
@@ -342,6 +346,7 @@
       if (ev.key === 'Escape' || (ev.key === ' ' && S.paused)) { ev.preventDefault(); closeMenu(); }
       return;
     }
+    if (S.botsOn && S.phase === 'lobby' && ['b', 'B', 'β', 'Β'].includes(ev.key)) { ev.preventDefault(); return act('bots', ev.shiftKey ? 3 : 1); }
     if (['x', 'X', 'χ', 'Χ'].includes(ev.key) && ['title', 'tables', 'lobby', 'setup'].includes(S.phase)) { ev.preventDefault(); return act('xmas'); }
     if (S.phase === 'title' && ui.titleStage !== 'pick') {
       if (['Enter', ' ', 'Escape', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) { ev.preventDefault(); play('boing'); goPick(); }
@@ -349,7 +354,7 @@
     }
     if (ev.key === 'Escape') { ev.preventDefault(); return openMenu(); }
     if (S.phase === 'tables' && ev.key === 'Tab') {
-      ev.preventDefault(); const packs = KF.PACKS(S); const current = packs.findIndex((p) => p.k === (ui.pack || 'main'));
+      ev.preventDefault(); const packs = KF.PACKS(S); const current = Math.max(0, packs.findIndex((p) => p.k === ui.pack));
       ui.pack = packs[(current + 1) % packs.length].k; ui.tsel = 0; play('whoosh'); return render();
     }
     if (S.phase === 'tables' && /^[1-9]$/.test(ev.key) && KF.tablesIn(ui, S)[Number(ev.key) - 1]) { ev.preventDefault(); return act('table', KF.tablesIn(ui, S)[Number(ev.key) - 1].k); }

@@ -228,17 +228,19 @@ class __K {
     for (let i = 0; i < N; i++) {
       const a = -Math.PI / 2 + (i + 0.5) * (2 * Math.PI / (N + 1));
       const on = i < lit;
-      beads.push({ x: Math.round(s / 2 + r * Math.cos(a) - bs / 2), y: Math.round(s / 2 + r * Math.sin(a) - bs / 2), c: on ? litC : deadC, g: on ? glow : 'none' });
+      beads.push({ cx: +(s / 2 + r * Math.cos(a)).toFixed(2), cy: +(s / 2 + r * Math.sin(a)).toFixed(2), c: on ? litC : deadC, f: on ? 'drop-shadow(' + glow.replace(/^0 0 /, '0 0 ') + ')' : 'none' });
     }
     const aP = -Math.PI / 2 + (N + 0.5) * (2 * Math.PI / (N + 1));
-    const pap = Math.round(bs * 1.3);
-    const discS = Math.round(s * 0.7);
+    const pap = Math.round(bs * 1.18);
+    const discS = Math.round(s * 0.74);
     return {
-      inf, s, sec, beads, bs,
+      inf, s, sec, beads, bs, rr: +r.toFixed(2), cw: Math.max(1.5, s * 0.008), cord: hot ? 'rgba(255,79,176,.45)' : 'rgba(91,70,54,.55)',
       bb: Math.max(2, Math.round(s * 0.008)),
       pap,
-      papX: Math.round(s / 2 + r * Math.cos(aP) - pap / 2),
-      papY: Math.round(s / 2 + r * Math.sin(aP) - pap / 2),
+      papCx: +(s / 2 + r * Math.cos(aP)).toFixed(2),
+      papCy: +(s / 2 + r * Math.sin(aP)).toFixed(2),
+      papR: (pap - Math.max(2, Math.round(s * 0.008))) / 2,
+      br: (bs - Math.max(2, Math.round(s * 0.008))) / 2,
       tassel: hot ? '#F5C04A' : '#C8553D',
       discS,
       discX: Math.round((s - discS) / 2),
@@ -259,13 +261,10 @@ const __f = function Timer(props){ const __k = new __K(); __k.props = props || {
 const v = __k.renderVals() || {};
 return `<div style="width: ${E(v.s)}px; height: ${E(v.s)}px; position: relative; flex: none; font-family: 'Fira Sans Extra Condensed', sans-serif; color: #1E130C">
   <div style="position: absolute; left: ${E(v.discX)}px; top: ${E(v.discX)}px; width: ${E(v.discS)}px; height: ${E(v.discS)}px; box-sizing: border-box; border-radius: 50%; border: ${E(v.bw)}px solid ${E(v.ring)}; background: ${E(v.disc)}; box-shadow: ${E(v.discShadow)}; display: flex; flex-direction: column; align-items: center; justify-content: center">
-    <span class="${E(v.numCls)}" style="font-weight: 900; font-size: ${E(v.sec >= 100 ? Math.round(v.fs * 0.7) : v.fs)}px; line-height: .9; color: ${E(v.numC)}; text-shadow: ${E(v.numGlow)}">${E(v.inf ? '∞' : v.sec >= 100 ? Math.floor(v.sec / 60) + ':' + String(v.sec % 60).padStart(2, '0') : v.sec)}</span>
-    <span style="font-weight: 800; font-size: ${E(v.ls)}px; letter-spacing: 2px; color: ${E(v.lblC)}">${v.inf ? 'ΧΡΟΝΟΣ' : v.sec >= 100 ? 'ΛΕΠΤΑ' : 'ΔΕΥΤ.'}</span>
+    <span class="${E(v.numCls)}" style="display: block; font-weight: 900; font-size: ${E(v.sec >= 100 ? Math.round(v.fs * 0.7) : v.fs)}px; line-height: .9; color: ${E(v.numC)}; text-shadow: ${E(v.numGlow)}">${E(v.inf ? '∞' : v.sec >= 100 ? Math.floor(v.sec / 60) + ':' + String(v.sec % 60).padStart(2, '0') : v.sec)}</span>
+    <span style="display: block; line-height: 1.1; font-weight: 800; font-size: ${E(v.ls)}px; letter-spacing: 2px; color: ${E(v.lblC)}">${v.inf ? 'ΧΡΟΝΟΣ' : v.sec >= 100 ? 'ΛΕΠΤΑ' : 'ΔΕΥΤ.'}</span>
   </div>
-  ${(v.beads || []).map((b, __i1) => `
-    <span class="kf-bead" style="position: absolute; left: ${E(b.x)}px; top: ${E(b.y)}px; width: ${E(v.bs)}px; height: ${E(v.bs)}px; box-sizing: border-box; border-radius: 50%; border: ${E(v.bb)}px solid #1E130C; background: ${E(b.c)}; box-shadow: ${E(b.g)}"></span>
-  `).join('')}
-  <span style="position: absolute; left: ${E(v.papX)}px; top: ${E(v.papY)}px; width: ${E(v.pap)}px; height: ${E(v.pap)}px; box-sizing: border-box; border-radius: 50%; border: ${E(v.bb)}px solid #1E130C; background: ${E(v.tassel)}"></span>
+  <svg viewBox="0 0 ${E(v.s)} ${E(v.s)}" width="${E(v.s)}" height="${E(v.s)}" style="position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none"><circle cx="${E(v.s / 2)}" cy="${E(v.s / 2)}" r="${E(v.rr)}" fill="none" stroke="${E(v.cord)}" stroke-width="${E(v.cw)}"/>${(v.beads || []).map((b) => `<circle class="kf-bead" cx="${E(b.cx)}" cy="${E(b.cy)}" r="${E(v.br)}" fill="${E(b.c)}" stroke="#1E130C" stroke-width="${E(v.bb)}" style="filter: ${E(b.f)}"/>`).join('')}<circle cx="${E(v.papCx)}" cy="${E(v.papCy)}" r="${E(v.papR)}" fill="${E(v.tassel)}" stroke="#1E130C" stroke-width="${E(v.bb)}"/></svg>
 </div>`; };
 __f.K = __K; return __f;
 })();

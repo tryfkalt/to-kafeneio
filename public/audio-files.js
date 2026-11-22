@@ -39,6 +39,7 @@
   }
 
   // ---- εφέ ----
+  const DUCKY = { sting: 1, drum: 1, applause: 1, cheer: 1, rattle: 1, buzzer: 1 };
   if (SND) {
     const orig = SND.play.bind(SND);
     SND.play = function (name, delay) {
@@ -53,13 +54,15 @@
         const scale = typeof SND.volumeScale === 'number' ? SND.volumeScale : 1;
         gn.gain.value = volume * scale;
         s.connect(gn); gn.connect(ctx.destination); s.start(ctx.currentTime + 0.01 + (delay || 0));
-        if (MUS && MUS.ctx && b.duration > 0.6) MUS.duck((delay || 0) + b.duration);
+        // χαμηλώνουμε τη μουσική μόνο για τα «μεγάλα» εφέ (στινγκ, χειροκρότημα κ.λπ.), όχι για κάθε κλικ
+        if (MUS && (DUCKY[name] || b.duration > 1.6)) MUS.duck((delay || 0) + Math.min(b.duration, 3.5));
       });
     };
   }
 
   // ---- μουσική ----
   let cur = null; // { key, el }
+  let duckUntil = 0, duckT = null;
   function musicUrl(track, hot) {
     if (!track) return null;
     const side = hot ? 'night' : 'day';
@@ -67,7 +70,8 @@
   }
   function applyMusic() {
     const url = ready && musicUrl(MUS._want, MUS._hot);
-    const vol = Math.max(0, Math.min(1, (MUS.on ? MUS._level : 0) || 0)) * 0.7;
+    const ducked = performance.now() < duckUntil;
+    const vol = Math.max(0, Math.min(1, (MUS.on ? MUS._level : 0) || 0)) * 0.7 * (ducked ? 0.62 : 1);
     if (!url) { if (cur) fade(cur.el, 0, true); cur = null; MUS._fileOn = false; return origSet(MUS._want, MUS._level, MUS._hot); }
     MUS._fileOn = true; origSet(MUS._want, 0, MUS._hot); // ο συνθέτης σωπαίνει
     if (!cur || cur.url !== url) {
@@ -80,7 +84,7 @@
   function fade(el, to, stop) {
     clearInterval(el._f);
     el._f = setInterval(() => {
-      const v = el.volume + (to - el.volume) * 0.18;
+      const v = el.volume + (to - el.volume) * (to < el.volume ? 0.22 : 0.09);
       if (Math.abs(v - to) < 0.01) { el.volume = to; clearInterval(el._f); if (stop) { el.pause(); el.src = ''; } } else el.volume = v;
     }, 50);
   }
@@ -89,7 +93,12 @@
     origSet = MUS.set.bind(MUS);
     MUS.set = function (track, level, hot) { MUS._want = track; MUS._level = level; MUS._hot = !!hot; applyMusic(); };
     const origDuck = MUS.duck.bind(MUS);
-    MUS.duck = function (sec) { origDuck(sec); if (cur && cur.el) { const el = cur.el, v = el.volume; el.volume = v * 0.4; clearTimeout(el._d); el._d = setTimeout(() => applyMusic(), (sec || 1.2) * 1000); } };
+    // απαλό χαμήλωμα: ένας στόχος (όχι πολλαπλασιασμός σε κάθε εφέ), ομαλό fade κάτω και πάνω
+    MUS.duck = function (sec) {
+      if (!MUS._fileOn) return origDuck(sec);
+      const ms = (sec || 1.2) * 1000; duckUntil = Math.max(duckUntil, performance.now() + ms);
+      applyMusic(); clearTimeout(duckT); duckT = setTimeout(() => applyMusic(), duckUntil - performance.now() + 30);
+    };
   }
 
   KF.audioHave = have;

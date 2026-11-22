@@ -11,6 +11,7 @@ const HATS = require(path.join(path.dirname(fileURLToPath(import.meta.url)), '..
 const N = Number(process.argv[2]) || 5;
 const BASE = process.argv[3] || 'http://localhost:' + (process.env.PORT || 3000);
 let CODE = process.argv[4] || '';
+const OFF = Number(process.argv[5]) || 0; // από ποιο όνομα ξεκινάμε (όταν προσθέτουμε ρομπότ σταδιακά)
 const NAMES = ['Μήτσος', 'Κούλα', 'Λάκης', 'Τασούλα', 'Μπάμπης', 'Σούλα', 'Τάκης', 'Βούλα', 'Στέλιος', 'Ρένα', 'Φώτης', 'Λίτσα', 'Σάκης', 'Νίτσα', 'Μάκης'];
 const KINDS = ['briki', 'komboloi', 'ouzo', 'tavli', 'gata', 'giagia', 'psaras', 'koulouri', 'chtapodi', 'bouzouki', 'frappe', 'kaiki'];
 const COLORS = ['#2F6FD0', '#C93D7E', '#E8B02F', '#57C29A', '#E0603D', '#8C6FE0', '#93A63A', '#49B9E6', '#A0673F', '#F08AA8', '#D8353B', '#1E8E8C', '#B9D23A', '#C3A2F0', '#8C96A6', '#8E2C48'];
@@ -136,5 +137,5 @@ async function bot(i) {
   if (!CODE) { const me = await fetch(BASE + '/api/me').then((r) => r.json()).catch(() => ({})); CODE = me.code || ''; }
   if (!CODE) { console.log('Δεν βρήκα κωδικό δωματίου. Δώσ’ τον: node tools/tablebots.mjs 6 ' + BASE + ' ΚΩΔΙΚΟΣ'); process.exit(1); }
   console.log(`${N} ρομπότ μπαίνουν στο ${BASE} (δωμάτιο ${CODE}). Ctrl+C για να φύγουν.`);
-  for (let i = 0; i < N; i++) { bot(i); await new Promise((r) => setTimeout(r, 150)); }
+  for (let i = OFF; i < OFF + N; i++) { bot(i); await new Promise((r) => setTimeout(r, 150)); }
 })();

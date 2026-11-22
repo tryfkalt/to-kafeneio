@@ -12,12 +12,24 @@
 
   // ---- κλίμακα ----
   let skipH = 0, crownH = 0, ordH = 0;
-  function fit() {
+  // Οι οθόνες είναι σχεδιασμένες σε πλάτος 390. Αν κάποια δεν χωράει στο ύψος (μπάρες browser, μικρό κινητό),
+  // μικραίνει όσο χρειάζεται (ως 72%) ώστε να μη χρειάζεται ποτέ σκρολ.
+  function fit(fromResize) {
+    // όσο γράφει (ανοιχτό πληκτρολόγιο) δεν αλλάζουμε κλίμακα στο resize, για να μη «χορεύει» η οθόνη
+    const ae = document.activeElement; if (fromResize && ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && app.style.zoom) return;
     const s = Math.min(window.innerWidth / 390, 1.35);
-    app.style.zoom = s;
-    document.documentElement.style.setProperty('--ph', Math.ceil((window.innerHeight - skipH - crownH - ordH) / s) + 'px');
+    const bars = document.getElementById('bars');
+    const avail = Math.max(300, window.innerHeight - skipH - (bars ? bars.offsetHeight : crownH + ordH));
+    const setZ = (z) => { app.style.zoom = z; document.documentElement.style.setProperty('--ph', Math.floor(avail / z) + 'px'); };
+    setZ(s);
+    const r = app.firstElementChild; if (!r) return;
+    const ph = Math.floor(avail / s);
+    // πραγματικό ύψος: το κουτί της οθόνης (τα διακοσμητικά που «πέφτουν» δεν μετράνε)
+    let H = r.offsetHeight;
+    if (getComputedStyle(r).overflow === 'visible') for (const c of r.children) { if (getComputedStyle(c).position !== 'absolute') H = Math.max(H, c.offsetTop + c.offsetHeight); }
+    if (H > ph + 2) setZ(Math.max(s * 0.72, (avail / H) * 0.995));
   }
-  window.addEventListener('resize', fit); fit();
+  window.addEventListener('resize', () => fit(true)); fit();
 
   const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   // Μικροί ήχοι στο κινητό (χαμηλά). Στο iPhone ο διακόπτης σίγασης τους κλείνει.
@@ -113,6 +125,7 @@
       const kids = Array.from(r.children).filter((el) => getComputedStyle(el).position !== 'absolute');
       (kids.length > 1 ? kids.slice(1) : kids).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: i * 50, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
     }
+    fit();
     const ta = document.getElementById('answer');
     if (ta && !ta.value && ui.draft) ta.value = ui.draft;
     drawHook();
@@ -132,8 +145,9 @@
     if (cr) {
       KF.morph(cr, crownHtml());
       const bar = cr.querySelector('.cr-bar'); const h = bar ? bar.offsetHeight : 0;
-      if (h !== crownH) { crownH = h; fit(); }
+      if (h !== crownH) { crownH = h; }
     }
+    fit();
   }
 
   // 📝 Οι Παραγγελιές του Παντελή: κρυφή αποστολή στον πραγματικό κόσμο
@@ -141,7 +155,7 @@
     const o = S && token && connected && S.me && S.me.kind ? S.order : null;
     if (!o) { ui.ordOpen = false; ui.ordSeen = null; return ''; }
     const E = KF.E; const fresh = o.text && ui.ordSeen !== o.text;
-    const bar = `<div class="od-bar"><button data-act="ordopen" class="${fresh ? 'new' : ''}">📝 ${o.text ? (fresh ? 'Νέα παραγγελία από τον Παντελή!' : 'Η παραγγελία σου') : `Επόμενη παραγγελία σε ${o.wait}″`}</button></div>`;
+    const bar = `<div class="od-bar"><button data-act="ordopen" class="${fresh ? 'new' : ''}">📝 ${o.text ? (fresh ? 'Νέα παραγγελία!' : 'Η παραγγελία σου') : `Παραγγελία σε ${o.wait}″`}</button></div>`;
     if (!ui.ordOpen) return bar;
     const others = S.players.filter((p) => p.kind && p.id !== S.me.id);
     const msg = ui.ordMsg ? `<div class="od-msg" style="background: ${ui.ordMsg[0] ? '#CDEFD6' : '#F6D2CB'}">${E(ui.ordMsg[1])}</div>` : '';

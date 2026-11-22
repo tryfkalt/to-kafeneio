@@ -166,11 +166,11 @@
     const before = S.phase !== 'lobby';
     return root('lobby', `${top(S)}${lights(S.mode)}
   ${body(`
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px">
-    <h1 class="kf-pop" style="margin: 0; font-weight: 900; font-variation-settings: 'FLAR' 100, 'VOLM' 100; font-size: 46px; line-height: 1.05; color: #F7F3EA; -webkit-text-stroke: 2px #1E130C; paint-order: stroke fill; text-shadow: 3px 4px 0 #C8553D">Κάθισες!</h1>
-    <div style="position: relative; flex: none; width: 220px; height: 320px; display: flex; justify-content: center">
-      <span style="position: absolute; left: 20px; right: 20px; bottom: 0; height: 26px; border-radius: 50%; background: radial-gradient(ellipse, rgba(245,192,74,.35), rgba(245,192,74,0) 70%)"></span>
-      <div class="kf-sway" style="transform-origin: 50% 100%">${C.Chair({ pname: S.me.name, kind: S.me.kind, color: S.me.color, state: 'seated', mode: S.mode })}</div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+    <h1 class="kf-pop" style="margin: 0; font-weight: 900; font-variation-settings: 'FLAR' 100, 'VOLM' 100; font-size: 42px; line-height: 1.05; color: #F7F3EA; -webkit-text-stroke: 2px #1E130C; paint-order: stroke fill; text-shadow: 3px 4px 0 #C8553D">Κάθισες!</h1>
+    <div style="position: relative; flex: none; width: 220px; height: 232px; display: flex; justify-content: center">
+      <span style="position: absolute; left: 20px; right: 20px; bottom: 0; height: 22px; border-radius: 50%; background: radial-gradient(ellipse, rgba(245,192,74,.35), rgba(245,192,74,0) 70%)"></span>
+      <div style="transform: scale(.72); transform-origin: 50% 0; height: 232px"><div class="kf-sway" style="transform-origin: 50% 100%">${C.Chair({ pname: S.me.name, kind: S.me.kind, color: S.me.color, state: 'seated', mode: S.mode })}</div></div>
     </div>
     <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 800; font-size: 20px">${n >= need ? 'Η παρέα μαζεύτηκε' : 'Περιμένουμε την παρέα…'}</span><span class="kf-num" style="font-size: 32px; color: #F5C04A">${n}/${SN}</span></div>
     <ul aria-label="Ποιοι κάθισαν" style="margin: 0; padding: 0; list-style: none; display: flex; gap: 4px">
@@ -184,8 +184,7 @@
     <div style="display: flex; flex-direction: column; gap: 10px">
     ${S.me.crown && !before ? btn(S, n >= need ? 'Ξεκινάμε!' : 'Χρειάζονται τουλάχιστον ' + need, 'h', 'start', { disabled: n < need }) : ''}
     ${ghost('✍️ Γράψε ερώτηση για την παρέα', 'cqopen')}
-    ${ghost(KF._phSnd === false ? '🔕 Ήχοι στο κινητό: όχι' : '🔔 Ήχοι στο κινητό: ναι', 'phsnd')}
-    ${ghost('Άλλαξε φάτσα', 'unseat')}
+    <div style="display: flex; gap: 10px">${[ghost(KF._phSnd === false ? '🔕 Ήχοι: όχι' : '🔔 Ήχοι: ναι', 'phsnd'), ghost('Άλλαξε φάτσα', 'unseat')].map((h) => h.replace('width: 100%; height: 56px; flex: none;', 'width: auto; height: 56px; flex: 1 1 0; min-width: 0;')).join('')}</div>
     </div>`, '0 16px 28px')}`);
   };
 
@@ -360,12 +359,12 @@
       ${h1(left ? 'Σπάσε ' + left + (left === 1 ? ' πιάτο!' : ' πιάτα!') : 'Έσπασαν όλα!', 28, '#C8553D')}
       <span aria-label="Σου μένουν ${left} πιάτα" style="display: flex; gap: 2px">${slots}</span>
     </div>
-    <p style="margin: 0; font-size: 15px; line-height: 1.35; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">Πάτα τις απαντήσεις που σε έκαναν να γελάσεις (και 2 ή 3 στην ίδια). <strong style="color: #FF9BD2">Μία είναι του Παντελή.</strong></p>
+    <p style="margin: 0; font-size: 14px; line-height: 1.3; color: ${hot(S) ? '#E9C9DA' : '#C9D6EA'}">Πάτα όσες σε έκαναν να γελάσεις (και 2–3 στην ίδια). <strong style="color: #FF9BD2">Μία είναι του Παντελή.</strong></p>
     <span style="font-weight: 800; font-size: 17px; line-height: 1.25; color: #F5C04A">${E(d.prompt)}</span>
-    <div style="display: flex; flex-direction: column; gap: 10px">
-      ${d.entries.map((e, i) => `<button data-act="plate" data-v="${e.key}" ${e.mine || !left ? 'disabled' : ''} style="position: relative; min-height: 60px; box-sizing: border-box; padding: 10px 14px 10px 50px; border-radius: 16px; border: 3px solid ${e.n ? '#F5C04A' : '#1E130C'}; background: ${e.mine ? 'rgba(247,243,234,.12)' : '#F7F3EA'}; color: ${e.mine ? '#C9D6EA' : '#1E130C'}; box-shadow: ${e.n ? '0 0 0 3px rgba(245,192,74,.4), 0 4px 0 #1E130C' : '0 4px 0 #1E130C'}; text-align: left; cursor: pointer; font-family: 'Commissioner', sans-serif; opacity: ${!left && !e.n && !e.mine ? '.55' : '1'}">
+    <div style="display: flex; flex-direction: column; gap: ${d.entries.length > 5 ? 7 : 10}px">
+      ${d.entries.map((e, i) => `<button data-act="plate" data-v="${e.key}" ${e.mine || !left ? 'disabled' : ''} style="position: relative; min-height: ${d.entries.length > 5 ? 48 : 60}px; box-sizing: border-box; padding: ${d.entries.length > 5 ? '6px 12px 6px 48px' : '10px 14px 10px 50px'}; border-radius: 16px; border: 3px solid ${e.n ? '#F5C04A' : '#1E130C'}; background: ${e.mine ? 'rgba(247,243,234,.12)' : '#F7F3EA'}; color: ${e.mine ? '#C9D6EA' : '#1E130C'}; box-shadow: ${e.n ? '0 0 0 3px rgba(245,192,74,.4), 0 4px 0 #1E130C' : '0 4px 0 #1E130C'}; text-align: left; cursor: pointer; font-family: 'Commissioner', sans-serif; opacity: ${!left && !e.n && !e.mine ? '.55' : '1'}">
           <span class="kf-num" style="position: absolute; left: 10px; top: 50%; margin-top: -15px; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #1E130C; background: #F5C04A; color: #1E130C; display: flex; align-items: center; justify-content: center; font-size: 18px">${i + 1}</span>
-          <span style="display: block; font-weight: 700; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; ${e.n ? 'padding-right: ' + (e.n * 30) + 'px' : ''}">${E(e.text)}</span>
+          <span style="display: block; font-weight: 700; font-size: ${d.entries.length > 5 ? 15 : 17}px; line-height: 1.2; overflow-wrap: anywhere; ${e.n ? 'padding-right: ' + (e.n * 30) + 'px' : ''}">${E(e.text)}</span>
           ${e.mine ? '<span class="kf-lbl" style="display: block; margin-top: 4px; font-size: 13px; letter-spacing: 1px; color: #F5C04A">Η ΔΙΚΗ ΣΟΥ</span>' : ''}
           ${e.n ? `<span class="kf-stamp" style="position: absolute; right: 8px; top: 50%; margin-top: -16px; display: flex">${Array.from({ length: e.n }, () => icon('shards', 32)).join('')}</span>` : ''}
         </button>`).join('')}
@@ -458,7 +457,7 @@
     return root('standing:' + S.seq, `${top(S)}
   <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 24px; text-align: center">
     ${lbl('ΕΙΣΑΙ')}
-    <span class="kf-sign kf-stamp" style="font-size: 120px; -webkit-text-stroke: 4px #1E130C; text-shadow: 4px 6px 0 #C8553D, 8px 11px 0 #1E130C">${ord(p.rank)}</span>
+    <span class="kf-sign kf-stamp" style="display: block; line-height: 1; font-size: 120px; -webkit-text-stroke: 4px #1E130C; text-shadow: 4px 6px 0 #C8553D, 8px 11px 0 #1E130C">${ord(p.rank)}</span>
     <span style="display: flex; align-items: baseline; gap: 8px"><span class="kf-num" style="font-size: 44px; color: #F5C04A">${KF.fmt(S.me.score)}</span>${lbl('ΠΟΝΤΟΙ')}</span>
     ${p.delta ? `<span class="kf-num kf-pop" style="font-size: 26px; padding: 2px 12px; border-radius: 12px; background: #57C29A; border: 3px solid #1E130C; color: #1E130C">+${KF.fmt(p.delta)} σε αυτόν τον γύρο</span>` : ''}
     ${mv ? `<span style="font-weight: 800; font-size: 19px; color: ${mv > 0 ? '#9ED3BE' : '#F4B3A3'}">${mv > 0 ? `Ανέβηκες ${mv} ${mv === 1 ? 'θέση' : 'θέσεις'} ▲` : `Έπεσες ${-mv} ${mv === -1 ? 'θέση' : 'θέσεις'} ▼`}</span>` : ''}
@@ -487,7 +486,7 @@
     <div style="position: relative; display: flex; align-items: center; gap: 16px">
       ${isHot && first ? [[-40, 10, -24], [250, 0, 30], [-20, 110, 18]].map((s) => `<div aria-hidden="true" style="position: absolute; left: ${s[0]}px; top: ${s[1]}px; transform: rotate(${s[2]}deg)"><div class="kf-pop">${icon('shards', 54)}</div></div>`).join('') : ''}
       <div style="position: relative; display: flex; flex-direction: column; align-items: center">${first ? `<div class="kf-drop" style="margin-bottom: -16px; position: relative; z-index: 1; animation-delay: .6s">${icon('crown', 56)}</div>` : ''}${av(S.me, 96)}</div>
-      ${isHot ? `<span class="kf-neontxt kf-stamp" style="position: relative; font-size: 120px">${ord(p.rank)}</span>` : `<span class="kf-sign kf-stamp" style="font-size: 120px; -webkit-text-stroke: 4px #1E130C; text-shadow: 4px 6px 0 #C8553D, 8px 11px 0 #1E130C">${ord(p.rank)}</span>`}
+      ${isHot ? `<span class="kf-neontxt kf-stamp" style="position: relative; display: block; line-height: 1; font-size: 120px">${ord(p.rank)}</span>` : `<span class="kf-sign kf-stamp" style="display: block; line-height: 1; font-size: 120px; -webkit-text-stroke: 4px #1E130C; text-shadow: 4px 6px 0 #C8553D, 8px 11px 0 #1E130C">${ord(p.rank)}</span>`}
     </div>
     <span style="display: flex; align-items: baseline; gap: 8px"><span class="kf-num" style="font-size: 46px; color: ${isHot ? '#FFC94D' : '#F5C04A'}">${KF.fmt(S.me.score)}</span>${lbl('ΠΟΝΤΟΙ', isHot ? '#E9C9DA' : '#C9D6EA')}</span>
     ${sub ? `<span style="font-size: 16px; color: ${isHot ? '#E9C9DA' : '#C9D6EA'}">${E(sub)}</span>` : ''}

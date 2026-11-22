@@ -53,7 +53,7 @@
 .kf-stampbox{display:inline-block;border:9px solid currentColor;border-radius:16px;padding:4px 30px;font-family:'Commissioner',sans-serif;font-weight:900;font-variation-settings:'FLAR' 100,'VOLM' 100;letter-spacing:6px;line-height:1.05;opacity:.92}
 @media (prefers-reduced-motion:reduce){.kf-jit,.kf-jelly,.kf-bob,.kf-sway,.kf-fall,.kf-shake,.kf-wiggle,.kf-burst,.kf-pulse{animation:none}}
 /* ---- ομαλότητα: χάντρες χρονομέτρου, μεταβάσεις, πατήματα, κομφετί, πίνακας ---- */
-.kf-bead{transition:background-color .5s ease,box-shadow .5s ease}
+.kf-bead{transition:fill .5s ease}
 .kf-leaving,.kf-leaving *{animation:none!important;transition:none!important}
 .kf-btn,.kf-hbtn{transition:transform .08s ease,box-shadow .08s ease,filter .15s ease}
 .kf-btn:hover,.kf-hbtn:hover{filter:brightness(1.06)}

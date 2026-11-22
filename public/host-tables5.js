@@ -194,17 +194,17 @@
     'Σε χτύπησαν; <b>Τρίψε την οθόνη</b> για να ξεπαγώσεις και συνέχισε.',
     'Δύο γύροι των 50″. Στον δεύτερο, <b>διπλές χιονόμπαλες</b>. Κάνε το δικό σου, χάλα των άλλων!'
   ]);
-  const arena = (S, d, extra) => { const pm = P(S); const ids = d.order || []; const n = ids.length; const sz = n > 10 ? 110 : n > 6 ? 150 : 210;
+  const arena = (S, d, extra, o) => { o = o || {}; const pm = P(S); const ids = d.order || []; const n = ids.length; const sz = Math.round((n > 10 ? 110 : n > 6 ? 150 : 210) * (o.k || 1));
     const max = Math.max(5, ...ids.map((id) => (d.prog || {})[id] || 0));
-    return `<div style="position: absolute; left: 110px; right: 110px; top: 160px; bottom: 140px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 40px 50px">${ids.map((id) => { const p = pm[id]; if (!p) return ''; const pr = (d.prog || {})[id] || 0; const hb = (d.hits || {})[id] || 0;
+    return `<div style="position: absolute; left: 110px; right: 110px; top: 160px; bottom: ${o.bottom || 140}px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: ${o.k ? '24px 40px' : '40px 50px'}">${ids.map((id) => { const p = pm[id]; if (!p) return ''; const pr = (d.prog || {})[id] || 0; const hb = (d.hits || {})[id] || 0;
       return `<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: ${sz + 60}px">
         <div data-xp="${id}" style="position: relative">${av(p, sz)}${hb ? `<span style="position: absolute; right: -10px; bottom: -6px; padding: 2px 10px; border-radius: 14px; background: #DCEBF7; border: 3px solid ${INK}; color: ${INK}; font-weight: 900; font-size: ${Math.round(sz * 0.16)}px">☃ ${hb}</span>` : ''}</div>
         <span style="font-weight: 900; font-size: ${Math.round(sz * 0.17)}px; color: ${txt(S)}; text-shadow: 0 2px 0 ${INK}; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${nm(p)}</span>
         <div style="width: 100%; height: 26px; border-radius: 13px; background: rgba(0,0,0,.3); overflow: hidden"><div style="width: ${Math.round(100 * pr / max)}%; height: 100%; border-radius: 13px; background: ${GOLD}; transition: width .3s"></div></div>
         <span style="font-weight: 900; font-size: ${Math.round(sz * 0.15)}px; color: ${txt(S)}">${pr} ✓ · ${'❄'.repeat((d.balls || {})[id] || 0) || '—'}</span></div>`; }).join('')}</div>${extra || ''}`; };
   H.xp_go = (S) => { const d = S.p;
-    return root(S, `${bg(S, false)}${head(S, 'ΧΙΟΝΟΠΟΛΕΜΟΣ', `ΓΥΡΟΣ ${d.round} ΑΠΟ ${d.rounds}`)}${arena(S, d)}
-  <div style="position: absolute; left: 0; right: 0; top: 760px; display: flex; flex-direction: column; align-items: center; gap: 10px">${big(S, d.round === 2 ? 'Διπλές χιονόμπαλες! Έτοιμοι;' : 'Έτοιμοι;', 90)}${timer(S, 150)}</div>`); };
+    return root(S, `${bg(S, false)}${head(S, 'ΧΙΟΝΟΠΟΛΕΜΟΣ', `ΓΥΡΟΣ ${d.round} ΑΠΟ ${d.rounds}`)}${arena(S, d, '', { k: (d.order || []).length > 5 ? 0.62 : 0.8, bottom: 340 })}
+  <div style="position: absolute; left: 0; right: 0; top: 770px; display: flex; flex-direction: column; align-items: center; gap: 10px">${big(S, d.round === 2 ? 'Διπλές χιονόμπαλες! Έτοιμοι;' : 'Έτοιμοι;', 90)}${timer(S, 150)}</div>`); };
   H.xp_play = (S) => { const d = S.p;
     return root(S, `${bg(S, false)}${head(S, 'ΧΙΟΝΟΠΟΛΕΜΟΣ', `ΓΥΡΟΣ ${d.round} ΑΠΟ ${d.rounds}${d.round === 2 ? ' · ΔΙΠΛΕΣ ❄' : ''}`)}
   <div style="position: absolute; right: 110px; top: 40px">${timer(S, 140)}</div>${arena(S, d)}`); };

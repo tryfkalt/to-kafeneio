@@ -283,7 +283,7 @@ Object.assign(TBX.INFO, TB5.INFO); TBX.HOLD.push(...TB5.HOLD);
 const TABLES = Object.keys(TBX.INFO);
 const tableNow = () => {
   const table = TABLES.includes(G.settings.table) ? G.settings.table : 'vradia';
-  return G.mode === 'hot' && !TBX.INFO[table].hot ? 'vradia' : table;
+  return table; // στο 18+ όλα παίζονται· όσα δεν έχουν 18+ υλικό παίζουν με το κανονικό
 };
 const minNow = () => TBX.INFO[tableNow()].min;
 
@@ -717,6 +717,7 @@ function hostView() {
   v.joinBase = joinBase();
   v.settings = G.settings;
   v.multi = MULTI;
+  v.botsOn = BOTS.on;
   v.league = leagueTable(); v.leagueDelta = G.phase === 'final' ? G.leagueDelta || {} : {};
   v.memory = MULTI ? null : Object.values(G.used).reduce((a, x) => a + (Array.isArray(x) ? x.length : 0), 0);
   v.toast = G.toast && G.toast.until > now() ? Object.assign({ ms: G.toast.until - now() }, G.toast) : null;
@@ -970,6 +971,15 @@ const hostRoomOf = (url) => (MULTI ? roomByCode(url.searchParams.get('room')) : 
 const latin = (code) => code.split('').map((c) => TO_LATIN[c] || c).join('');
 
 // Ενέργειες οικοδεσπότη: από την TV, ή από το κινητό με το στέμμα (μόνο όσες έχουν νόημα εκεί).
+const BOTS = { on: process.env.KF_BOTS === '1' && !MULTI, kids: [], next: 0 };
+function spawnBots(n) {
+  const base = 'http://localhost:' + (process.env.PORT || 3000);
+  const kid = require('child_process').spawn(process.execPath, [path.join(__dirname, 'tools', 'tablebots.mjs'), String(n), base, G.code, String(BOTS.next)], { cwd: __dirname, stdio: 'ignore' });
+  BOTS.next += n; BOTS.kids.push(kid);
+}
+const killBots = () => { BOTS.kids.forEach((k) => { try { k.kill(); } catch (e) {} }); BOTS.kids = []; BOTS.next = 0; };
+process.on('exit', killBots);
+['SIGINT', 'SIGTERM'].forEach((sg) => process.on(sg, () => { killBots(); process.exit(0); }));
 function hostAction(b) {
   const a = b.action;
   if (a === 'setup') setPhase('setup', 0);
@@ -979,15 +989,21 @@ function hostAction(b) {
   }
   else if (a === 'table') {
     if (!TABLES.includes(b.table)) return [400, { error: 'Άγνωστο τραπέζι.' }];
-    if (G.mode === 'hot' && !TBX.INFO[b.table].hot) return [400, { error: 'Αυτό το τραπέζι δεν έχει περιεχόμενο 18+.' }];
     if (!['title', 'tables', 'setup', 'lobby'].includes(G.phase)) return [409, { error: 'not now' }];
     G.settings.table = b.table;
     setPhase(b.table === 'vradia' ? 'setup' : 'lobby', 0);
   }
+  else if (a === 'bots') {
+    // ρομπότ κατά παραγγελία (μόνο σε δοκιμή: KF_BOTS=1, το βάζει το tools/dokimi.mjs)
+    if (!BOTS.on) return [403, { error: 'Τα ρομπότ ανοίγουν μόνο σε δοκιμή.' }];
+    const n = Math.max(1, Math.min(6, Number(b.n) || 1));
+    const room = Math.max(0, ((G.settings && G.settings.maxPlayers) || 16) - Object.keys(G.players).length);
+    if (!room) return [409, { error: 'Γεμίσαμε.' }];
+    spawnBots(Math.min(n, room));
+  }
   else if (a === 'settings') {
     if (b.mode === 'hot' || b.mode === 'normal') {
       G.mode = b.mode;
-      if (G.mode === 'hot' && (!TBX.INFO[G.settings.table] || !TBX.INFO[G.settings.table].hot)) G.settings.table = 'vradia';
     }
     if (b.rounds) {
       const nr = Object.assign({}, G.settings.rounds, b.rounds);

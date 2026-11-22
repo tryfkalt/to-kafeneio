@@ -108,15 +108,16 @@
   // ---------- Ψεύτης: διάλεξε την αλήθεια ----------
   M.options = (S, ui) => {
     const d = S.p; const mine = d.mine;
-    const b = (o, i) => { const on = mine === o.key; return `<button data-act="pickopt" data-v="${o.key}" ${o.own || mine ? 'disabled' : ''} aria-pressed="${on}" style="width: 100%; min-height: 58px; box-sizing: border-box; padding: 10px 16px; border-radius: 18px; border: 4px solid #1E130C; background: ${o.own ? '#4A3B6E' : ['#8C6FE0', '#6A4FC0', '#A48BEA', '#7A5CD6'][i % 4]}; color: #F7F3EA; text-align: left; font-family: inherit; display: flex; flex-direction: column; gap: 2px; box-shadow: ${on ? '0 2px 0 #1E130C, 0 0 0 5px #F5C04A' : '0 5px 0 #1E130C'}; transform: ${on ? 'translateY(3px)' : 'none'}; opacity: ${o.own || (mine && !on) ? 0.5 : 1}; cursor: pointer">
-      ${o.own ? '<span class="kf-lbl" style="font-size: 12px; letter-spacing: 2px; color: #D6C9F6">ΤΟ ΔΙΚΟ ΣΟΥ ΨΕΜΑ</span>' : ''}<span style="font-weight: 900; font-size: ${o.text.length > 22 ? 18 : 22}px; line-height: 1.12; overflow-wrap: anywhere">${E(o.text)}</span></button>`; };
+    const many = (d.opts || []).length > 5;
+    const b = (o, i) => { const on = mine === o.key; return `<button data-act="pickopt" data-v="${o.key}" ${o.own || mine ? 'disabled' : ''} aria-pressed="${on}" style="width: 100%; min-height: ${many ? 46 : 58}px; box-sizing: border-box; padding: ${many ? '6px 14px' : '10px 16px'}; border-radius: 18px; border: 4px solid #1E130C; background: ${o.own ? '#4A3B6E' : ['#8C6FE0', '#6A4FC0', '#A48BEA', '#7A5CD6'][i % 4]}; color: #F7F3EA; text-align: left; font-family: inherit; display: flex; flex-direction: column; gap: 2px; box-shadow: ${on ? '0 2px 0 #1E130C, 0 0 0 5px #F5C04A' : '0 5px 0 #1E130C'}; transform: ${on ? 'translateY(3px)' : 'none'}; opacity: ${o.own || (mine && !on) ? 0.5 : 1}; cursor: pointer">
+      ${o.own ? '<span class="kf-lbl" style="font-size: 12px; letter-spacing: 2px; color: #D6C9F6">ΤΟ ΔΙΚΟ ΣΟΥ ΨΕΜΑ</span>' : ''}<span style="font-weight: 900; font-size: ${o.text.length > 22 || many ? 18 : 22}px; line-height: 1.12; overflow-wrap: anywhere">${E(o.text)}</span></button>`; };
     return root('opts:' + S.seq, `${top(S)}
   ${body(`
     ${chipRow(S)}
     ${card(S, mine ? 'ΔΙΑΛΕΞΕΣ! ΔΕΣ ΤΗΝ ΟΘΟΝΗ' : 'ΠΟΙΑ ΕΙΝΑΙ Η ΑΛΗΘΕΙΑ;', E(d.fact).replace('___', '<u>&nbsp;?&nbsp;</u>'), '#6A4FC0', d.fact.length > 70 ? 19 : 22)}
-    <div style="display: flex; flex-direction: column; gap: 10px">${(d.opts || []).map(b).join('')}</div>
+    <div style="display: flex; flex-direction: column; gap: ${many ? 7 : 10}px">${(d.opts || []).map(b).join('')}</div>
     ${err(ui)}
-    <p style="margin: 0; font-size: 15px; color: ${sub(S)}">Αλήθεια = +500. Κάθε φίλος που πέφτει στο δικό σου ψέμα = +250.</p>
+    <p style="margin: 0; font-size: 14px; color: ${sub(S)}">Αλήθεια = +500. Όποιος πέφτει στο ψέμα σου = +250 σε σένα.</p>
     ${spacer}`, '16px 16px 24px', 'gap: 12px')}`, { hot: hot(S) });
   };
 

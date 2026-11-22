@@ -140,41 +140,54 @@
 
   // ---------- μενού τραπεζιών ----------
   const TCOL = { partaola: ['#B8322A', '#FFFFFF'], psema: ['#1E6B45', '#FFFFFF'], kompoloi: ['#C26A1E', '#FFFFFF'], kseris: ['#3D63C9', '#FFFFFF'], moirasia: ['#C9962B', '#1B2A4A'], tampou: ['#B8322A', '#FFFFFF'], doro: ['#2E7A5A', '#FFFFFF'], xioni: ['#4A90C8', '#FFFFFF'], fimi: ['#7A4FB8', '#FFFFFF'], dimo: ['#9C7A1E', '#FFFFFF'], vradia: [T.mus, T.navy], zavolia: [T.tom, '#FFFFFF'], tragiaskes: [T.aeg, '#FFFFFF'], flitzani: [T.vio, '#FFFFFF'], proxenio: [T.pink, '#FFFFFF'], panigyri: [T.tur, '#FFFFFF'] };
-  KF.PACKS = (S) => [
-    { k: 'main', name: S.mode === 'hot' ? 'Το Σκυλάδικο · 18+' : 'Το Καφενείο' },
-    { k: 'xmas', name: '🎄 Χριστουγεννιάτικα' }
+  // Το μενού: κατηγορίες κατά στυλ. Η Βραδιά (όλα ανακατεμένα) είναι πρώτη σε κάθε κατηγορία.
+  // Το 18+ και το 🎄 Γιορτινό είναι ρυθμίσεις της βραδιάς (μία φορά), όχι χωριστά πακέτα.
+  KF.TCAT = { zavolia: 'blofa', psema: 'blofa', partaola: 'blofa', dimo: 'blofa', moirasia: 'blofa',
+    flitzani: 'grapse', proxenio: 'grapse', fimi: 'grapse', kseris: 'grapse', doro: 'grapse', kompoloi: 'grapse',
+    tragiaskes: 'grigora', panigyri: 'grigora', tampou: 'grigora', xioni: 'grigora' };
+  KF.PACKS = () => [
+    { k: 'blofa', name: '🃏 Μπλόφα & ψέματα' },
+    { k: 'grapse', name: '✍️ Γράψε & γέλα' },
+    { k: 'grigora', name: '⚡ Γρήγορα & μυαλό' }
   ];
-  KF.tablesIn = (ui, S) => KF.TABLES.filter((t) => (t.pack || 'main') === (ui.pack || 'main')
-    && (S.mode !== 'hot' || S.hotTables.includes(t.k)));
+  KF.tablesIn = (ui, S) => {
+    const cat = KF.PACKS().some((p) => p.k === ui.pack) ? ui.pack : 'blofa';
+    const xm = (t) => (t.pack === 'xmas' ? 1 : 0);
+    const L = KF.TABLES.filter((t) => KF.TCAT[t.k] === cat).sort((a, b) => (S.xmas ? xm(b) - xm(a) : xm(a) - xm(b)));
+    const v = KF.TABLES.find((t) => t.k === 'vradia');
+    return v ? [v].concat(L) : L;
+  };
   H.tables = (S, ui) => {
-    if (ui.xmasSeen !== !!S.xmas) { ui.xmasSeen = !!S.xmas; ui.pack = S.xmas ? 'xmas' : 'main'; ui.tsel = 0; }
     const nt = night(S); const n = S.players.length; const TL = KF.tablesIn(ui, S); const packs = KF.PACKS(S); const sel = Math.max(0, Math.min(TL.length - 1, ui.tsel || 0)); ui.tsel = sel;
     { const t = TL[sel]; const P = KF.PK[nt ? 'night' : 'day']; const lk = S.mode + ':' + t.k + ':' + (n && n < t.min ? 'few' : '');
       if (ui.menuLineFor !== lk) { ui.menuLineFor = lk; ui.menuLine = n && n < t.min ? P.few : pick((P.tables && P.tables[t.k]) || P.menu); } }
     // πλέγμα που χωράει όσα τραπέζια υπάρχουν
-    const N = TL.length; const cols = N <= 6 ? 3 : N <= 12 ? 4 : 5; const rows = Math.ceil(N / cols); const gap = N <= 6 ? 30 : N <= 8 ? 22 : 16;
+    const N = TL.length + (TL[0] && TL[0].k === 'vradia' ? 1 : 0); const cols = N <= 9 ? 3 : N <= 12 ? 4 : 5; const rows = Math.ceil(N / cols); const gap = N <= 6 ? 30 : N <= 8 ? 22 : 16;
     const cw = (1500 - gap * (cols - 1)) / cols; const ch = Math.min(340, Math.floor((730 - gap * (rows - 1)) / rows));
     const z = { h: ch, pad: ch > 300 ? 30 : 20, name: Math.round(Math.min(54, cw / 8.6, ch / 5.6)), tag: Math.round(Math.min(25, ch / 12)), icon: Math.round(Math.min(190, ch * 0.56, cw * 0.31)), num: Math.round(Math.min(36, ch / 9)), chip: Math.round(Math.min(22, ch / 14)) };
     KF.menuCols = cols;
+    const tagOf = (t) => (t.pack === 'xmas' ? '🎄 ' : '') + (S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.k === 'vradia' ? 'Όλα τα παιχνίδια ανακατεμένα: το τηλεπαιχνίδι της βραδιάς' : t.tag)
+;
+    const nohot = (t) => S.mode === 'hot' && S.hotTables && !S.hotTables.includes(t.k);
     const cards = TL.map((t, i) => {
       const few = n && n < t.min;
       if (nt) {
         const c = KF.NEON[i % KF.NEON.length];
-        return `<button type="button" data-act="table" data-v="${t.k}" class="th-tn${i === sel ? ' sel' : ''}" style="--c: ${c}; position: relative; height: ${z.h - 10}px; border-radius: 30px; border: 3px solid ${c}; background: rgba(30,20,48,.9); color: ${T.ntxt}; padding: ${z.pad - 2}px ${z.pad + 2}px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 0 10px ${c}, 0 0 30px ${c}55, inset 0 0 18px ${c}33; display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+        return `<button type="button" data-act="table" data-v="${t.k}" class="th-tn${i === sel ? ' sel' : ''}" style="--c: ${c}; ${t.k === 'vradia' ? 'grid-column: span 2;' : ''} position: relative; height: ${z.h - 10}px; border-radius: 30px; border: 3px solid ${c}; background: rgba(30,20,48,.9); color: ${T.ntxt}; padding: ${z.pad - 2}px ${z.pad + 2}px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 0 10px ${c}, 0 0 30px ${c}55, inset 0 0 18px ${c}33; display: flex; flex-direction: column; gap: 6px; cursor: pointer">
           <span class="ic" style="position: absolute; right: 22px; bottom: 16px; filter: drop-shadow(0 0 8px ${c}) drop-shadow(0 0 20px ${c})">${KF.ticon(t.k, Math.round(z.icon * 0.9), c, 'none', 'none')}</span>
           <span style="font-family: ${COND}; font-weight: 900; font-size: ${Math.round(z.num * 0.83)}px; letter-spacing: 4px; color: ${c}; text-shadow: 0 0 10px ${c}">${String(i + 1).padStart(2, "0")}</span>
           <span style="font-family: ${SERIF}; font-style: italic; font-weight: 800; font-size: ${Math.min(z.name, Math.floor((cw - 2 * z.pad - 12) / (t.name.length * 0.62)))}px; line-height: 1.02; color: #FFFFFF; white-space: nowrap">${E(t.name)}</span>
-          <span style="font-weight: 600; font-size: ${z.tag - 1}px; color: #CFC5DE; max-width: ${Math.round(cw * (cw < 340 ? 0.86 : 0.62))}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
-          <span style="margin-top: auto; font-weight: 800; font-size: ${z.chip - 2}px; letter-spacing: 2px; color: ${few ? T.ncor : c}">${cw < 340 ? '👥 ' + t.who.replace(' ΠΑΙΚΤΕΣ', '') : t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+          <span style="font-weight: 600; font-size: ${z.tag - 1}px; color: #CFC5DE; max-width: ${Math.round(cw * (cw < 340 ? 0.86 : 0.62))}px">${E(tagOf(t))}</span>
+          <span style="margin-top: auto; font-weight: 800; font-size: ${z.chip - 2}px; letter-spacing: 2px; color: ${few ? T.ncor : c}">${cw < 340 ? '👥 ' + t.who.replace(' ΠΑΙΚΤΕΣ', '') : t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : nohot(t) ? ' · ΧΩΡΙΣ 18+' : ''}</span>
           <span class="go" style="position: absolute; right: ${z.h < 260 ? 12 : 22}px; top: ${z.h < 260 ? 10 : 22}px; border: 2px solid ${c}; border-radius: 14px; padding: ${z.h < 260 ? "3px 10px" : "6px 14px"}; font-weight: 900; font-size: ${z.h < 260 ? 16 : 20}px; color: #FFFFFF; box-shadow: 0 0 12px ${c}">${z.h < 260 ? "Enter ▶" : "Enter: παίζουμε"}</span></button>`;
       }
       const [bg, fg] = TCOL[t.k] || [T.mus, T.navy];
-      return `<button type="button" data-act="table" data-v="${t.k}" class="th-tc${i === sel ? ' sel' : ''}" style="position: relative; height: ${z.h}px; border: none; border-radius: 32px; background: ${bg}; color: ${fg}; padding: ${z.pad}px ${z.pad + 4}px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 18px 30px rgba(5,40,38,.35); display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+      return `<button type="button" data-act="table" data-v="${t.k}" class="th-tc${i === sel ? ' sel' : ''}" style="${t.k === 'vradia' ? 'grid-column: span 2;' : ''} position: relative; height: ${z.h}px; border: none; border-radius: 32px; background: ${bg}; color: ${fg}; padding: ${z.pad}px ${z.pad + 4}px; text-align: left; font-family: inherit; overflow: hidden; box-shadow: 0 18px 30px rgba(5,40,38,.35); display: flex; flex-direction: column; gap: 6px; cursor: pointer">
         <span class="ic" style="position: absolute; right: 18px; bottom: 12px">${KF.ticon(t.k, z.icon, T.navy, T.cream, bg === T.mus ? T.tom : T.mus)}</span>
         <span style="font-family: ${SERIF}; font-style: italic; font-weight: 900; font-size: ${z.num}px; opacity: .7; line-height: 1">${i + 1}</span>
         <span style="font-family: ${SERIF}; font-weight: 900; font-size: ${Math.min(z.name, Math.floor((cw - 2 * z.pad - 12) / (t.name.length * 0.6)))}px; line-height: 1; white-space: nowrap">${E(t.name)}</span>
-        <span style="font-weight: 600; font-size: ${z.tag}px; line-height: 1.2; max-width: ${Math.round(cw * (cw < 340 ? 0.86 : 0.62))}px">${E(S.xmas && t.k === 'zavolia' ? 'Οι καλικάντζαροι κατέβηκαν' : t.tag)}</span>
-        <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 5px 14px; font-weight: 800; font-size: ${z.chip}px; letter-spacing: 2px">${cw < 340 ? '👥 ' + t.who.replace(' ΠΑΙΚΤΕΣ', '') : t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : ''}</span>
+        <span style="font-weight: 600; font-size: ${z.tag}px; line-height: 1.2; max-width: ${Math.round(cw * (cw < 340 ? 0.86 : 0.62))}px">${E(tagOf(t))}</span>
+        <span style="margin-top: auto; align-self: flex-start; background: ${few ? 'rgba(27,42,74,.85)' : 'rgba(255,255,255,.25)'}; color: ${few ? '#FFFFFF' : fg}; border-radius: 30px; padding: 5px 14px; font-weight: 800; font-size: ${z.chip}px; letter-spacing: 2px">${cw < 340 ? '👥 ' + t.who.replace(' ΠΑΙΚΤΕΣ', '') : t.who}${few ? ' · ΛΙΓΟΙ ΑΚΟΜΑ' : nohot(t) ? ' · ΧΩΡΙΣ 18+' : ''}</span>
         <span class="go" style="position: absolute; right: ${z.h < 260 ? 12 : 24}px; top: ${z.h < 260 ? 10 : 24}px; background: ${T.navy}; color: ${T.cream}; border-radius: 16px; padding: ${z.h < 260 ? "4px 10px" : "8px 16px"}; font-weight: 900; font-size: ${z.h < 260 ? 17 : 22}px">${z.h < 260 ? "Enter ▶" : "Enter: παίζουμε"}</span></button>`;
     }).join('');
     const title = nt
@@ -183,14 +196,14 @@
     return `<div data-key="tables:${S.mode}" style="width: 1920px; height: 1080px; position: relative; overflow: hidden; font-family: 'Commissioner', sans-serif; color: ${nt ? T.ntxt : T.navy}">
   <div style="position: absolute; inset: 0">${C.Backdrop({ mode: S.mode })}</div>
   ${title}
-  <div style="position: absolute; left: 80px; top: 222px; display: flex; gap: 12px; align-items: center">${packs.map((pk) => { const on = (ui.pack || 'main') === pk.k;
+  <div style="position: absolute; left: 80px; top: 222px; display: flex; gap: 12px; align-items: center">${packs.map((pk) => { const on = (KF.PACKS().some((q) => q.k === ui.pack) ? ui.pack : 'blofa') === pk.k;
       return `<button type="button" data-act="pack" data-v="${pk.k}" class="th-mb" style="height: 52px; padding: 0 22px; border-radius: 26px; font: inherit; font-weight: 900; font-size: 22px; cursor: pointer; ${nt ? `border: 3px solid ${on ? T.npink : 'rgba(255,255,255,.25)'}; background: ${on ? 'rgba(255,79,176,.2)' : 'transparent'}; color: ${on ? '#FFE3F1' : T.nmute}; ${on ? `box-shadow: ${glow(T.npink, 0.5)}` : ''}` : `border: none; background: ${on ? T.cream : 'rgba(255,255,255,.18)'}; color: ${on ? T.navy : T.cream}; ${on ? 'box-shadow: 0 5px 0 rgba(10,50,48,.35)' : ''}`}">${E(pk.name)}</button>`; }).join('')}
-    <span class="th-autohide" style="font-weight: 700; font-size: 20px; color: ${nt ? T.nmute : T.cream}; margin-left: 6px"><kbd>Tab</kbd> αλλάζεις · <kbd>Χ</kbd> ${S.xmas ? 'σβήνεις το γιορτινό' : 'γιορτινό'}</span>
     <span style="font-weight: 700; font-size: 22px; color: ${nt ? T.nmute : T.cream}; margin-left: 18px">${n ? `Στο τραπέζι κάθονται ${n}.` : ''}</span></div>
   <div class="${nt ? 'th-grid-n' : 'th-grid-d'}" style="position: absolute; left: 80px; top: 300px; width: 1500px; display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: ${gap}px">${cards}</div>
   <div style="position: absolute; left: 1630px; top: 560px">${C.Panteli({ mode: S.mode, size: 230 })}</div>
   <div data-key="ml:${E(ui.menuLineFor || "")}" class="th-mline" style="position: absolute; left: 1600px; bottom: 512px; width: 290px; display: flex; justify-content: flex-end">${bubble(S, ui.menuLine, 290, 23)}</div>
-  <div class="th-autohide" style="position: absolute; right: 80px; top: 226px; display: flex; gap: 14px; align-items: center; font-weight: 800; font-size: 22px; color: ${nt ? T.nmute : T.cream}"><kbd>← ↑ ↓ →</kbd><span>διαλέγεις</span><kbd>Enter</kbd><span>παίζουμε</span><kbd>Esc</kbd><span>μενού</span></div>
+  <div style="position: absolute; right: 80px; top: 218px; display: flex; gap: 12px; align-items: center">${[['mode18', '🔞 18+', S.mode === 'hot'], ['xmas', '🎄 Γιορτινό', !!S.xmas]].map(([a, l, on]) => `<button type="button" data-act="${a}" class="th-mb" style="height: 56px; padding: 0 20px; border-radius: 28px; font: inherit; font-weight: 900; font-size: 22px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; ${nt ? `border: 3px solid ${on ? T.npink : 'rgba(255,255,255,.25)'}; background: ${on ? 'rgba(255,79,176,.22)' : 'transparent'}; color: ${on ? '#FFE3F1' : T.nmute}` : `border: none; background: ${on ? T.cream : 'rgba(255,255,255,.18)'}; color: ${on ? T.navy : T.cream}`}">${l}<span style="padding: 2px 10px; border-radius: 14px; font-size: 18px; background: ${on ? (nt ? T.npink : T.tom) : 'rgba(0,0,0,.25)'}; color: #FFFFFF">${on ? 'ΝΑΙ' : 'ΟΧΙ'}</span></button>`).join('')}</div>
+  <div class="th-autohide" style="position: absolute; right: 80px; bottom: 30px; display: flex; gap: 12px; align-items: center; font-weight: 800; font-size: 20px; color: ${nt ? T.nmute : T.cream}"><kbd>Tab</kbd><span>κατηγορία</span><kbd>Χ</kbd><span>γιορτινό</span></div>
 </div>`;
   };
 
@@ -301,6 +314,8 @@
     if (!S || !REACT.test(S.phase)) return;
     const scr = document.getElementById('screen');
     if (scr && scr.querySelector('[aria-label*="Παντελής"]')) return;
+    // όχι πάνω από το κουμπί «Συνέχεια» και την οδηγία του (κάτω δεξιά)
+    if (S.hold || (scr && scr.querySelector('[data-act="next"]'))) return;
     const now = Date.now(); const big = S.phase === 'scores' || S.phase === 'final';
     if (!big && (now - lastPk < 40000 || Math.random() > 0.45)) return;
     if (now - lastPk < 12000) return;
@@ -309,7 +324,7 @@
     if (!pkEl) { pkEl = document.createElement('div'); pkEl.id = 'pk'; pkEl.style.cssText = 'position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: hidden'; stage.appendChild(pkEl); }
     const kind = S.phase === 'final' ? 'final' : S.phase === 'scores' ? 'scores' : 'react';
     pkEl.innerHTML = `<div class="th-in" style="position: absolute; right: -14px; bottom: -60px">${C.Panteli({ mode: S.mode, size: 170 })}</div>
-      <div class="th-say" style="position: absolute; right: 150px; bottom: 140px">${bubble(S, KF.pkLine(S, kind), 280, 23)}</div>`;
+      <div class="th-say" style="position: absolute; right: 150px; bottom: 140px">${kind === 'final' && KF.scoreLine && KF.scoreLine(S) ? bubble(S, KF.scoreLine(S), 380, 24) : bubble(S, KF.pkLine(S, kind), 280, 23)}</div>`;
     clearTimeout(KF._pkT); KF._pkT = setTimeout(() => { if (pkEl) pkEl.innerHTML = ''; }, 7200);
   };
 })(window);
